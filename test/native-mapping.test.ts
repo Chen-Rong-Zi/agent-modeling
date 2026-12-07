@@ -16,7 +16,14 @@ const scene = deriveScene(parsed.model, initialViewState());
 const nodes = makeNodes(scene, parsed.index);
 const edges = makeEdges(scene, parsed.index);
 
-test("native mapping uses module-only nodes with no route anchor or data band", () => {
+test("native mapping keeps real data bands and geometry but renders module-only nodes", () => {
+  assert.ok(scene.data.length > 0, "data band objects exist");
+  assert.ok(scene.geometry, "default scene includes route geometry");
+  assert.ok(scene.geometry!.edges.length > 0, "geometry has route edges");
+  assert.ok(
+    scene.geometry!.fallbacks.length > 0,
+    "dense band layout records deterministic fallback routes",
+  );
   assert.ok(nodes.some((node) => node.type === "module"));
   assert.ok(
     nodes.every((node) => node.id !== "__route_anchor__"),
@@ -24,16 +31,108 @@ test("native mapping uses module-only nodes with no route anchor or data band", 
   );
   assert.ok(
     nodes.every((node) => node.type === "module"),
-    "React Flow nodes represent modules only",
+    "React Flow nodes stay module-only even though data band objects exist",
+  );
+  assert.ok(
+    nodes.every((node) => node.draggable === true),
+    "modules and submodules stay draggable in the read-only viewer",
   );
   assert.ok(
     nodes.every(
       (node) =>
-        node.className?.includes("nopan") &&
-        node.className.includes("nodrag"),
+        !node.className?.includes("nodrag") && !node.className?.includes("nopan"),
     ),
-    "read-only nodes opt out of pane pan and node drag",
+    "node classes do not opt out of native React Flow dragging",
   );
+});
+
+test("default geometry keeps endpoints on module boundaries and avoids module cards", () => {
+  const rectangles = scene.modules.map((module) => ({
+    id: module.id,
+    x: module.x,
+    y: module.y + 48,
+    width: module.width,
+    height: module.height,
+  }));
+  const penetrates = (
+    a: { x: number; y: number },
+    b: { x: number; y: number },
+    rect: (typeof rectangles)[number],
+  ) => a.x === b.x
+    ? a.x > rect.x && a.x < rect.x + rect.width &&
+      Math.min(a.y, b.y) < rect.y + rect.height &&
+      Math.max(a.y, b.y) > rect.y
+    : a.y > rect.y && a.y < rect.y + rect.height &&
+      Math.min(a.x, b.x) < rect.x + rect.width &&
+      Math.max(a.x, b.x) > rect.x;
+  for (const edge of scene.geometry!.edges) {
+    for (const rect of rectangles) {
+      assert.equal(
+        penetrates(edge.a, edge.b, rect),
+        false,
+        `${edge.flowId}/${edge.dataId} does not enter module ${rect.id}`,
+      );
+    }
+  }
+  for (const route of scene.routes) {
+    for (const endpoint of [route.from, ...route.to]) {
+      const module = scene.modules.find((item) => item.id === endpoint.moduleId);
+      assert.ok(module && endpoint.point, `${route.flowId}: endpoint module is positioned`);
+      const top = module!.y + 48;
+      assert.ok(
+        endpoint.point!.x === module!.x ||
+          endpoint.point!.x === module!.x + module!.width,
+        `${route.flowId}: ${endpoint.moduleId} endpoint stays on a module boundary`,
+      );
+      assert.ok(
+        endpoint.point!.y >= top && endpoint.point!.y <= top + module!.height,
+        `${route.flowId}: ${endpoint.moduleId} endpoint stays on the node edge`,
+      );
+    }
+  }
+});
+
+test("fallback endpoints land on the rendered source and target handles", () => {
+  const anchors = nodes.flatMap((node) =>
+    node.data.handles.map((handle) => ({
+      role: handle.role,
+      x:
+        handle.side === "left"
+          ? node.position.x
+          : handle.side === "right"
+            ? node.position.x + (node.width ?? 0)
+            : node.position.x + handle.left,
+      y:
+        handle.side === "top"
+          ? node.position.y
+          : handle.side === "bottom"
+            ? node.position.y + (node.height ?? 0)
+            : node.position.y + handle.top,
+    })),
+  );
+  for (const fallback of scene.geometry!.fallbacks) {
+    const routed = scene.geometry!.edges.filter(
+      (edge) =>
+        edge.flowId === fallback.flowId &&
+        edge.dataId === fallback.dataId &&
+        edge.regionId === fallback.regionId,
+    );
+    assert.ok(routed.length > 0, `${fallback.flowId}/${fallback.dataId}: routed edges exist`);
+    for (const [point, role] of [
+      [routed[0]!.a, "source"],
+      [routed.at(-1)!.b, "target"],
+    ] as const) {
+      const nearest = Math.min(
+        ...anchors
+          .filter((anchor) => anchor.role === role)
+          .map((anchor) => Math.hypot(anchor.x - point.x, anchor.y - point.y)),
+      );
+      assert.ok(
+        nearest <= 1,
+        `${fallback.flowId}/${fallback.dataId}: ${role} endpoint aligns with a rendered ${role} handle`,
+      );
+    }
+  }
 });
 
 test("every flow edge starts and ends at a declared source/target handle", () => {
@@ -57,11 +156,11 @@ test("every flow edge starts and ends at a declared source/target handle", () =>
     assert.equal(sourceHandle.role, "source");
     assert.equal(targetHandle.role, "target");
     assert.ok(
-      ["left", "right"].includes(sourceHandle.side),
+      ["left", "right", "top", "bottom"].includes(sourceHandle.side),
       `${edge.id}: source handle sits on a node boundary side`,
     );
     assert.ok(
-      ["left", "right"].includes(targetHandle.side),
+      ["left", "right", "top", "bottom"].includes(targetHandle.side),
       `${edge.id}: target handle sits on a node boundary side`,
     );
   }
@@ -75,11 +174,15 @@ test("module handles stay inside their node bounds and use native React Flow mar
         handle.top >= 0 && handle.top <= node.height!,
         `${node.id}/${handle.id}: handle top stays inside the node`,
       );
+      assert.ok(
+        handle.left >= 0 && handle.left <= node.width!,
+        `${node.id}/${handle.id}: handle left stays inside the node`,
+      );
     }
   }
   for (const edge of edges) {
     assert.equal(edge.type, "dataFlow", `${edge.id}: official BaseEdge/EdgeText flow`);
-    assert.equal(edge.data?.variant, "bezier", `${edge.id}: default bezier path`);
+    assert.equal(edge.data?.variant, "bezier", `${edge.id}: default curved path`);
     assert.ok(
       edge.markerEnd &&
         typeof edge.markerEnd === "object" &&

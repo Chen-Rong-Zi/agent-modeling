@@ -100,9 +100,9 @@ test("deleted selection falls back to nearest surviving same-kind ancestor, then
   const { model } = parsedModel();
   let state = reduceView(initialViewState(), { type: "select", selection: { kind: "module", id: "record" } });
   const withoutRecord = structuredClone(model);
-  withoutRecord.root.children![1]!.children = withoutRecord.root.children![1]!.children!.filter((child) => child.id !== "record");
+  withoutRecord.root.children![1]!.children = withoutRecord.root.children![1]!.children!.filter((child) => child.id !== "record" && child.id !== "observer");
   for (const port of withoutRecord.root.children![1]!.ports!) {
-    port.bind = port.bind?.filter(([moduleId]) => moduleId !== "record");
+    port.bind = port.bind?.filter(([moduleId]) => moduleId !== "record" && moduleId !== "observer");
     if (!port.bind?.length) delete port.bind;
   }
   const afterRecord = parsedModel(withoutRecord).model;

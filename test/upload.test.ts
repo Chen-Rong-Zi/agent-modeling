@@ -70,17 +70,15 @@ test("reports malformed JSON with a readable root path", async () => {
   assert.match(result.message, /^模型根: /);
 });
 
-test("reports schema paths without replacing the caller's model", async () => {
-  const result = await readModelFile(
+test("reports schema paths and semantic issue paths", async () => {
+  const schema = await readModelFile(
     file(JSON.stringify({ id: "bad", root: { id: "root" }, data: [], connections: [] })),
   );
-  assert.equal(result.ok, false);
-  if (result.ok) throw new Error("expected schema error");
-  assert.ok(result.issues?.some((issue) => issue.path.join(".") === "root.name"));
-  assert.match(result.message, /root\.name: /);
-});
+  assert.equal(schema.ok, false);
+  if (schema.ok) throw new Error("expected schema error");
+  assert.ok(schema.issues?.some((issue) => issue.path.join(".") === "root.name"));
+  assert.match(schema.message, /root\.name: /);
 
-test("reports semantic issue paths", async () => {
   const semantic = structuredClone(validModel);
   semantic.connections[0]!.data = "missing";
   const result = await readModelFile(file(JSON.stringify(semantic)));
@@ -94,7 +92,7 @@ test("reports semantic issue paths", async () => {
   assert.match(result.message, /connections\.0\.data: Unknown data element missing/);
 });
 
-test("reports file read failures and bounds the displayed issue list", async () => {
+test("reports read failures and bounds the displayed issue list", async () => {
   const unreadable = await readModelFile(
     file("", {
       read: async () => {

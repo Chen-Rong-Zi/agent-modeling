@@ -39,17 +39,14 @@ export interface ProjectionResult {
   stats: ProjectionStats;
 }
 
-const domainDefinitions = {
-  actors: ["domain:actors", "角色", "业务参与角色。"],
-  entities: ["domain:entities", "实体", "业务实体与持久化表。"],
-  flows: ["domain:flows", "流程与系统阶段", "业务流及其显式系统阶段。"],
-  integrations: ["domain:integrations", "外部集成", "外部协议与适配边界。"],
-  dataflows: ["domain:dataflows", "数据流声明端点", "业务模型中以自由文本声明、但未匹配到结构化条目的端点。"],
-  cross: ["domain:cross", "跨应用共享", "多个业务域共享的主数据与规则。"],
-  apis: ["domain:apis", "接口", "已登记 HTTP 接口。"],
-} as const;
-
-type DomainKey = keyof typeof domainDefinitions;
+type DomainKey =
+  | "actors"
+  | "entities"
+  | "flows"
+  | "integrations"
+  | "dataflows"
+  | "cross"
+  | "apis";
 
 export function displayName(value: string, fallback: string, max = 80): string {
   const trimmed = value.trim();
@@ -91,9 +88,6 @@ export function convertBusinessModel(source: BusinessModel): ProjectionResult {
   const chains: FlowChain[] = [];
   const connectionKeys = new Set<string>();
   const descriptors: Descriptor[] = [];
-  const domains = new Map<string, Module>();
-  const parentDomain = new Map<string, string>();
-
   const root = module(
     "root",
     source.meta.title || source.meta.modelId,
@@ -101,25 +95,16 @@ export function convertBusinessModel(source: BusinessModel): ProjectionResult {
   );
   root.children = [];
 
-  const ensureDomain = (key: DomainKey): Module => {
-    const [id, name, description] = domainDefinitions[key];
-    const existing = domains.get(id);
-    if (existing) return existing;
-    const created = module(id, name, description);
-    created.children = [];
-    domains.set(id, created);
-    root.children!.push(created);
-    return created;
-  };
-
   const addLeaf = (
-    domainKey: DomainKey,
+    _domainKey: DomainKey,
     leaf: Module,
     aliases: readonly string[],
   ): Module => {
-    const domain = ensureDomain(domainKey);
-    domain.children!.push(leaf);
-    parentDomain.set(leaf.id, domain.id);
+    // rf20 treats nested modules as real runtime boundaries and requires an
+    // internal-to-external flow through every container. The business-model
+    // categories are a taxonomy, not a runtime boundary, so project them as
+    // flat root children instead of fabricating boundary flows.
+    root.children!.push(leaf);
     descriptors.push({
       module: leaf,
       aliases: [leaf.id, leaf.name, ...aliases].map((value) => value.trim()).filter((value) => value.length > 0),
@@ -147,31 +132,8 @@ export function convertBusinessModel(source: BusinessModel): ProjectionResult {
     sourcePorts.push({ id: outPortId, direction: "out", data: spec.dataId });
     targetPorts.push({ id: inPortId, direction: "in", data: spec.dataId });
 
-    const sourceDomainId = parentDomain.get(spec.source.id);
-    const targetDomainId = parentDomain.get(spec.target.id);
-    let from: EndpointTuple = [spec.source.id, outPortId];
-    let to: EndpointTuple = [spec.target.id, inPortId];
-
-    if (sourceDomainId !== undefined && targetDomainId !== undefined && sourceDomainId !== targetDomainId) {
-      const sourceDomain = domains.get(sourceDomainId)!;
-      const targetDomain = domains.get(targetDomainId)!;
-      const bridgeOutId = `bridge-out:${key}`;
-      const bridgeInId = `bridge-in:${key}`;
-      (sourceDomain.ports ??= []).push({
-        id: bridgeOutId,
-        direction: "out",
-        data: spec.dataId,
-        bind: [[spec.source.id, outPortId]],
-      });
-      (targetDomain.ports ??= []).push({
-        id: bridgeInId,
-        direction: "in",
-        data: spec.dataId,
-        bind: [[spec.target.id, inPortId]],
-      });
-      from = [sourceDomain.id, bridgeOutId];
-      to = [targetDomain.id, bridgeInId];
-    }
+    const from: EndpointTuple = [spec.source.id, outPortId];
+    const to: EndpointTuple = [spec.target.id, inPortId];
 
     const flowId = `F-${key}`;
     const chainId = `chain:${key}`;

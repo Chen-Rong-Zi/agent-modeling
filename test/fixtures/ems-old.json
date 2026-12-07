@@ -1,0 +1,3601 @@
+{
+  "chains": [
+    {
+      "data": "DF-TRIP-HEADER-WRITE",
+      "description": "application-entry → application-service；数据身份 DF-TRIP-HEADER-WRITE。",
+      "id": "chain-C-header-write-mobile",
+      "name": "dataFlows.DF-TRIP-HEADER-WRITE 单步链"
+    },
+    {
+      "data": "DF-TRIP-HEADER-WRITE",
+      "description": "application-service → persistence；数据身份 DF-TRIP-HEADER-WRITE。",
+      "id": "chain-C-header-write-store",
+      "name": "dataFlows.DF-TRIP-HEADER-WRITE 单步链"
+    },
+    {
+      "data": "DF-TRIP-LINE-WRITE",
+      "description": "application-entry → application-service；数据身份 DF-TRIP-LINE-WRITE。",
+      "id": "chain-C-line-write-mobile",
+      "name": "dataFlows.DF-TRIP-LINE-WRITE 单步链"
+    },
+    {
+      "data": "DF-TRIP-LINE-WRITE",
+      "description": "application-service → persistence；数据身份 DF-TRIP-LINE-WRITE。",
+      "id": "chain-C-line-write-store",
+      "name": "dataFlows.DF-TRIP-LINE-WRITE 单步链"
+    },
+    {
+      "data": "DF-TRIP-SCHEDULE-WRITE",
+      "description": "application-entry → application-service；数据身份 DF-TRIP-SCHEDULE-WRITE。",
+      "id": "chain-C-schedule-write-mobile",
+      "name": "dataFlows.DF-TRIP-SCHEDULE-WRITE 单步链"
+    },
+    {
+      "data": "DF-TRIP-SCHEDULE-WRITE",
+      "description": "application-service → persistence；数据身份 DF-TRIP-SCHEDULE-WRITE。",
+      "id": "chain-C-schedule-write-store",
+      "name": "dataFlows.DF-TRIP-SCHEDULE-WRITE 单步链"
+    },
+    {
+      "data": "DF-TRIP-ROUTE-RESOLVE",
+      "description": "shared-master-data → application-service；数据身份 DF-TRIP-ROUTE-RESOLVE。",
+      "id": "chain-C-route-resolve-master",
+      "name": "dataFlows.DF-TRIP-ROUTE-RESOLVE 单步链"
+    },
+    {
+      "data": "DF-TRIP-ROUTE-RESOLVE",
+      "description": "approval-route-resolver → header-service；数据身份 DF-TRIP-ROUTE-RESOLVE。",
+      "id": "chain-C-route-resolve-header",
+      "name": "dataFlows.DF-TRIP-ROUTE-RESOLVE 单步链"
+    },
+    {
+      "data": "DF-TRIP-SUBMIT-BUDGET",
+      "description": "application-service → external-integrations；数据身份 DF-TRIP-SUBMIT-BUDGET。",
+      "id": "chain-C-submit-budget-call",
+      "name": "dataFlows.DF-TRIP-SUBMIT-BUDGET 单步链"
+    },
+    {
+      "data": "DF-TRIP-SUBMIT-BUDGET",
+      "description": "external-integrations → persistence；数据身份 DF-TRIP-SUBMIT-BUDGET。",
+      "id": "chain-C-submit-budget-store",
+      "name": "dataFlows.DF-TRIP-SUBMIT-BUDGET 单步链"
+    },
+    {
+      "data": "DF-TRIP-SUBMIT-EPM",
+      "description": "application-service → external-integrations；数据身份 DF-TRIP-SUBMIT-EPM。",
+      "id": "chain-C-submit-epm",
+      "name": "dataFlows.DF-TRIP-SUBMIT-EPM 单步链"
+    },
+    {
+      "data": "DF-TRIP-SUBMIT-OA",
+      "description": "application-service → external-integrations；数据身份 DF-TRIP-SUBMIT-OA。",
+      "id": "chain-C-submit-oa",
+      "name": "dataFlows.DF-TRIP-SUBMIT-OA 单步链"
+    },
+    {
+      "data": "DF-TRIP-SUBMIT-OA",
+      "description": "external-integrations → persistence；数据身份 DF-TRIP-SUBMIT-OA。",
+      "id": "chain-C-submit-oa-store",
+      "name": "dataFlows.DF-TRIP-SUBMIT-OA 单步链"
+    },
+    {
+      "data": "DF-TRIP-OA-CALLBACK",
+      "description": "external-integrations → application-service；数据身份 DF-TRIP-OA-CALLBACK。",
+      "id": "chain-C-callback-in",
+      "name": "dataFlows.DF-TRIP-OA-CALLBACK 单步链"
+    },
+    {
+      "data": "DF-TRIP-OA-CALLBACK",
+      "description": "application-service → persistence；数据身份 DF-TRIP-OA-CALLBACK。",
+      "id": "chain-C-callback-store",
+      "name": "dataFlows.DF-TRIP-OA-CALLBACK 单步链"
+    },
+    {
+      "data": "DF-TRIP-OA-RELEASE",
+      "description": "application-service → external-integrations；数据身份 DF-TRIP-OA-RELEASE。",
+      "id": "chain-C-release-budget",
+      "name": "dataFlows.DF-TRIP-OA-RELEASE 单步链"
+    },
+    {
+      "data": "DF-TRIP-OA-RELEASE",
+      "description": "application-service → external-integrations；数据身份 DF-TRIP-OA-RELEASE。",
+      "id": "chain-C-release-epm",
+      "name": "dataFlows.DF-TRIP-OA-RELEASE 单步链"
+    },
+    {
+      "data": "DF-TRIP-NOTIFY",
+      "description": "application-service → external-integrations；数据身份 DF-TRIP-NOTIFY。",
+      "id": "chain-C-notify",
+      "name": "dataFlows.DF-TRIP-NOTIFY 单步链"
+    },
+    {
+      "data": "DF-TRIP-COPY",
+      "description": "persistence → application-service；数据身份 DF-TRIP-COPY。",
+      "id": "chain-C-copy-read",
+      "name": "dataFlows.DF-TRIP-COPY 单步链"
+    },
+    {
+      "data": "DF-TRIP-COPY",
+      "description": "application-service → persistence；数据身份 DF-TRIP-COPY。",
+      "id": "chain-C-copy-write",
+      "name": "dataFlows.DF-TRIP-COPY 单步链"
+    },
+    {
+      "data": "DF-TRIP-CTRIP",
+      "description": "application-service → external-integrations；数据身份 DF-TRIP-CTRIP。",
+      "id": "chain-C-ctrip-call",
+      "name": "dataFlows.DF-TRIP-CTRIP 单步链"
+    },
+    {
+      "data": "DF-TRIP-CTRIP",
+      "description": "external-integrations → persistence；数据身份 DF-TRIP-CTRIP。",
+      "id": "chain-C-ctrip-store",
+      "name": "dataFlows.DF-TRIP-CTRIP 单步链"
+    },
+    {
+      "data": "DF-TRIP-LOAN",
+      "description": "application-service → external-integrations；数据身份 DF-TRIP-LOAN。",
+      "id": "chain-C-loan-call",
+      "name": "dataFlows.DF-TRIP-LOAN 单步链"
+    },
+    {
+      "data": "DF-TRIP-HISTORY",
+      "description": "application-service → shared-master-data；数据身份 DF-TRIP-HISTORY。",
+      "id": "chain-C-history",
+      "name": "dataFlows.DF-TRIP-HISTORY 单步链"
+    },
+    {
+      "data": "X-EMPLOYEE",
+      "description": "shared-master-data → application-service；数据身份 X-EMPLOYEE。",
+      "id": "chain-C-cross-employee",
+      "name": "crossApplication.X-EMPLOYEE 单步链"
+    },
+    {
+      "data": "X-ORG-UNIT",
+      "description": "shared-master-data → application-service；数据身份 X-ORG-UNIT。",
+      "id": "chain-C-cross-org-unit",
+      "name": "crossApplication.X-ORG-UNIT 单步链"
+    },
+    {
+      "data": "X-RESP-CENTER",
+      "description": "shared-master-data → application-service；数据身份 X-RESP-CENTER。",
+      "id": "chain-C-cross-resp-center",
+      "name": "crossApplication.X-RESP-CENTER 单步链"
+    },
+    {
+      "data": "X-ACC-ENTITY",
+      "description": "shared-master-data → application-service；数据身份 X-ACC-ENTITY。",
+      "id": "chain-C-cross-acc-entity",
+      "name": "crossApplication.X-ACC-ENTITY 单步链"
+    },
+    {
+      "data": "X-LOAN",
+      "description": "shared-master-data → application-service；数据身份 X-LOAN。",
+      "id": "chain-C-cross-loan",
+      "name": "crossApplication.X-LOAN 单步链"
+    },
+    {
+      "data": "X-BUDGET",
+      "description": "shared-master-data → external-integrations；数据身份 X-BUDGET。",
+      "id": "chain-C-cross-budget",
+      "name": "crossApplication.X-BUDGET 单步链"
+    },
+    {
+      "data": "X-APPROVAL-ROUTE",
+      "description": "shared-master-data → application-service；数据身份 X-APPROVAL-ROUTE。",
+      "id": "chain-C-cross-route",
+      "name": "crossApplication.X-APPROVAL-ROUTE 单步链"
+    },
+    {
+      "data": "X-DOC-HISTORY",
+      "description": "shared-master-data → application-service；数据身份 X-DOC-HISTORY。",
+      "id": "chain-C-cross-history",
+      "name": "crossApplication.X-DOC-HISTORY 单步链"
+    },
+    {
+      "data": "INT-OA-WORKFLOW",
+      "description": "application-service → external-integrations；数据身份 INT-OA-WORKFLOW。",
+      "id": "chain-C-integration-oa-workflow",
+      "name": "integrations.INT-OA-WORKFLOW 单步链"
+    },
+    {
+      "data": "INT-OA-CALLBACK",
+      "description": "external-integrations → application-service；数据身份 INT-OA-CALLBACK。",
+      "id": "chain-C-integration-oa-callback",
+      "name": "integrations.INT-OA-CALLBACK 单步链"
+    },
+    {
+      "data": "INT-OA-RECOVERY",
+      "description": "external-integrations → application-service；数据身份 INT-OA-RECOVERY。",
+      "id": "chain-C-integration-oa-recovery",
+      "name": "integrations.INT-OA-RECOVERY 单步链"
+    },
+    {
+      "data": "INT-BUDGET",
+      "description": "external-integrations → persistence；数据身份 INT-BUDGET。",
+      "id": "chain-C-integration-budget",
+      "name": "integrations.INT-BUDGET 单步链"
+    },
+    {
+      "data": "INT-EPM",
+      "description": "application-service → external-integrations；数据身份 INT-EPM。",
+      "id": "chain-C-integration-epm",
+      "name": "integrations.INT-EPM 单步链"
+    },
+    {
+      "data": "INT-FEISHU",
+      "description": "application-service → external-integrations；数据身份 INT-FEISHU。",
+      "id": "chain-C-integration-feishu",
+      "name": "integrations.INT-FEISHU 单步链"
+    },
+    {
+      "data": "INT-CTRIP",
+      "description": "application-service → external-integrations；数据身份 INT-CTRIP。",
+      "id": "chain-C-integration-ctrip",
+      "name": "integrations.INT-CTRIP 单步链"
+    },
+    {
+      "data": "INT-WFL",
+      "description": "application-service → external-integrations；数据身份 INT-WFL。",
+      "id": "chain-C-integration-wfl",
+      "name": "integrations.INT-WFL 单步链"
+    },
+    {
+      "data": "INT-LOAN",
+      "description": "application-service → external-integrations；数据身份 INT-LOAN。",
+      "id": "chain-C-integration-loan",
+      "name": "integrations.INT-LOAN 单步链"
+    }
+  ],
+  "connections": [
+    {
+      "data": "DF-TRIP-HEADER-WRITE",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-header-write-mobile",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "internal",
+        "id": "F-C-header-write-mobile",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-HEADER-WRITE",
+        "postcondition": "application-service 接收 DF-TRIP-HEADER-WRITE",
+        "producer": "application-entry",
+        "trigger": "dataFlows.DF-TRIP-HEADER-WRITE 触发"
+      },
+      "from": [
+        "application-entry",
+        "bridge-out-C-header-write-mobile"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-header-write-mobile"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-HEADER-WRITE",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-header-write-store",
+            "step": 1
+          }
+        ],
+        "consumer": "persistence",
+        "direction": "internal",
+        "id": "F-C-header-write-store",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-HEADER-WRITE",
+        "postcondition": "persistence 接收 DF-TRIP-HEADER-WRITE",
+        "producer": "application-service",
+        "trigger": "dataFlows.DF-TRIP-HEADER-WRITE 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-header-write-store"
+      ],
+      "to": [
+        [
+          "persistence",
+          "bridge-in-C-header-write-store"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-LINE-WRITE",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-line-write-mobile",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "internal",
+        "id": "F-C-line-write-mobile",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-LINE-WRITE",
+        "postcondition": "application-service 接收 DF-TRIP-LINE-WRITE",
+        "producer": "application-entry",
+        "trigger": "dataFlows.DF-TRIP-LINE-WRITE 触发"
+      },
+      "from": [
+        "application-entry",
+        "bridge-out-C-line-write-mobile"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-line-write-mobile"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-LINE-WRITE",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-line-write-store",
+            "step": 1
+          }
+        ],
+        "consumer": "persistence",
+        "direction": "internal",
+        "id": "F-C-line-write-store",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-LINE-WRITE",
+        "postcondition": "persistence 接收 DF-TRIP-LINE-WRITE",
+        "producer": "application-service",
+        "trigger": "dataFlows.DF-TRIP-LINE-WRITE 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-line-write-store"
+      ],
+      "to": [
+        [
+          "persistence",
+          "bridge-in-C-line-write-store"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-SCHEDULE-WRITE",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-schedule-write-mobile",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "internal",
+        "id": "F-C-schedule-write-mobile",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-SCHEDULE-WRITE",
+        "postcondition": "application-service 接收 DF-TRIP-SCHEDULE-WRITE",
+        "producer": "application-entry",
+        "trigger": "dataFlows.DF-TRIP-SCHEDULE-WRITE 触发"
+      },
+      "from": [
+        "application-entry",
+        "bridge-out-C-schedule-write-mobile"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-schedule-write-mobile"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-SCHEDULE-WRITE",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-schedule-write-store",
+            "step": 1
+          }
+        ],
+        "consumer": "persistence",
+        "direction": "internal",
+        "id": "F-C-schedule-write-store",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-SCHEDULE-WRITE",
+        "postcondition": "persistence 接收 DF-TRIP-SCHEDULE-WRITE",
+        "producer": "application-service",
+        "trigger": "dataFlows.DF-TRIP-SCHEDULE-WRITE 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-schedule-write-store"
+      ],
+      "to": [
+        [
+          "persistence",
+          "bridge-in-C-schedule-write-store"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-ROUTE-RESOLVE",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-route-resolve-master",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "internal",
+        "id": "F-C-route-resolve-master",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-ROUTE-RESOLVE",
+        "postcondition": "application-service 接收 DF-TRIP-ROUTE-RESOLVE",
+        "producer": "shared-master-data",
+        "trigger": "dataFlows.DF-TRIP-ROUTE-RESOLVE 触发"
+      },
+      "from": [
+        "shared-master-data",
+        "bridge-out-C-route-resolve-master"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-route-resolve-master"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-ROUTE-RESOLVE",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-route-resolve-header",
+            "step": 1
+          }
+        ],
+        "consumer": "header-service",
+        "direction": "internal",
+        "id": "F-C-route-resolve-header",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-ROUTE-RESOLVE",
+        "postcondition": "header-service 接收 DF-TRIP-ROUTE-RESOLVE",
+        "producer": "approval-route-resolver",
+        "trigger": "dataFlows.DF-TRIP-ROUTE-RESOLVE 触发"
+      },
+      "from": [
+        "approval-route-resolver",
+        "out-C-route-resolve-header"
+      ],
+      "to": [
+        [
+          "header-service",
+          "in-C-route-resolve-header"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-SUBMIT-BUDGET",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-submit-budget-call",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "request",
+        "id": "F-C-submit-budget-call",
+        "kind": "external-output",
+        "payload": "DF-TRIP-SUBMIT-BUDGET",
+        "postcondition": "external-integrations 接收 DF-TRIP-SUBMIT-BUDGET",
+        "producer": "application-service",
+        "trigger": "dataFlows.DF-TRIP-SUBMIT-BUDGET 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-submit-budget-call"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-submit-budget-call"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-SUBMIT-BUDGET",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-submit-budget-store",
+            "step": 1
+          }
+        ],
+        "consumer": "persistence",
+        "direction": "internal",
+        "id": "F-C-submit-budget-store",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-SUBMIT-BUDGET",
+        "postcondition": "persistence 接收 DF-TRIP-SUBMIT-BUDGET",
+        "producer": "external-integrations",
+        "trigger": "dataFlows.DF-TRIP-SUBMIT-BUDGET 触发"
+      },
+      "from": [
+        "external-integrations",
+        "bridge-out-C-submit-budget-store"
+      ],
+      "to": [
+        [
+          "persistence",
+          "bridge-in-C-submit-budget-store"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-SUBMIT-EPM",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-submit-epm",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "request",
+        "id": "F-C-submit-epm",
+        "kind": "external-output",
+        "payload": "DF-TRIP-SUBMIT-EPM",
+        "postcondition": "external-integrations 接收 DF-TRIP-SUBMIT-EPM",
+        "producer": "application-service",
+        "trigger": "dataFlows.DF-TRIP-SUBMIT-EPM 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-submit-epm"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-submit-epm"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-SUBMIT-OA",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-submit-oa",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "request",
+        "id": "F-C-submit-oa",
+        "kind": "external-output",
+        "payload": "DF-TRIP-SUBMIT-OA",
+        "postcondition": "external-integrations 接收 DF-TRIP-SUBMIT-OA",
+        "producer": "application-service",
+        "trigger": "dataFlows.DF-TRIP-SUBMIT-OA 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-submit-oa"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-submit-oa"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-SUBMIT-OA",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-submit-oa-store",
+            "step": 1
+          }
+        ],
+        "consumer": "persistence",
+        "direction": "internal",
+        "id": "F-C-submit-oa-store",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-SUBMIT-OA",
+        "postcondition": "persistence 接收 DF-TRIP-SUBMIT-OA",
+        "producer": "external-integrations",
+        "trigger": "dataFlows.DF-TRIP-SUBMIT-OA 触发"
+      },
+      "from": [
+        "external-integrations",
+        "bridge-out-C-submit-oa-store"
+      ],
+      "to": [
+        [
+          "persistence",
+          "bridge-in-C-submit-oa-store"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-OA-CALLBACK",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-callback-in",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "response",
+        "id": "F-C-callback-in",
+        "kind": "external-input",
+        "payload": "DF-TRIP-OA-CALLBACK",
+        "postcondition": "application-service 接收 DF-TRIP-OA-CALLBACK",
+        "producer": "external-integrations",
+        "trigger": "dataFlows.DF-TRIP-OA-CALLBACK 触发"
+      },
+      "from": [
+        "external-integrations",
+        "bridge-out-C-callback-in"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-callback-in"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-OA-CALLBACK",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-callback-store",
+            "step": 1
+          }
+        ],
+        "consumer": "persistence",
+        "direction": "internal",
+        "id": "F-C-callback-store",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-OA-CALLBACK",
+        "postcondition": "persistence 接收 DF-TRIP-OA-CALLBACK",
+        "producer": "application-service",
+        "trigger": "dataFlows.DF-TRIP-OA-CALLBACK 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-callback-store"
+      ],
+      "to": [
+        [
+          "persistence",
+          "bridge-in-C-callback-store"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-OA-RELEASE",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-release-budget",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "request",
+        "id": "F-C-release-budget",
+        "kind": "external-output",
+        "payload": "DF-TRIP-OA-RELEASE",
+        "postcondition": "external-integrations 接收 DF-TRIP-OA-RELEASE",
+        "producer": "application-service",
+        "trigger": "dataFlows.DF-TRIP-OA-RELEASE 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-release-budget"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-release-budget"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-OA-RELEASE",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-release-epm",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "request",
+        "id": "F-C-release-epm",
+        "kind": "external-output",
+        "payload": "DF-TRIP-OA-RELEASE",
+        "postcondition": "external-integrations 接收 DF-TRIP-OA-RELEASE",
+        "producer": "application-service",
+        "trigger": "dataFlows.DF-TRIP-OA-RELEASE 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-release-epm"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-release-epm"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-NOTIFY",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-notify",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "effect",
+        "id": "F-C-notify",
+        "kind": "side-effect",
+        "payload": "DF-TRIP-NOTIFY",
+        "postcondition": "external-integrations 接收 DF-TRIP-NOTIFY",
+        "producer": "application-service",
+        "trigger": "dataFlows.DF-TRIP-NOTIFY 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-notify"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-notify"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-COPY",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-copy-read",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "internal",
+        "id": "F-C-copy-read",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-COPY",
+        "postcondition": "application-service 接收 DF-TRIP-COPY",
+        "producer": "persistence",
+        "trigger": "dataFlows.DF-TRIP-COPY 触发"
+      },
+      "from": [
+        "persistence",
+        "bridge-out-C-copy-read"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-copy-read"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-COPY",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-copy-write",
+            "step": 1
+          }
+        ],
+        "consumer": "persistence",
+        "direction": "internal",
+        "id": "F-C-copy-write",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-COPY",
+        "postcondition": "persistence 接收 DF-TRIP-COPY",
+        "producer": "application-service",
+        "trigger": "dataFlows.DF-TRIP-COPY 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-copy-write"
+      ],
+      "to": [
+        [
+          "persistence",
+          "bridge-in-C-copy-write"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-CTRIP",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-ctrip-call",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "request",
+        "id": "F-C-ctrip-call",
+        "kind": "external-output",
+        "payload": "DF-TRIP-CTRIP",
+        "postcondition": "external-integrations 接收 DF-TRIP-CTRIP",
+        "producer": "application-service",
+        "trigger": "dataFlows.DF-TRIP-CTRIP 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-ctrip-call"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-ctrip-call"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-CTRIP",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-ctrip-store",
+            "step": 1
+          }
+        ],
+        "consumer": "persistence",
+        "direction": "internal",
+        "id": "F-C-ctrip-store",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-CTRIP",
+        "postcondition": "persistence 接收 DF-TRIP-CTRIP",
+        "producer": "external-integrations",
+        "trigger": "dataFlows.DF-TRIP-CTRIP 触发"
+      },
+      "from": [
+        "external-integrations",
+        "bridge-out-C-ctrip-store"
+      ],
+      "to": [
+        [
+          "persistence",
+          "bridge-in-C-ctrip-store"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-LOAN",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-loan-call",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "request",
+        "id": "F-C-loan-call",
+        "kind": "external-output",
+        "payload": "DF-TRIP-LOAN",
+        "postcondition": "external-integrations 接收 DF-TRIP-LOAN",
+        "producer": "application-service",
+        "trigger": "dataFlows.DF-TRIP-LOAN 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-loan-call"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-loan-call"
+        ]
+      ]
+    },
+    {
+      "data": "DF-TRIP-HISTORY",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-history",
+            "step": 1
+          }
+        ],
+        "consumer": "shared-master-data",
+        "direction": "internal",
+        "id": "F-C-history",
+        "kind": "internal-transfer",
+        "payload": "DF-TRIP-HISTORY",
+        "postcondition": "shared-master-data 接收 DF-TRIP-HISTORY",
+        "producer": "application-service",
+        "trigger": "dataFlows.DF-TRIP-HISTORY 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-history"
+      ],
+      "to": [
+        [
+          "shared-master-data",
+          "bridge-in-C-history"
+        ]
+      ]
+    },
+    {
+      "data": "X-EMPLOYEE",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-cross-employee",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "internal",
+        "id": "F-C-cross-employee",
+        "kind": "internal-transfer",
+        "payload": "X-EMPLOYEE",
+        "postcondition": "application-service 接收 X-EMPLOYEE",
+        "producer": "shared-master-data",
+        "trigger": "crossApplication.X-EMPLOYEE 触发"
+      },
+      "from": [
+        "shared-master-data",
+        "bridge-out-C-cross-employee"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-cross-employee"
+        ]
+      ]
+    },
+    {
+      "data": "X-ORG-UNIT",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-cross-org-unit",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "internal",
+        "id": "F-C-cross-org-unit",
+        "kind": "internal-transfer",
+        "payload": "X-ORG-UNIT",
+        "postcondition": "application-service 接收 X-ORG-UNIT",
+        "producer": "shared-master-data",
+        "trigger": "crossApplication.X-ORG-UNIT 触发"
+      },
+      "from": [
+        "shared-master-data",
+        "bridge-out-C-cross-org-unit"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-cross-org-unit"
+        ]
+      ]
+    },
+    {
+      "data": "X-RESP-CENTER",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-cross-resp-center",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "internal",
+        "id": "F-C-cross-resp-center",
+        "kind": "internal-transfer",
+        "payload": "X-RESP-CENTER",
+        "postcondition": "application-service 接收 X-RESP-CENTER",
+        "producer": "shared-master-data",
+        "trigger": "crossApplication.X-RESP-CENTER 触发"
+      },
+      "from": [
+        "shared-master-data",
+        "bridge-out-C-cross-resp-center"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-cross-resp-center"
+        ]
+      ]
+    },
+    {
+      "data": "X-ACC-ENTITY",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-cross-acc-entity",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "internal",
+        "id": "F-C-cross-acc-entity",
+        "kind": "internal-transfer",
+        "payload": "X-ACC-ENTITY",
+        "postcondition": "application-service 接收 X-ACC-ENTITY",
+        "producer": "shared-master-data",
+        "trigger": "crossApplication.X-ACC-ENTITY 触发"
+      },
+      "from": [
+        "shared-master-data",
+        "bridge-out-C-cross-acc-entity"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-cross-acc-entity"
+        ]
+      ]
+    },
+    {
+      "data": "X-LOAN",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-cross-loan",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "internal",
+        "id": "F-C-cross-loan",
+        "kind": "internal-transfer",
+        "payload": "X-LOAN",
+        "postcondition": "application-service 接收 X-LOAN",
+        "producer": "shared-master-data",
+        "trigger": "crossApplication.X-LOAN 触发"
+      },
+      "from": [
+        "shared-master-data",
+        "bridge-out-C-cross-loan"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-cross-loan"
+        ]
+      ]
+    },
+    {
+      "data": "X-BUDGET",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-cross-budget",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "internal",
+        "id": "F-C-cross-budget",
+        "kind": "internal-transfer",
+        "payload": "X-BUDGET",
+        "postcondition": "external-integrations 接收 X-BUDGET",
+        "producer": "shared-master-data",
+        "trigger": "crossApplication.X-BUDGET 触发"
+      },
+      "from": [
+        "shared-master-data",
+        "bridge-out-C-cross-budget"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-cross-budget"
+        ]
+      ]
+    },
+    {
+      "data": "X-APPROVAL-ROUTE",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-cross-route",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "internal",
+        "id": "F-C-cross-route",
+        "kind": "internal-transfer",
+        "payload": "X-APPROVAL-ROUTE",
+        "postcondition": "application-service 接收 X-APPROVAL-ROUTE",
+        "producer": "shared-master-data",
+        "trigger": "crossApplication.X-APPROVAL-ROUTE 触发"
+      },
+      "from": [
+        "shared-master-data",
+        "bridge-out-C-cross-route"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-cross-route"
+        ]
+      ]
+    },
+    {
+      "data": "X-DOC-HISTORY",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-cross-history",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "response",
+        "id": "F-C-cross-history",
+        "kind": "external-input",
+        "payload": "X-DOC-HISTORY",
+        "postcondition": "application-service 接收 X-DOC-HISTORY",
+        "producer": "shared-master-data",
+        "trigger": "crossApplication.X-DOC-HISTORY 触发"
+      },
+      "from": [
+        "shared-master-data",
+        "bridge-out-C-cross-history"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-cross-history"
+        ]
+      ]
+    },
+    {
+      "data": "INT-OA-WORKFLOW",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-integration-oa-workflow",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "request",
+        "id": "F-C-integration-oa-workflow",
+        "kind": "external-output",
+        "payload": "INT-OA-WORKFLOW",
+        "postcondition": "external-integrations 接收 INT-OA-WORKFLOW",
+        "producer": "application-service",
+        "trigger": "integrations.INT-OA-WORKFLOW 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-integration-oa-workflow"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-integration-oa-workflow"
+        ]
+      ]
+    },
+    {
+      "data": "INT-OA-CALLBACK",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-integration-oa-callback",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "response",
+        "id": "F-C-integration-oa-callback",
+        "kind": "external-input",
+        "payload": "INT-OA-CALLBACK",
+        "postcondition": "application-service 接收 INT-OA-CALLBACK",
+        "producer": "external-integrations",
+        "trigger": "integrations.INT-OA-CALLBACK 触发"
+      },
+      "from": [
+        "external-integrations",
+        "bridge-out-C-integration-oa-callback"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-integration-oa-callback"
+        ]
+      ]
+    },
+    {
+      "data": "INT-OA-RECOVERY",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-integration-oa-recovery",
+            "step": 1
+          }
+        ],
+        "consumer": "application-service",
+        "direction": "response",
+        "id": "F-C-integration-oa-recovery",
+        "kind": "external-input",
+        "payload": "INT-OA-RECOVERY",
+        "postcondition": "application-service 接收 INT-OA-RECOVERY",
+        "producer": "external-integrations",
+        "trigger": "integrations.INT-OA-RECOVERY 触发"
+      },
+      "from": [
+        "external-integrations",
+        "bridge-out-C-integration-oa-recovery"
+      ],
+      "to": [
+        [
+          "application-service",
+          "bridge-in-C-integration-oa-recovery"
+        ]
+      ]
+    },
+    {
+      "data": "INT-BUDGET",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-integration-budget",
+            "step": 1
+          }
+        ],
+        "consumer": "persistence",
+        "direction": "internal",
+        "id": "F-C-integration-budget",
+        "kind": "internal-transfer",
+        "payload": "INT-BUDGET",
+        "postcondition": "persistence 接收 INT-BUDGET",
+        "producer": "external-integrations",
+        "trigger": "integrations.INT-BUDGET 触发"
+      },
+      "from": [
+        "external-integrations",
+        "bridge-out-C-integration-budget"
+      ],
+      "to": [
+        [
+          "persistence",
+          "bridge-in-C-integration-budget"
+        ]
+      ]
+    },
+    {
+      "data": "INT-EPM",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-integration-epm",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "request",
+        "id": "F-C-integration-epm",
+        "kind": "external-output",
+        "payload": "INT-EPM",
+        "postcondition": "external-integrations 接收 INT-EPM",
+        "producer": "application-service",
+        "trigger": "integrations.INT-EPM 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-integration-epm"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-integration-epm"
+        ]
+      ]
+    },
+    {
+      "data": "INT-FEISHU",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-integration-feishu",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "effect",
+        "id": "F-C-integration-feishu",
+        "kind": "side-effect",
+        "payload": "INT-FEISHU",
+        "postcondition": "external-integrations 接收 INT-FEISHU",
+        "producer": "application-service",
+        "trigger": "integrations.INT-FEISHU 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-integration-feishu"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-integration-feishu"
+        ]
+      ]
+    },
+    {
+      "data": "INT-CTRIP",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-integration-ctrip",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "request",
+        "id": "F-C-integration-ctrip",
+        "kind": "external-output",
+        "payload": "INT-CTRIP",
+        "postcondition": "external-integrations 接收 INT-CTRIP",
+        "producer": "application-service",
+        "trigger": "integrations.INT-CTRIP 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-integration-ctrip"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-integration-ctrip"
+        ]
+      ]
+    },
+    {
+      "data": "INT-WFL",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-integration-wfl",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "request",
+        "id": "F-C-integration-wfl",
+        "kind": "external-output",
+        "payload": "INT-WFL",
+        "postcondition": "external-integrations 接收 INT-WFL",
+        "producer": "application-service",
+        "trigger": "integrations.INT-WFL 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-integration-wfl"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-integration-wfl"
+        ]
+      ]
+    },
+    {
+      "data": "INT-LOAN",
+      "flow": {
+        "chains": [
+          {
+            "id": "chain-C-integration-loan",
+            "step": 1
+          }
+        ],
+        "consumer": "external-integrations",
+        "direction": "request",
+        "id": "F-C-integration-loan",
+        "kind": "external-output",
+        "payload": "INT-LOAN",
+        "postcondition": "external-integrations 接收 INT-LOAN",
+        "producer": "application-service",
+        "trigger": "integrations.INT-LOAN 触发"
+      },
+      "from": [
+        "application-service",
+        "bridge-out-C-integration-loan"
+      ],
+      "to": [
+        [
+          "external-integrations",
+          "bridge-in-C-integration-loan"
+        ]
+      ]
+    }
+  ],
+  "data": [
+    {
+      "components": [
+        {
+          "id": "DF-TRIP-HEADER-WRITE-01",
+          "name": "TRIP_REQUISITION 单头字段、同行人、审批线与财务维度"
+        }
+      ],
+      "description": "源模型数据身份 DF-TRIP-HEADER-WRITE",
+      "id": "DF-TRIP-HEADER-WRITE",
+      "name": "DF-TRIP-HEADER-WRITE"
+    },
+    {
+      "components": [
+        {
+          "id": "DF-TRIP-LINE-WRITE-01",
+          "name": "TRIP_LINE、TRIP_DIST、TRIP_TRAVEL_LINE"
+        }
+      ],
+      "description": "源模型数据身份 DF-TRIP-LINE-WRITE",
+      "id": "DF-TRIP-LINE-WRITE",
+      "name": "DF-TRIP-LINE-WRITE"
+    },
+    {
+      "components": [
+        {
+          "id": "DF-TRIP-SCHEDULE-WRITE-01",
+          "name": "TRIP_SCHEDULE_LINE"
+        }
+      ],
+      "description": "源模型数据身份 DF-TRIP-SCHEDULE-WRITE",
+      "id": "DF-TRIP-SCHEDULE-WRITE",
+      "name": "DF-TRIP-SCHEDULE-WRITE"
+    },
+    {
+      "components": [
+        {
+          "id": "DF-TRIP-ROUTE-RESOLVE-01",
+          "name": "APPROVAL_ROUTE 与财务维度"
+        }
+      ],
+      "description": "源模型数据身份 DF-TRIP-ROUTE-RESOLVE",
+      "id": "DF-TRIP-ROUTE-RESOLVE",
+      "name": "DF-TRIP-ROUTE-RESOLVE"
+    },
+    {
+      "components": [
+        {
+          "id": "DF-TRIP-SUBMIT-BUDGET-01",
+          "name": "BUDGET_RESERVE 状态 P / N"
+        }
+      ],
+      "description": "源模型数据身份 DF-TRIP-SUBMIT-BUDGET",
+      "id": "DF-TRIP-SUBMIT-BUDGET",
+      "name": "DF-TRIP-SUBMIT-BUDGET"
+    },
+    {
+      "components": [
+        {
+          "id": "DF-TRIP-SUBMIT-EPM-01",
+          "name": "EXP_REQUISITION 文档标识"
+        }
+      ],
+      "description": "源模型数据身份 DF-TRIP-SUBMIT-EPM",
+      "id": "DF-TRIP-SUBMIT-EPM",
+      "name": "DF-TRIP-SUBMIT-EPM"
+    },
+    {
+      "components": [
+        {
+          "id": "DF-TRIP-SUBMIT-OA-01",
+          "name": "OA 请求 XML 与 oa_process_id"
+        }
+      ],
+      "description": "源模型数据身份 DF-TRIP-SUBMIT-OA",
+      "id": "DF-TRIP-SUBMIT-OA",
+      "name": "DF-TRIP-SUBMIT-OA"
+    },
+    {
+      "components": [
+        {
+          "id": "DF-TRIP-OA-CALLBACK-01",
+          "name": "approvalResult、voucherNumber、approvalLink、approvalComment"
+        }
+      ],
+      "description": "源模型数据身份 DF-TRIP-OA-CALLBACK",
+      "id": "DF-TRIP-OA-CALLBACK",
+      "name": "DF-TRIP-OA-CALLBACK"
+    },
+    {
+      "components": [
+        {
+          "id": "DF-TRIP-OA-RELEASE-01",
+          "name": "预算释放与 EPM 取消"
+        }
+      ],
+      "description": "源模型数据身份 DF-TRIP-OA-RELEASE",
+      "id": "DF-TRIP-OA-RELEASE",
+      "name": "DF-TRIP-OA-RELEASE"
+    },
+    {
+      "components": [
+        {
+          "id": "DF-TRIP-NOTIFY-01",
+          "name": "单据号、员工、部门、审批意见、跳转链接"
+        }
+      ],
+      "description": "源模型数据身份 DF-TRIP-NOTIFY",
+      "id": "DF-TRIP-NOTIFY",
+      "name": "DF-TRIP-NOTIFY"
+    },
+    {
+      "components": [
+        {
+          "id": "DF-TRIP-COPY-01",
+          "name": "复制后的单头、行、差旅行、分配行、行程、同行人"
+        }
+      ],
+      "description": "源模型数据身份 DF-TRIP-COPY",
+      "id": "DF-TRIP-COPY",
+      "name": "DF-TRIP-COPY"
+    },
+    {
+      "components": [
+        {
+          "id": "DF-TRIP-CTRIP-01",
+          "name": "APPROVAL_INTERFACE 推送记录"
+        }
+      ],
+      "description": "源模型数据身份 DF-TRIP-CTRIP",
+      "id": "DF-TRIP-CTRIP",
+      "name": "DF-TRIP-CTRIP"
+    },
+    {
+      "components": [
+        {
+          "id": "DF-TRIP-LOAN-01",
+          "name": "关联借款单状态与 loanReserveAmount"
+        }
+      ],
+      "description": "源模型数据身份 DF-TRIP-LOAN",
+      "id": "DF-TRIP-LOAN",
+      "name": "DF-TRIP-LOAN"
+    },
+    {
+      "components": [
+        {
+          "id": "DF-TRIP-HISTORY-01",
+          "name": "GENERATE / SUBMIT 操作历史"
+        }
+      ],
+      "description": "源模型数据身份 DF-TRIP-HISTORY",
+      "id": "DF-TRIP-HISTORY",
+      "name": "DF-TRIP-HISTORY"
+    },
+    {
+      "components": [
+        {
+          "id": "INT-OA-WORKFLOW-01",
+          "name": "DOCREATEWORKFLOWREQUEST"
+        },
+        {
+          "id": "INT-OA-WORKFLOW-02",
+          "name": "SUBMIT_REQUEST"
+        },
+        {
+          "id": "INT-OA-WORKFLOW-03",
+          "name": "DELETE_OA_WORKFLOW"
+        }
+      ],
+      "description": "源模型数据身份 INT-OA-WORKFLOW",
+      "id": "INT-OA-WORKFLOW",
+      "name": "OA 工作流创建/重提/删除"
+    },
+    {
+      "components": [
+        {
+          "id": "INT-OA-CALLBACK-01",
+          "name": "POST /v1/{org}/oa/handle-approval"
+        }
+      ],
+      "description": "源模型数据身份 INT-OA-CALLBACK",
+      "id": "INT-OA-CALLBACK",
+      "name": "OA 审批结果回调"
+    },
+    {
+      "components": [
+        {
+          "id": "INT-OA-RECOVERY-01",
+          "name": "POST /v1/{org}/oa/handle-recovery"
+        }
+      ],
+      "description": "源模型数据身份 INT-OA-RECOVERY",
+      "id": "INT-OA-RECOVERY",
+      "name": "OA 流程收回"
+    },
+    {
+      "components": [
+        {
+          "id": "INT-BUDGET-01",
+          "name": "bgtControlEngineService.bgtCheck"
+        },
+        {
+          "id": "INT-BUDGET-02",
+          "name": "BgtBudgetReserve"
+        }
+      ],
+      "description": "源模型数据身份 INT-BUDGET",
+      "id": "INT-BUDGET",
+      "name": "预算校验与占用"
+    },
+    {
+      "components": [
+        {
+          "id": "INT-EPM-01",
+          "name": "epmService.createDocument"
+        },
+        {
+          "id": "INT-EPM-02",
+          "name": "cancelDocument"
+        }
+      ],
+      "description": "源模型数据身份 INT-EPM",
+      "id": "INT-EPM",
+      "name": "EPM 文档"
+    },
+    {
+      "components": [
+        {
+          "id": "INT-FEISHU-01",
+          "name": "appService.sendFlyBookMessage"
+        }
+      ],
+      "description": "源模型数据身份 INT-FEISHU",
+      "id": "INT-FEISHU",
+      "name": "飞书消息"
+    },
+    {
+      "components": [
+        {
+          "id": "INT-CTRIP-01",
+          "name": "ICuxCtripApprovalService.syncHandleCtripAdvance"
+        }
+      ],
+      "description": "源模型数据身份 INT-CTRIP",
+      "id": "INT-CTRIP",
+      "name": "携程审批与推送"
+    },
+    {
+      "components": [
+        {
+          "id": "INT-WFL-01",
+          "name": "wflEngineService.startup"
+        }
+      ],
+      "description": "源模型数据身份 INT-WFL",
+      "id": "INT-WFL",
+      "name": "内部工作流引擎"
+    },
+    {
+      "components": [
+        {
+          "id": "INT-LOAN-01",
+          "name": "cshPaymentRequisitionHdService.submitPayReqWithReq"
+        }
+      ],
+      "description": "源模型数据身份 INT-LOAN",
+      "id": "INT-LOAN",
+      "name": "关联借款单"
+    },
+    {
+      "components": [
+        {
+          "id": "X-EMPLOYEE-01",
+          "name": "exp_employee"
+        }
+      ],
+      "description": "源模型数据身份 X-EMPLOYEE",
+      "id": "X-EMPLOYEE",
+      "name": "X-EMPLOYEE 共享边界"
+    },
+    {
+      "components": [
+        {
+          "id": "X-ORG-UNIT-01",
+          "name": "exp_org_unit"
+        }
+      ],
+      "description": "源模型数据身份 X-ORG-UNIT",
+      "id": "X-ORG-UNIT",
+      "name": "X-ORG-UNIT 共享边界"
+    },
+    {
+      "components": [
+        {
+          "id": "X-RESP-CENTER-01",
+          "name": "gld_resp_center"
+        }
+      ],
+      "description": "源模型数据身份 X-RESP-CENTER",
+      "id": "X-RESP-CENTER",
+      "name": "X-RESP-CENTER 共享边界"
+    },
+    {
+      "components": [
+        {
+          "id": "X-ACC-ENTITY-01",
+          "name": "gld_accounting_entity"
+        }
+      ],
+      "description": "源模型数据身份 X-ACC-ENTITY",
+      "id": "X-ACC-ENTITY",
+      "name": "X-ACC-ENTITY 共享边界"
+    },
+    {
+      "components": [
+        {
+          "id": "X-LOAN-01",
+          "name": "csh_payment_requisition_hd"
+        }
+      ],
+      "description": "源模型数据身份 X-LOAN",
+      "id": "X-LOAN",
+      "name": "X-LOAN 共享边界"
+    },
+    {
+      "components": [
+        {
+          "id": "X-BUDGET-01",
+          "name": "bgt_budget_reserve"
+        }
+      ],
+      "description": "源模型数据身份 X-BUDGET",
+      "id": "X-BUDGET",
+      "name": "X-BUDGET 共享边界"
+    },
+    {
+      "components": [
+        {
+          "id": "X-APPROVAL-ROUTE-01",
+          "name": "cux_exp_approval_route"
+        }
+      ],
+      "description": "源模型数据身份 X-APPROVAL-ROUTE",
+      "id": "X-APPROVAL-ROUTE",
+      "name": "X-APPROVAL-ROUTE 共享边界"
+    },
+    {
+      "components": [
+        {
+          "id": "X-DOC-HISTORY-01",
+          "name": "ExpDocumentHistory 外部服务"
+        }
+      ],
+      "description": "源模型数据身份 X-DOC-HISTORY",
+      "id": "X-DOC-HISTORY",
+      "name": "X-DOC-HISTORY 共享边界"
+    }
+  ],
+  "id": "ems-old-trip-application-viewer",
+  "root": {
+    "children": [
+      {
+        "children": [
+          {
+            "description": "申请人与制单人的员工身份。",
+            "id": "employee-directory",
+            "name": "员工目录",
+            "ports": [
+              {
+                "data": "X-EMPLOYEE",
+                "direction": "out",
+                "id": "out-C-cross-employee"
+              }
+            ]
+          },
+          {
+            "description": "员工级审批线、默认线和路由配置。",
+            "id": "approval-route-master",
+            "name": "审批线主数据",
+            "ports": [
+              {
+                "data": "DF-TRIP-ROUTE-RESOLVE",
+                "direction": "out",
+                "id": "out-C-route-resolve-master"
+              },
+              {
+                "data": "X-APPROVAL-ROUTE",
+                "direction": "out",
+                "id": "out-C-cross-route"
+              }
+            ]
+          },
+          {
+            "description": "组织单元、责任中心和会计主体。",
+            "id": "org-finance-master",
+            "name": "组织与财务维度",
+            "ports": [
+              {
+                "data": "X-ORG-UNIT",
+                "direction": "out",
+                "id": "out-C-cross-org-unit"
+              },
+              {
+                "data": "X-RESP-CENTER",
+                "direction": "out",
+                "id": "out-C-cross-resp-center"
+              },
+              {
+                "data": "X-ACC-ENTITY",
+                "direction": "out",
+                "id": "out-C-cross-acc-entity"
+              }
+            ]
+          },
+          {
+            "description": "预算占用记录和预算状态。",
+            "id": "budget-master",
+            "name": "预算共享边界",
+            "ports": [
+              {
+                "data": "X-BUDGET",
+                "direction": "out",
+                "id": "out-C-cross-budget"
+              }
+            ]
+          },
+          {
+            "description": "借款单状态与预留金额。",
+            "id": "loan-master",
+            "name": "借款单共享边界",
+            "ports": [
+              {
+                "data": "X-LOAN",
+                "direction": "out",
+                "id": "out-C-cross-loan"
+              }
+            ]
+          },
+          {
+            "description": "生成、提交等单据操作历史。",
+            "id": "document-history",
+            "name": "单据历史服务",
+            "ports": [
+              {
+                "data": "DF-TRIP-HISTORY",
+                "direction": "in",
+                "id": "in-C-history"
+              },
+              {
+                "data": "X-DOC-HISTORY",
+                "direction": "out",
+                "id": "out-C-cross-history"
+              }
+            ]
+          }
+        ],
+        "description": "员工、审批线、组织财务、预算、借款和单据历史的共享边界。",
+        "id": "shared-master-data",
+        "name": "共享主数据",
+        "ports": [
+          {
+            "bind": [
+              [
+                "approval-route-master",
+                "out-C-route-resolve-master"
+              ]
+            ],
+            "data": "DF-TRIP-ROUTE-RESOLVE",
+            "direction": "out",
+            "id": "bridge-out-C-route-resolve-master"
+          },
+          {
+            "bind": [
+              [
+                "document-history",
+                "in-C-history"
+              ]
+            ],
+            "data": "DF-TRIP-HISTORY",
+            "direction": "in",
+            "id": "bridge-in-C-history"
+          },
+          {
+            "bind": [
+              [
+                "employee-directory",
+                "out-C-cross-employee"
+              ]
+            ],
+            "data": "X-EMPLOYEE",
+            "direction": "out",
+            "id": "bridge-out-C-cross-employee"
+          },
+          {
+            "bind": [
+              [
+                "org-finance-master",
+                "out-C-cross-org-unit"
+              ]
+            ],
+            "data": "X-ORG-UNIT",
+            "direction": "out",
+            "id": "bridge-out-C-cross-org-unit"
+          },
+          {
+            "bind": [
+              [
+                "org-finance-master",
+                "out-C-cross-resp-center"
+              ]
+            ],
+            "data": "X-RESP-CENTER",
+            "direction": "out",
+            "id": "bridge-out-C-cross-resp-center"
+          },
+          {
+            "bind": [
+              [
+                "org-finance-master",
+                "out-C-cross-acc-entity"
+              ]
+            ],
+            "data": "X-ACC-ENTITY",
+            "direction": "out",
+            "id": "bridge-out-C-cross-acc-entity"
+          },
+          {
+            "bind": [
+              [
+                "loan-master",
+                "out-C-cross-loan"
+              ]
+            ],
+            "data": "X-LOAN",
+            "direction": "out",
+            "id": "bridge-out-C-cross-loan"
+          },
+          {
+            "bind": [
+              [
+                "budget-master",
+                "out-C-cross-budget"
+              ]
+            ],
+            "data": "X-BUDGET",
+            "direction": "out",
+            "id": "bridge-out-C-cross-budget"
+          },
+          {
+            "bind": [
+              [
+                "approval-route-master",
+                "out-C-cross-route"
+              ]
+            ],
+            "data": "X-APPROVAL-ROUTE",
+            "direction": "out",
+            "id": "bridge-out-C-cross-route"
+          },
+          {
+            "bind": [
+              [
+                "document-history",
+                "out-C-cross-history"
+              ]
+            ],
+            "data": "X-DOC-HISTORY",
+            "direction": "out",
+            "id": "bridge-out-C-cross-history"
+          }
+        ]
+      },
+      {
+        "children": [
+          {
+            "description": "apply-header / apply-recheck 的单头保存与提交。",
+            "id": "mobile-header-page",
+            "name": "移动端单头页",
+            "ports": [
+              {
+                "data": "DF-TRIP-HEADER-WRITE",
+                "direction": "out",
+                "id": "out-C-header-write-mobile"
+              }
+            ]
+          },
+          {
+            "description": "apply-line 的费用行编辑入口。",
+            "id": "mobile-line-page",
+            "name": "移动端费用行页",
+            "ports": [
+              {
+                "data": "DF-TRIP-LINE-WRITE",
+                "direction": "out",
+                "id": "out-C-line-write-mobile"
+              }
+            ]
+          },
+          {
+            "description": "apply-schedule-line 的行程安排入口。",
+            "id": "mobile-schedule-page",
+            "name": "移动端行程页",
+            "ports": [
+              {
+                "data": "DF-TRIP-SCHEDULE-WRITE",
+                "direction": "out",
+                "id": "out-C-schedule-write-mobile"
+              }
+            ]
+          }
+        ],
+        "description": "单头、费用行和行程安排行的移动端填写入口。",
+        "id": "application-entry",
+        "name": "移动端入口",
+        "ports": [
+          {
+            "bind": [
+              [
+                "mobile-header-page",
+                "out-C-header-write-mobile"
+              ]
+            ],
+            "data": "DF-TRIP-HEADER-WRITE",
+            "direction": "out",
+            "id": "bridge-out-C-header-write-mobile"
+          },
+          {
+            "bind": [
+              [
+                "mobile-line-page",
+                "out-C-line-write-mobile"
+              ]
+            ],
+            "data": "DF-TRIP-LINE-WRITE",
+            "direction": "out",
+            "id": "bridge-out-C-line-write-mobile"
+          },
+          {
+            "bind": [
+              [
+                "mobile-schedule-page",
+                "out-C-schedule-write-mobile"
+              ]
+            ],
+            "data": "DF-TRIP-SCHEDULE-WRITE",
+            "direction": "out",
+            "id": "bridge-out-C-schedule-write-mobile"
+          }
+        ]
+      },
+      {
+        "children": [
+          {
+            "description": "单头保存、提交、审批回调、收回、删除、变更、复制和提前结束。",
+            "id": "header-service",
+            "name": "单头与应用服务",
+            "ports": [
+              {
+                "data": "DF-TRIP-HEADER-WRITE",
+                "direction": "in",
+                "id": "in-C-header-write-mobile"
+              },
+              {
+                "data": "DF-TRIP-HEADER-WRITE",
+                "direction": "out",
+                "id": "out-C-header-write-store"
+              },
+              {
+                "data": "DF-TRIP-ROUTE-RESOLVE",
+                "direction": "in",
+                "id": "in-C-route-resolve-header"
+              },
+              {
+                "data": "DF-TRIP-SUBMIT-BUDGET",
+                "direction": "out",
+                "id": "out-C-submit-budget-call"
+              },
+              {
+                "data": "DF-TRIP-SUBMIT-EPM",
+                "direction": "out",
+                "id": "out-C-submit-epm"
+              },
+              {
+                "data": "DF-TRIP-SUBMIT-OA",
+                "direction": "out",
+                "id": "out-C-submit-oa"
+              },
+              {
+                "data": "DF-TRIP-OA-CALLBACK",
+                "direction": "in",
+                "id": "in-C-callback-in"
+              },
+              {
+                "data": "DF-TRIP-OA-CALLBACK",
+                "direction": "out",
+                "id": "out-C-callback-store"
+              },
+              {
+                "data": "DF-TRIP-OA-RELEASE",
+                "direction": "out",
+                "id": "out-C-release-budget"
+              },
+              {
+                "data": "DF-TRIP-OA-RELEASE",
+                "direction": "out",
+                "id": "out-C-release-epm"
+              },
+              {
+                "data": "DF-TRIP-NOTIFY",
+                "direction": "out",
+                "id": "out-C-notify"
+              },
+              {
+                "data": "DF-TRIP-CTRIP",
+                "direction": "out",
+                "id": "out-C-ctrip-call"
+              },
+              {
+                "data": "DF-TRIP-LOAN",
+                "direction": "out",
+                "id": "out-C-loan-call"
+              },
+              {
+                "data": "DF-TRIP-HISTORY",
+                "direction": "out",
+                "id": "out-C-history"
+              },
+              {
+                "data": "X-EMPLOYEE",
+                "direction": "in",
+                "id": "in-C-cross-employee"
+              },
+              {
+                "data": "X-LOAN",
+                "direction": "in",
+                "id": "in-C-cross-loan"
+              },
+              {
+                "data": "X-DOC-HISTORY",
+                "direction": "in",
+                "id": "in-C-cross-history"
+              },
+              {
+                "data": "INT-OA-WORKFLOW",
+                "direction": "out",
+                "id": "out-C-integration-oa-workflow"
+              },
+              {
+                "data": "INT-OA-CALLBACK",
+                "direction": "in",
+                "id": "in-C-integration-oa-callback"
+              },
+              {
+                "data": "INT-OA-RECOVERY",
+                "direction": "in",
+                "id": "in-C-integration-oa-recovery"
+              },
+              {
+                "data": "INT-EPM",
+                "direction": "out",
+                "id": "out-C-integration-epm"
+              },
+              {
+                "data": "INT-FEISHU",
+                "direction": "out",
+                "id": "out-C-integration-feishu"
+              },
+              {
+                "data": "INT-CTRIP",
+                "direction": "out",
+                "id": "out-C-integration-ctrip"
+              },
+              {
+                "data": "INT-WFL",
+                "direction": "out",
+                "id": "out-C-integration-wfl"
+              },
+              {
+                "data": "INT-LOAN",
+                "direction": "out",
+                "id": "out-C-integration-loan"
+              }
+            ]
+          },
+          {
+            "description": "费用行、分配行和差旅行的保存。",
+            "id": "line-service",
+            "name": "费用行服务",
+            "ports": [
+              {
+                "data": "DF-TRIP-LINE-WRITE",
+                "direction": "in",
+                "id": "in-C-line-write-mobile"
+              },
+              {
+                "data": "DF-TRIP-LINE-WRITE",
+                "direction": "out",
+                "id": "out-C-line-write-store"
+              }
+            ]
+          },
+          {
+            "description": "行程安排行的增删改。",
+            "id": "schedule-service",
+            "name": "行程安排服务",
+            "ports": [
+              {
+                "data": "DF-TRIP-SCHEDULE-WRITE",
+                "direction": "in",
+                "id": "in-C-schedule-write-mobile"
+              },
+              {
+                "data": "DF-TRIP-SCHEDULE-WRITE",
+                "direction": "out",
+                "id": "out-C-schedule-write-store"
+              }
+            ]
+          },
+          {
+            "description": "员工级配置、默认线、CONFIG_ERROR/RESELECT/VALID/NONE。",
+            "id": "approval-route-resolver",
+            "name": "审批线解析",
+            "ports": [
+              {
+                "data": "DF-TRIP-ROUTE-RESOLVE",
+                "direction": "in",
+                "id": "in-C-route-resolve-master"
+              },
+              {
+                "data": "DF-TRIP-ROUTE-RESOLVE",
+                "direction": "out",
+                "id": "out-C-route-resolve-header"
+              },
+              {
+                "data": "X-ORG-UNIT",
+                "direction": "in",
+                "id": "in-C-cross-org-unit"
+              },
+              {
+                "data": "X-RESP-CENTER",
+                "direction": "in",
+                "id": "in-C-cross-resp-center"
+              },
+              {
+                "data": "X-ACC-ENTITY",
+                "direction": "in",
+                "id": "in-C-cross-acc-entity"
+              },
+              {
+                "data": "X-APPROVAL-ROUTE",
+                "direction": "in",
+                "id": "in-C-cross-route"
+              }
+            ]
+          },
+          {
+            "description": "复制单头与子表，生成新草稿。",
+            "id": "copy-service",
+            "name": "变更与复制服务",
+            "ports": [
+              {
+                "data": "DF-TRIP-COPY",
+                "direction": "in",
+                "id": "in-C-copy-read"
+              },
+              {
+                "data": "DF-TRIP-COPY",
+                "direction": "out",
+                "id": "out-C-copy-write"
+              }
+            ]
+          },
+          {
+            "description": "写实际结束字段并联动下游。",
+            "id": "travel-end-service",
+            "name": "提前结束服务",
+            "ports": []
+          }
+        ],
+        "description": "单头、行、审批线解析、复制和提前结束服务。",
+        "id": "application-service",
+        "name": "应用服务",
+        "ports": [
+          {
+            "bind": [
+              [
+                "header-service",
+                "in-C-header-write-mobile"
+              ]
+            ],
+            "data": "DF-TRIP-HEADER-WRITE",
+            "direction": "in",
+            "id": "bridge-in-C-header-write-mobile"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-header-write-store"
+              ]
+            ],
+            "data": "DF-TRIP-HEADER-WRITE",
+            "direction": "out",
+            "id": "bridge-out-C-header-write-store"
+          },
+          {
+            "bind": [
+              [
+                "line-service",
+                "in-C-line-write-mobile"
+              ]
+            ],
+            "data": "DF-TRIP-LINE-WRITE",
+            "direction": "in",
+            "id": "bridge-in-C-line-write-mobile"
+          },
+          {
+            "bind": [
+              [
+                "line-service",
+                "out-C-line-write-store"
+              ]
+            ],
+            "data": "DF-TRIP-LINE-WRITE",
+            "direction": "out",
+            "id": "bridge-out-C-line-write-store"
+          },
+          {
+            "bind": [
+              [
+                "schedule-service",
+                "in-C-schedule-write-mobile"
+              ]
+            ],
+            "data": "DF-TRIP-SCHEDULE-WRITE",
+            "direction": "in",
+            "id": "bridge-in-C-schedule-write-mobile"
+          },
+          {
+            "bind": [
+              [
+                "schedule-service",
+                "out-C-schedule-write-store"
+              ]
+            ],
+            "data": "DF-TRIP-SCHEDULE-WRITE",
+            "direction": "out",
+            "id": "bridge-out-C-schedule-write-store"
+          },
+          {
+            "bind": [
+              [
+                "approval-route-resolver",
+                "in-C-route-resolve-master"
+              ]
+            ],
+            "data": "DF-TRIP-ROUTE-RESOLVE",
+            "direction": "in",
+            "id": "bridge-in-C-route-resolve-master"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-submit-budget-call"
+              ]
+            ],
+            "data": "DF-TRIP-SUBMIT-BUDGET",
+            "direction": "out",
+            "id": "bridge-out-C-submit-budget-call"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-submit-epm"
+              ]
+            ],
+            "data": "DF-TRIP-SUBMIT-EPM",
+            "direction": "out",
+            "id": "bridge-out-C-submit-epm"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-submit-oa"
+              ]
+            ],
+            "data": "DF-TRIP-SUBMIT-OA",
+            "direction": "out",
+            "id": "bridge-out-C-submit-oa"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "in-C-callback-in"
+              ]
+            ],
+            "data": "DF-TRIP-OA-CALLBACK",
+            "direction": "in",
+            "id": "bridge-in-C-callback-in"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-callback-store"
+              ]
+            ],
+            "data": "DF-TRIP-OA-CALLBACK",
+            "direction": "out",
+            "id": "bridge-out-C-callback-store"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-release-budget"
+              ]
+            ],
+            "data": "DF-TRIP-OA-RELEASE",
+            "direction": "out",
+            "id": "bridge-out-C-release-budget"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-release-epm"
+              ]
+            ],
+            "data": "DF-TRIP-OA-RELEASE",
+            "direction": "out",
+            "id": "bridge-out-C-release-epm"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-notify"
+              ]
+            ],
+            "data": "DF-TRIP-NOTIFY",
+            "direction": "out",
+            "id": "bridge-out-C-notify"
+          },
+          {
+            "bind": [
+              [
+                "copy-service",
+                "in-C-copy-read"
+              ]
+            ],
+            "data": "DF-TRIP-COPY",
+            "direction": "in",
+            "id": "bridge-in-C-copy-read"
+          },
+          {
+            "bind": [
+              [
+                "copy-service",
+                "out-C-copy-write"
+              ]
+            ],
+            "data": "DF-TRIP-COPY",
+            "direction": "out",
+            "id": "bridge-out-C-copy-write"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-ctrip-call"
+              ]
+            ],
+            "data": "DF-TRIP-CTRIP",
+            "direction": "out",
+            "id": "bridge-out-C-ctrip-call"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-loan-call"
+              ]
+            ],
+            "data": "DF-TRIP-LOAN",
+            "direction": "out",
+            "id": "bridge-out-C-loan-call"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-history"
+              ]
+            ],
+            "data": "DF-TRIP-HISTORY",
+            "direction": "out",
+            "id": "bridge-out-C-history"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "in-C-cross-employee"
+              ]
+            ],
+            "data": "X-EMPLOYEE",
+            "direction": "in",
+            "id": "bridge-in-C-cross-employee"
+          },
+          {
+            "bind": [
+              [
+                "approval-route-resolver",
+                "in-C-cross-org-unit"
+              ]
+            ],
+            "data": "X-ORG-UNIT",
+            "direction": "in",
+            "id": "bridge-in-C-cross-org-unit"
+          },
+          {
+            "bind": [
+              [
+                "approval-route-resolver",
+                "in-C-cross-resp-center"
+              ]
+            ],
+            "data": "X-RESP-CENTER",
+            "direction": "in",
+            "id": "bridge-in-C-cross-resp-center"
+          },
+          {
+            "bind": [
+              [
+                "approval-route-resolver",
+                "in-C-cross-acc-entity"
+              ]
+            ],
+            "data": "X-ACC-ENTITY",
+            "direction": "in",
+            "id": "bridge-in-C-cross-acc-entity"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "in-C-cross-loan"
+              ]
+            ],
+            "data": "X-LOAN",
+            "direction": "in",
+            "id": "bridge-in-C-cross-loan"
+          },
+          {
+            "bind": [
+              [
+                "approval-route-resolver",
+                "in-C-cross-route"
+              ]
+            ],
+            "data": "X-APPROVAL-ROUTE",
+            "direction": "in",
+            "id": "bridge-in-C-cross-route"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "in-C-cross-history"
+              ]
+            ],
+            "data": "X-DOC-HISTORY",
+            "direction": "in",
+            "id": "bridge-in-C-cross-history"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-integration-oa-workflow"
+              ]
+            ],
+            "data": "INT-OA-WORKFLOW",
+            "direction": "out",
+            "id": "bridge-out-C-integration-oa-workflow"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "in-C-integration-oa-callback"
+              ]
+            ],
+            "data": "INT-OA-CALLBACK",
+            "direction": "in",
+            "id": "bridge-in-C-integration-oa-callback"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "in-C-integration-oa-recovery"
+              ]
+            ],
+            "data": "INT-OA-RECOVERY",
+            "direction": "in",
+            "id": "bridge-in-C-integration-oa-recovery"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-integration-epm"
+              ]
+            ],
+            "data": "INT-EPM",
+            "direction": "out",
+            "id": "bridge-out-C-integration-epm"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-integration-feishu"
+              ]
+            ],
+            "data": "INT-FEISHU",
+            "direction": "out",
+            "id": "bridge-out-C-integration-feishu"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-integration-ctrip"
+              ]
+            ],
+            "data": "INT-CTRIP",
+            "direction": "out",
+            "id": "bridge-out-C-integration-ctrip"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-integration-wfl"
+              ]
+            ],
+            "data": "INT-WFL",
+            "direction": "out",
+            "id": "bridge-out-C-integration-wfl"
+          },
+          {
+            "bind": [
+              [
+                "header-service",
+                "out-C-integration-loan"
+              ]
+            ],
+            "data": "INT-LOAN",
+            "direction": "out",
+            "id": "bridge-out-C-integration-loan"
+          }
+        ]
+      },
+      {
+        "children": [
+          {
+            "description": "单头、同行人和释放记录。",
+            "id": "trip-header-store",
+            "name": "申请单头持久化",
+            "ports": [
+              {
+                "data": "DF-TRIP-HEADER-WRITE",
+                "direction": "in",
+                "id": "in-C-header-write-store"
+              },
+              {
+                "data": "DF-TRIP-SUBMIT-OA",
+                "direction": "in",
+                "id": "in-C-submit-oa-store"
+              },
+              {
+                "data": "DF-TRIP-OA-CALLBACK",
+                "direction": "in",
+                "id": "in-C-callback-store"
+              },
+              {
+                "data": "DF-TRIP-COPY",
+                "direction": "out",
+                "id": "out-C-copy-read"
+              },
+              {
+                "data": "DF-TRIP-COPY",
+                "direction": "in",
+                "id": "in-C-copy-write"
+              }
+            ]
+          },
+          {
+            "description": "费用行、分配行和差旅行。",
+            "id": "trip-line-store",
+            "name": "费用行持久化",
+            "ports": [
+              {
+                "data": "DF-TRIP-LINE-WRITE",
+                "direction": "in",
+                "id": "in-C-line-write-store"
+              }
+            ]
+          },
+          {
+            "description": "行程安排行。",
+            "id": "trip-schedule-store",
+            "name": "行程安排持久化",
+            "ports": [
+              {
+                "data": "DF-TRIP-SCHEDULE-WRITE",
+                "direction": "in",
+                "id": "in-C-schedule-write-store"
+              }
+            ]
+          },
+          {
+            "description": "携程等审批接口推送记录。",
+            "id": "approval-interface-store",
+            "name": "审批接口持久化",
+            "ports": [
+              {
+                "data": "DF-TRIP-CTRIP",
+                "direction": "in",
+                "id": "in-C-ctrip-store"
+              }
+            ]
+          },
+          {
+            "description": "预算占用状态 P/N。",
+            "id": "budget-reserve-store",
+            "name": "预算占用持久化",
+            "ports": [
+              {
+                "data": "DF-TRIP-SUBMIT-BUDGET",
+                "direction": "in",
+                "id": "in-C-submit-budget-store"
+              },
+              {
+                "data": "INT-BUDGET",
+                "direction": "in",
+                "id": "in-C-integration-budget"
+              }
+            ]
+          }
+        ],
+        "description": "申请单头、行、行程、审批接口和预算占用表。",
+        "id": "persistence",
+        "name": "持久化",
+        "ports": [
+          {
+            "bind": [
+              [
+                "trip-header-store",
+                "in-C-header-write-store"
+              ]
+            ],
+            "data": "DF-TRIP-HEADER-WRITE",
+            "direction": "in",
+            "id": "bridge-in-C-header-write-store"
+          },
+          {
+            "bind": [
+              [
+                "trip-line-store",
+                "in-C-line-write-store"
+              ]
+            ],
+            "data": "DF-TRIP-LINE-WRITE",
+            "direction": "in",
+            "id": "bridge-in-C-line-write-store"
+          },
+          {
+            "bind": [
+              [
+                "trip-schedule-store",
+                "in-C-schedule-write-store"
+              ]
+            ],
+            "data": "DF-TRIP-SCHEDULE-WRITE",
+            "direction": "in",
+            "id": "bridge-in-C-schedule-write-store"
+          },
+          {
+            "bind": [
+              [
+                "budget-reserve-store",
+                "in-C-submit-budget-store"
+              ]
+            ],
+            "data": "DF-TRIP-SUBMIT-BUDGET",
+            "direction": "in",
+            "id": "bridge-in-C-submit-budget-store"
+          },
+          {
+            "bind": [
+              [
+                "trip-header-store",
+                "in-C-submit-oa-store"
+              ]
+            ],
+            "data": "DF-TRIP-SUBMIT-OA",
+            "direction": "in",
+            "id": "bridge-in-C-submit-oa-store"
+          },
+          {
+            "bind": [
+              [
+                "trip-header-store",
+                "in-C-callback-store"
+              ]
+            ],
+            "data": "DF-TRIP-OA-CALLBACK",
+            "direction": "in",
+            "id": "bridge-in-C-callback-store"
+          },
+          {
+            "bind": [
+              [
+                "trip-header-store",
+                "out-C-copy-read"
+              ]
+            ],
+            "data": "DF-TRIP-COPY",
+            "direction": "out",
+            "id": "bridge-out-C-copy-read"
+          },
+          {
+            "bind": [
+              [
+                "trip-header-store",
+                "in-C-copy-write"
+              ]
+            ],
+            "data": "DF-TRIP-COPY",
+            "direction": "in",
+            "id": "bridge-in-C-copy-write"
+          },
+          {
+            "bind": [
+              [
+                "approval-interface-store",
+                "in-C-ctrip-store"
+              ]
+            ],
+            "data": "DF-TRIP-CTRIP",
+            "direction": "in",
+            "id": "bridge-in-C-ctrip-store"
+          },
+          {
+            "bind": [
+              [
+                "budget-reserve-store",
+                "in-C-integration-budget"
+              ]
+            ],
+            "data": "INT-BUDGET",
+            "direction": "in",
+            "id": "bridge-in-C-integration-budget"
+          }
+        ]
+      },
+      {
+        "children": [
+          {
+            "description": "创建、重提和删除 OA 工作流。",
+            "id": "oa-workflow-gateway",
+            "name": "OA 工作流网关",
+            "ports": [
+              {
+                "data": "DF-TRIP-SUBMIT-OA",
+                "direction": "in",
+                "id": "in-C-submit-oa"
+              },
+              {
+                "data": "DF-TRIP-SUBMIT-OA",
+                "direction": "out",
+                "id": "out-C-submit-oa-store"
+              },
+              {
+                "data": "INT-OA-WORKFLOW",
+                "direction": "in",
+                "id": "in-C-integration-oa-workflow"
+              }
+            ]
+          },
+          {
+            "description": "接收 OA 审批结果并写回申请。",
+            "id": "oa-callback-endpoint",
+            "name": "OA 审批回调",
+            "ports": [
+              {
+                "data": "DF-TRIP-OA-CALLBACK",
+                "direction": "out",
+                "id": "out-C-callback-in"
+              },
+              {
+                "data": "INT-OA-CALLBACK",
+                "direction": "out",
+                "id": "out-C-integration-oa-callback"
+              }
+            ]
+          },
+          {
+            "description": "接收 OA 流程收回结果。",
+            "id": "oa-recovery-endpoint",
+            "name": "OA 收回回调",
+            "ports": [
+              {
+                "data": "INT-OA-RECOVERY",
+                "direction": "out",
+                "id": "out-C-integration-oa-recovery"
+              }
+            ]
+          },
+          {
+            "description": "预算校验、占用与释放。",
+            "id": "budget-integration",
+            "name": "预算集成",
+            "ports": [
+              {
+                "data": "DF-TRIP-SUBMIT-BUDGET",
+                "direction": "in",
+                "id": "in-C-submit-budget-call"
+              },
+              {
+                "data": "DF-TRIP-SUBMIT-BUDGET",
+                "direction": "out",
+                "id": "out-C-submit-budget-store"
+              },
+              {
+                "data": "DF-TRIP-OA-RELEASE",
+                "direction": "in",
+                "id": "in-C-release-budget"
+              },
+              {
+                "data": "X-BUDGET",
+                "direction": "in",
+                "id": "in-C-cross-budget"
+              },
+              {
+                "data": "INT-BUDGET",
+                "direction": "out",
+                "id": "out-C-integration-budget"
+              }
+            ]
+          },
+          {
+            "description": "EPM 文档创建与取消。",
+            "id": "epm-integration",
+            "name": "EPM 集成",
+            "ports": [
+              {
+                "data": "DF-TRIP-SUBMIT-EPM",
+                "direction": "in",
+                "id": "in-C-submit-epm"
+              },
+              {
+                "data": "DF-TRIP-OA-RELEASE",
+                "direction": "in",
+                "id": "in-C-release-epm"
+              },
+              {
+                "data": "INT-EPM",
+                "direction": "in",
+                "id": "in-C-integration-epm"
+              }
+            ]
+          },
+          {
+            "description": "审批结果消息与跳转链接。",
+            "id": "feishu-notice",
+            "name": "飞书通知",
+            "ports": [
+              {
+                "data": "DF-TRIP-NOTIFY",
+                "direction": "in",
+                "id": "in-C-notify"
+              },
+              {
+                "data": "INT-FEISHU",
+                "direction": "in",
+                "id": "in-C-integration-feishu"
+              }
+            ]
+          },
+          {
+            "description": "携程审批与推送。",
+            "id": "ctrip-gateway",
+            "name": "携程网关",
+            "ports": [
+              {
+                "data": "DF-TRIP-CTRIP",
+                "direction": "in",
+                "id": "in-C-ctrip-call"
+              },
+              {
+                "data": "DF-TRIP-CTRIP",
+                "direction": "out",
+                "id": "out-C-ctrip-store"
+              },
+              {
+                "data": "INT-CTRIP",
+                "direction": "in",
+                "id": "in-C-integration-ctrip"
+              }
+            ]
+          },
+          {
+            "description": "非自审批流程的启动。",
+            "id": "wfl-engine",
+            "name": "内部工作流引擎",
+            "ports": [
+              {
+                "data": "INT-WFL",
+                "direction": "in",
+                "id": "in-C-integration-wfl"
+              }
+            ]
+          },
+          {
+            "description": "联动借款单并回写预留金额。",
+            "id": "loan-service",
+            "name": "关联借款单服务",
+            "ports": [
+              {
+                "data": "DF-TRIP-LOAN",
+                "direction": "in",
+                "id": "in-C-loan-call"
+              },
+              {
+                "data": "INT-LOAN",
+                "direction": "in",
+                "id": "in-C-integration-loan"
+              }
+            ]
+          }
+        ],
+        "description": "OA、预算、EPM、飞书、携程、工作流和借款单边界。",
+        "id": "external-integrations",
+        "name": "外部集成",
+        "ports": [
+          {
+            "bind": [
+              [
+                "budget-integration",
+                "in-C-submit-budget-call"
+              ]
+            ],
+            "data": "DF-TRIP-SUBMIT-BUDGET",
+            "direction": "in",
+            "id": "bridge-in-C-submit-budget-call"
+          },
+          {
+            "bind": [
+              [
+                "budget-integration",
+                "out-C-submit-budget-store"
+              ]
+            ],
+            "data": "DF-TRIP-SUBMIT-BUDGET",
+            "direction": "out",
+            "id": "bridge-out-C-submit-budget-store"
+          },
+          {
+            "bind": [
+              [
+                "epm-integration",
+                "in-C-submit-epm"
+              ]
+            ],
+            "data": "DF-TRIP-SUBMIT-EPM",
+            "direction": "in",
+            "id": "bridge-in-C-submit-epm"
+          },
+          {
+            "bind": [
+              [
+                "oa-workflow-gateway",
+                "in-C-submit-oa"
+              ]
+            ],
+            "data": "DF-TRIP-SUBMIT-OA",
+            "direction": "in",
+            "id": "bridge-in-C-submit-oa"
+          },
+          {
+            "bind": [
+              [
+                "oa-workflow-gateway",
+                "out-C-submit-oa-store"
+              ]
+            ],
+            "data": "DF-TRIP-SUBMIT-OA",
+            "direction": "out",
+            "id": "bridge-out-C-submit-oa-store"
+          },
+          {
+            "bind": [
+              [
+                "oa-callback-endpoint",
+                "out-C-callback-in"
+              ]
+            ],
+            "data": "DF-TRIP-OA-CALLBACK",
+            "direction": "out",
+            "id": "bridge-out-C-callback-in"
+          },
+          {
+            "bind": [
+              [
+                "budget-integration",
+                "in-C-release-budget"
+              ]
+            ],
+            "data": "DF-TRIP-OA-RELEASE",
+            "direction": "in",
+            "id": "bridge-in-C-release-budget"
+          },
+          {
+            "bind": [
+              [
+                "epm-integration",
+                "in-C-release-epm"
+              ]
+            ],
+            "data": "DF-TRIP-OA-RELEASE",
+            "direction": "in",
+            "id": "bridge-in-C-release-epm"
+          },
+          {
+            "bind": [
+              [
+                "feishu-notice",
+                "in-C-notify"
+              ]
+            ],
+            "data": "DF-TRIP-NOTIFY",
+            "direction": "in",
+            "id": "bridge-in-C-notify"
+          },
+          {
+            "bind": [
+              [
+                "ctrip-gateway",
+                "in-C-ctrip-call"
+              ]
+            ],
+            "data": "DF-TRIP-CTRIP",
+            "direction": "in",
+            "id": "bridge-in-C-ctrip-call"
+          },
+          {
+            "bind": [
+              [
+                "ctrip-gateway",
+                "out-C-ctrip-store"
+              ]
+            ],
+            "data": "DF-TRIP-CTRIP",
+            "direction": "out",
+            "id": "bridge-out-C-ctrip-store"
+          },
+          {
+            "bind": [
+              [
+                "loan-service",
+                "in-C-loan-call"
+              ]
+            ],
+            "data": "DF-TRIP-LOAN",
+            "direction": "in",
+            "id": "bridge-in-C-loan-call"
+          },
+          {
+            "bind": [
+              [
+                "budget-integration",
+                "in-C-cross-budget"
+              ]
+            ],
+            "data": "X-BUDGET",
+            "direction": "in",
+            "id": "bridge-in-C-cross-budget"
+          },
+          {
+            "bind": [
+              [
+                "oa-workflow-gateway",
+                "in-C-integration-oa-workflow"
+              ]
+            ],
+            "data": "INT-OA-WORKFLOW",
+            "direction": "in",
+            "id": "bridge-in-C-integration-oa-workflow"
+          },
+          {
+            "bind": [
+              [
+                "oa-callback-endpoint",
+                "out-C-integration-oa-callback"
+              ]
+            ],
+            "data": "INT-OA-CALLBACK",
+            "direction": "out",
+            "id": "bridge-out-C-integration-oa-callback"
+          },
+          {
+            "bind": [
+              [
+                "oa-recovery-endpoint",
+                "out-C-integration-oa-recovery"
+              ]
+            ],
+            "data": "INT-OA-RECOVERY",
+            "direction": "out",
+            "id": "bridge-out-C-integration-oa-recovery"
+          },
+          {
+            "bind": [
+              [
+                "budget-integration",
+                "out-C-integration-budget"
+              ]
+            ],
+            "data": "INT-BUDGET",
+            "direction": "out",
+            "id": "bridge-out-C-integration-budget"
+          },
+          {
+            "bind": [
+              [
+                "epm-integration",
+                "in-C-integration-epm"
+              ]
+            ],
+            "data": "INT-EPM",
+            "direction": "in",
+            "id": "bridge-in-C-integration-epm"
+          },
+          {
+            "bind": [
+              [
+                "feishu-notice",
+                "in-C-integration-feishu"
+              ]
+            ],
+            "data": "INT-FEISHU",
+            "direction": "in",
+            "id": "bridge-in-C-integration-feishu"
+          },
+          {
+            "bind": [
+              [
+                "ctrip-gateway",
+                "in-C-integration-ctrip"
+              ]
+            ],
+            "data": "INT-CTRIP",
+            "direction": "in",
+            "id": "bridge-in-C-integration-ctrip"
+          },
+          {
+            "bind": [
+              [
+                "wfl-engine",
+                "in-C-integration-wfl"
+              ]
+            ],
+            "data": "INT-WFL",
+            "direction": "in",
+            "id": "bridge-in-C-integration-wfl"
+          },
+          {
+            "bind": [
+              [
+                "loan-service",
+                "in-C-integration-loan"
+              ]
+            ],
+            "data": "INT-LOAN",
+            "direction": "in",
+            "id": "bridge-in-C-integration-loan"
+          }
+        ]
+      },
+      {
+        "children": [
+          {
+            "description": "出差申请归属员工；移动端可选择员工，但需通过单据类型填写权限校验。",
+            "id": "actor-applicant",
+            "name": "申请人",
+            "ports": []
+          },
+          {
+            "description": "当前登录用户可为其他员工建单；查询条件区分 employee_id 与 created_by。",
+            "id": "actor-delegate",
+            "name": "制单人/代办人",
+            "ports": []
+          },
+          {
+            "description": "维护员工级审批线：审批部门、成本中心、默认线。",
+            "id": "actor-approval_route_admin",
+            "name": "审批线配置管理员",
+            "ports": []
+          },
+          {
+            "description": "OA 工作流创建、重提、删除及审批结果回调的外部系统。",
+            "id": "actor-oa_approver",
+            "name": "OA 审批系统",
+            "ports": []
+          },
+          {
+            "description": "预算校验、预算占用状态 P/N、预算余额查询。",
+            "id": "actor-budget_system",
+            "name": "预算系统",
+            "ports": []
+          },
+          {
+            "description": "费用申请单审批通过后创建 EPM 文档，拒绝或收回时取消。",
+            "id": "actor-epm_system",
+            "name": "EPM",
+            "ports": []
+          },
+          {
+            "description": "非自审批单据提交后启动 EXP_REQUISITION 工作流。",
+            "id": "actor-workflow_engine",
+            "name": "工作流引擎",
+            "ports": []
+          },
+          {
+            "description": "审批通过、拒绝及团建行程卡片通知。",
+            "id": "actor-feishu_bot",
+            "name": "飞书通知机器人",
+            "ports": []
+          },
+          {
+            "description": "将出差申请行推送至携程审批/预订链路，并记录推送接口数据。",
+            "id": "actor-ctrip_service",
+            "name": "携程推送服务",
+            "ports": []
+          },
+          {
+            "description": "提交出差申请时联动关联借款单并回写占用金额。",
+            "id": "actor-loan_service",
+            "name": "借款单服务",
+            "ports": []
+          }
+        ],
+        "description": "源模型中的业务参与者，作为画布上下文保留。",
+        "id": "participants",
+        "name": "参与角色",
+        "ports": []
+      },
+      {
+        "children": [
+          {
+            "description": "基础路由由外部依赖 ExpRequisitionHeaderController 提供，仓库内不可见实现。",
+            "id": "api-api-req-init",
+            "name": "POST /v2/{org}/exp/requisition-header/init",
+            "ports": []
+          },
+          {
+            "description": "同一路由用于保存与提交；提交报文含 expRequisitionHeaderId、bgtIgnoreWarningFlag 等。",
+            "id": "api-api-req-update",
+            "name": "PUT /v2/{org}/exp/requisition-header",
+            "ports": []
+          },
+          {
+            "description": "移动端删除入口；服务层删除校验见 E012。",
+            "id": "api-api-req-delete",
+            "name": "DELETE /v2/{org}/exp/requisition-header/{expRequisitionHeaderId}",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-LINE-QUERY",
+            "id": "api-api-line-query",
+            "name": "GET /v2/{org}/exp/requisition-line",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-LINE-SAVE",
+            "id": "api-api-line-save",
+            "name": "POST /v2/{org}/exp/requisition-line",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-LINE-DELETE",
+            "id": "api-api-line-delete",
+            "name": "DELETE /v2/{org}/exp/requisition-line/req-lines",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-SCHEDULE-LIST",
+            "id": "api-api-schedule-list",
+            "name": "GET /v2/{org}/exp-requisition-schedule-lines",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-SCHEDULE-SAVE",
+            "id": "api-api-schedule-save",
+            "name": "POST /v2/{org}/exp-requisition-schedule-lines",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-SCHEDULE-DELETE",
+            "id": "api-api-schedule-delete",
+            "name": "DELETE /v2/{org}/exp-requisition-schedule-lines",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-REQ-COPY",
+            "id": "api-api-req-copy",
+            "name": "POST /v2/{org}/exp/requisition-header/copy",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-REQ-CHANGE",
+            "id": "api-api-req-change",
+            "name": "POST /v2/{org}/exp/requisition-header/travel-change",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-REQ-TRAVEL-END",
+            "id": "api-api-req-travel-end",
+            "name": "POST /v2/{org}/exp/requisition-header/travel-end",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-CTRIP-PUSH",
+            "id": "api-api-ctrip-push",
+            "name": "GET /v2/{org}/exp/requisition-header/push-ctrip/{expRequisitionHeaderId}",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-CTRIP-LIST",
+            "id": "api-api-ctrip-list",
+            "name": "GET /v2/{org}/exp/requisition-header/push-ctrip/list",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-CTRIP-CHECK",
+            "id": "api-api-ctrip-check",
+            "name": "GET /v2/{org}/exp/requisition-header/push-ctrip/check-push-status/{expRequisitionHeaderId}",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-REQ-REPORT-REF",
+            "id": "api-api-req-report-ref",
+            "name": "GET /v2/{org}/exp/requisition-header/report-ref-list",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-REQ-ALL-PLACE",
+            "id": "api-api-req-all-place",
+            "name": "GET /v2/{org}/exp/requisition/get/all-place",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-REQ-BASE-PLACE",
+            "id": "api-api-req-base-place",
+            "name": "GET /v2/{org}/exp/requisition-header/user/basePlaceId",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-REQ-TRAFFIC",
+            "id": "api-api-req-traffic",
+            "name": "GET /v2/{org}/exp/requisition-header/user/base/traffic",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-ROUTE-LIST",
+            "id": "api-api-route-list",
+            "name": "GET /v2/{org}/exp/approval-route/list",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-ROUTE-SAVE",
+            "id": "api-api-route-save",
+            "name": "POST /v2/{org}/exp/approval-route/save",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-ROUTE-BATCH-SAVE",
+            "id": "api-api-route-batch-save",
+            "name": "POST /v2/{org}/exp/approval-route/batch-save",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-ROUTE-DELETE",
+            "id": "api-api-route-delete",
+            "name": "DELETE /v2/{org}/exp/approval-route/{approvalRouteId}",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-ROUTE-RESOLVE",
+            "id": "api-api-route-resolve",
+            "name": "GET /v2/{org}/exp/approval-route/resolve",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-OA-APPROVAL",
+            "id": "api-api-oa-approval",
+            "name": "POST /v1/{org}/oa/handle-approval",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-OA-RECOVERY",
+            "id": "api-api-oa-recovery",
+            "name": "POST /v1/{org}/oa/handle-recovery",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-OA-CTRIP",
+            "id": "api-api-oa-ctrip",
+            "name": "POST /v1/{org}/oa/ctrip",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-OA-HASTEN",
+            "id": "api-api-oa-hasten",
+            "name": "POST /v1/{org}/oa/process-hasten",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-OA-BGT-QUERY",
+            "id": "api-api-oa-bgt-query",
+            "name": "POST /v1/{org}/oa/bgt-query",
+            "ports": []
+          },
+          {
+            "description": "源模型 API API-OA-BGT-BALANCE",
+            "id": "api-api-oa-bgt-balance",
+            "name": "POST /v1/{org}/oa/bgt-balance-query",
+            "ports": []
+          }
+        ],
+        "description": "源模型登记的 HTTP 入口，作为画布上下文保留。",
+        "id": "api-surface",
+        "name": "API 入口",
+        "ports": []
+      }
+    ],
+    "description": "旧 EMS 出差申请的提交、审批、收回、变更、复制、结束和携程推送；证据只写入 mapping.json。",
+    "id": "ems-old-trip-application-viewer",
+    "name": "旧 EMS 出差申请（EXP_REQUISITION）"
+  }
+}

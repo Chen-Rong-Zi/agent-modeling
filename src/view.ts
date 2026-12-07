@@ -1,9 +1,22 @@
 import { paint } from "./paint.js";
 import { routeScene, type RouteGeometry } from "./routing.js";
-import type { AuthoredModel, DataElementId, Endpoint, ModuleId } from "./model.js";
+import type {
+  AuthoredModel,
+  ConnectionFlow,
+  DataElementId,
+  Endpoint,
+  ModuleId,
+} from "./model.js";
 import type { DataElement } from "./model.js";
 
-export type Selection = { kind: "module"; id: ModuleId } | { kind: "data"; id: DataElementId; endpoint?: Endpoint };
+export type Selection =
+  | { kind: "module"; id: ModuleId }
+  | {
+      kind: "data";
+      id: DataElementId;
+      endpoint?: Endpoint;
+      flowId?: string;
+    };
 
 export interface ViewState {
   expandedModules: Set<ModuleId>;
@@ -59,6 +72,9 @@ export interface SceneEndpoint {
 
 export interface SceneRoute {
   flowId: string;
+  flow?: ConnectionFlow;
+  connectionIndex: number;
+  targetIndexes: number[];
   regionId: string;
   fromChain: SceneEndpoint[];
   toChains: SceneEndpoint[][];
@@ -79,6 +95,7 @@ export interface Scene {
 
 export interface DeriveSceneOptions {
   dataBands?: boolean;
+  geometry?: boolean;
 }
 
 export interface ReconcileViewStateOptions {
@@ -352,11 +369,14 @@ export function deriveScene(
     };
   };
   const routes: SceneRoute[] = [];
-  for (const connection of model.connections) {
+  for (const [connectionIndex, connection] of model.connections.entries()) {
     const from = project(connection.from, connection.data);
-    const to = connection.to
-      .filter((target) => !sameCollapsedBoundary(model, visible, state, connection.from, target))
-      .map((target) => project(target, connection.data));
+    const targets = connection.to.flatMap((target, targetIndex) =>
+      sameCollapsedBoundary(model, visible, state, connection.from, target)
+        ? []
+        : [{ target, targetIndex }],
+    );
+    const to = targets.map(({ target }) => project(target, connection.data));
     if (to.length) {
       const parents = (id: string): string[] => { const parent = findModuleParent(model, id); return parent ? [...parents(parent), parent] : []; };
       const common = [from, ...to].map(endpoint => parents(endpoint.moduleId));
@@ -374,7 +394,18 @@ export function deriveScene(
       };
       let source = connection.from;
       while (bindings.has(endpointKey(source))) source = bindings.get(endpointKey(source))!;
-      const route = { dataId: connection.data, from, to, regionId, flowId: JSON.stringify([connection.data, source]), fromChain: chain(from), toChains: to.map(chain) };
+      const route = {
+        dataId: connection.data,
+        from,
+        to,
+        connectionIndex,
+        targetIndexes: targets.map(({ targetIndex }) => targetIndex),
+        regionId,
+        flowId: connection.flow?.id ?? JSON.stringify([connection.data, source]),
+        ...(connection.flow ? { flow: connection.flow } : {}),
+        fromChain: chain(from),
+        toChains: to.map(chain),
+      };
       routes.push(route);
       if (visible.has(regionId)) regionRoutes.set(regionId, [...(regionRoutes.get(regionId) ?? []), route]);
     }
@@ -454,7 +485,7 @@ export function deriveScene(
   }
   if (!breadcrumbs.length) breadcrumbs.push({ id: model.root.id, name: model.root.name });
   const scene: Scene = { modules, data, routes, breadcrumbs, ...(state.selection === undefined ? {} : { selection: state.selection }) };
-  scene.geometry = routeScene(model, scene);
+  if (options.geometry !== false) scene.geometry = routeScene(model, scene);
   return scene;
 }
 

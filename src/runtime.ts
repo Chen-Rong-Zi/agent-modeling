@@ -234,6 +234,12 @@ export function cameraFor(
       return frame(band, context, padding);
     }
   }
+  if (view.selection?.kind === "module") {
+    const module = findModule(scene, view.selection.id);
+    if (module) {
+      return frame(module, module, 28);
+    }
+  }
   if (view.focus) {
     const module = findModule(scene, view.focus);
     if (module) {

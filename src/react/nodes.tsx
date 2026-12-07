@@ -3,16 +3,19 @@ import type { CSSProperties, KeyboardEvent, MouseEvent } from "react";
 import type { HandleSpec, ModuleFlowNode } from "./types.js";
 import { useViewerActions } from "./viewer-context.js";
 
+const positions = {
+  left: Position.Left,
+  right: Position.Right,
+  top: Position.Top,
+  bottom: Position.Bottom,
+} as const;
+
 function activate(
   event: MouseEvent | KeyboardEvent,
   run: () => void,
 ) {
   event.stopPropagation();
   run();
-}
-
-function stopPointer(event: { stopPropagation(): void }) {
-  event.stopPropagation();
 }
 
 function Handles({ handles }: { handles: HandleSpec[] }) {
@@ -23,10 +26,32 @@ function Handles({ handles }: { handles: HandleSpec[] }) {
           key={handle.id}
           id={handle.id}
           type={handle.role}
-          position={handle.side === "left" ? Position.Left : Position.Right}
+          position={positions[handle.side]}
           isConnectable={false}
           className={`boundary-handle${handle.unresolved ? " unresolved" : ""}`}
-          style={{ top: handle.top } as CSSProperties}
+          style={
+            (handle.boundary
+              ? {
+                  ...(handle.side === "left" || handle.side === "right"
+                    ? { top: handle.top }
+                    : { left: handle.left }),
+                  // React Flow offsets a handle by half its size along the
+                  // side normal. A boundary anchor is the shared connection
+                  // point, so flip that normal offset: the handle's outer edge
+                  // (the edge path endpoint) sits on the corner/edge.
+                  transform:
+                    handle.side === "left"
+                      ? "translate(50%, -50%)"
+                      : handle.side === "right"
+                        ? "translate(-50%, -50%)"
+                        : handle.side === "top"
+                          ? "translate(-50%, 50%)"
+                          : "translate(-50%, -50%)",
+                }
+              : handle.side === "left" || handle.side === "right"
+                ? { top: handle.top }
+                : { left: handle.left }) as CSSProperties
+          }
           data-handle-key={handle.id}
           data-handle-role={handle.role}
           data-handle-side={handle.side}
@@ -43,20 +68,20 @@ function Handles({ handles }: { handles: HandleSpec[] }) {
 
 export function ModuleNode({ data }: NodeProps<ModuleFlowNode>) {
   const actions = useViewerActions();
-  const { module, selected, unresolved } = data;
+  const { module, parentId, selected, unresolved, depth, highlighted } = data;
   const select = (event: MouseEvent | KeyboardEvent) => {
     activate(event, () => actions.select({ kind: "module", id: module.id }));
   };
   return (
     <div
-      className={`module-node module-node-native${selected ? " selected" : ""}`}
+      className={`module-node module-node-native${selected ? " selected" : ""}${highlighted ? " query-highlighted" : ""}`}
       data-kind="module"
       data-id={module.id}
+      data-parent-id={parentId}
+      data-depth={depth}
+      data-query-highlight={highlighted ? "true" : "false"}
       data-occurrence={`module:${module.id}`}
       style={{ width: "100%", height: "100%" }}
-      onPointerDown={stopPointer}
-      onMouseDown={stopPointer}
-      onTouchStart={stopPointer}
     >
       <div className="module-frame" aria-hidden="true" />
       <button

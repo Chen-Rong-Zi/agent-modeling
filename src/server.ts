@@ -8,11 +8,34 @@ const staticFiles = new Map<string, readonly [string, string]>([
   ["/app.js", ["dist/public/app.js", "text/javascript; charset=utf-8"]],
 ] as const);
 
+export function isUnsafeRawPath(rawUrl: string) {
+  const rawPath = rawUrl.split(/[?#]/, 1)[0] ?? "";
+  if (!rawPath.startsWith("/") || rawPath.startsWith("//")) return true;
+  let decoded = rawPath;
+  for (let depth = 0; depth < 8; depth++) {
+    if (/%2f|%5c/i.test(decoded)) return true;
+    let next: string;
+    try {
+      next = decodeURIComponent(decoded);
+    } catch {
+      return true;
+    }
+    if (next === decoded) break;
+    decoded = next;
+  }
+  if (decoded.includes("\\")) return true;
+  return decoded.split("/").some((segment) => segment === "." || segment === "..");
+}
+
 export function createServer(modelPath: string): Server {
   const configuredModel = resolve(modelPath);
   return createHttpServer(async (request, response) => {
     if (request.method !== "GET") {
       response.writeHead(405, { Allow: "GET" }).end();
+      return;
+    }
+    if (isUnsafeRawPath(request.url ?? "/")) {
+      response.writeHead(404).end();
       return;
     }
     let pathname: string;

@@ -1,0 +1,1386 @@
+{
+  "id": "login-process-example",
+  "root": {
+    "id": "login-system",
+    "name": "登录系统",
+    "description": "两种登录入口：Cookie 会话恢复与账号密码登录。模型描述数据传递和模块边界，不表示各条件分支会同时执行。",
+    "children": [
+      {
+        "id": "web-client",
+        "name": "浏览器客户端",
+        "description": "承载登录表单、Cookie 容器和登录结果处理。",
+        "ports": [
+          {
+            "id": "credentials",
+            "direction": "out",
+            "data": "credentials",
+            "bind": [
+              [
+                "login-page",
+                "credentials"
+              ]
+            ]
+          },
+          {
+            "id": "cookie-header",
+            "direction": "out",
+            "data": "cookie-header",
+            "bind": [
+              [
+                "cookie-jar",
+                "cookie-header"
+              ]
+            ]
+          },
+          {
+            "id": "auth-result",
+            "direction": "in",
+            "data": "auth-result",
+            "bind": [
+              [
+                "response-handler",
+                "auth-result"
+              ]
+            ]
+          },
+          {
+            "id": "set-cookie",
+            "direction": "in",
+            "data": "set-cookie",
+            "bind": [
+              [
+                "cookie-jar",
+                "set-cookie"
+              ]
+            ]
+          }
+        ],
+        "children": [
+          {
+            "id": "login-page",
+            "name": "账号密码表单",
+            "description": "用户提交账号与密码。",
+            "ports": [
+              {
+                "id": "credentials",
+                "direction": "out",
+                "data": "credentials"
+              }
+            ]
+          },
+          {
+            "id": "cookie-jar",
+            "name": "Cookie 容器",
+            "description": "读取已有会话 Cookie，或保存服务端下发的 Set-Cookie。",
+            "ports": [
+              {
+                "id": "cookie-header",
+                "direction": "out",
+                "data": "cookie-header"
+              },
+              {
+                "id": "set-cookie",
+                "direction": "in",
+                "data": "set-cookie"
+              }
+            ]
+          },
+          {
+            "id": "response-handler",
+            "name": "登录结果处理",
+            "description": "消费登录成功结果或失败原因。",
+            "ports": [
+              {
+                "id": "auth-result",
+                "direction": "in",
+                "data": "auth-result"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "auth-service",
+        "name": "认证服务",
+        "description": "识别登录方式；Cookie 路径恢复会话，账号密码路径查询用户并校验密码，最后统一创建会话。",
+        "ports": [
+          {
+            "id": "credentials",
+            "direction": "in",
+            "data": "credentials",
+            "bind": [
+              [
+                "request-router",
+                "credentials"
+              ]
+            ]
+          },
+          {
+            "id": "cookie-header",
+            "direction": "in",
+            "data": "cookie-header",
+            "bind": [
+              [
+                "request-router",
+                "cookie-header"
+              ]
+            ]
+          },
+          {
+            "id": "session-token",
+            "direction": "out",
+            "data": "session-token",
+            "bind": [
+              [
+                "cookie-login",
+                "session-token"
+              ]
+            ]
+          },
+          {
+            "id": "persisted-session",
+            "direction": "in",
+            "data": "session-record",
+            "bind": [
+              [
+                "cookie-login",
+                "session-record"
+              ]
+            ]
+          },
+          {
+            "id": "username",
+            "direction": "out",
+            "data": "username",
+            "bind": [
+              [
+                "password-login",
+                "username"
+              ]
+            ]
+          },
+          {
+            "id": "password",
+            "direction": "out",
+            "data": "password",
+            "bind": [
+              [
+                "password-login",
+                "password"
+              ]
+            ]
+          },
+          {
+            "id": "user-record",
+            "direction": "in",
+            "data": "user-record",
+            "bind": [
+              [
+                "password-login",
+                "user-record"
+              ]
+            ]
+          },
+          {
+            "id": "password-match",
+            "direction": "in",
+            "data": "password-match",
+            "bind": [
+              [
+                "password-login",
+                "password-match"
+              ]
+            ]
+          },
+          {
+            "id": "session-to-persist",
+            "direction": "out",
+            "data": "session-record",
+            "bind": [
+              [
+                "session-manager",
+                "session-record"
+              ]
+            ]
+          },
+          {
+            "id": "set-cookie",
+            "direction": "out",
+            "data": "set-cookie",
+            "bind": [
+              [
+                "session-manager",
+                "set-cookie"
+              ]
+            ]
+          },
+          {
+            "id": "auth-result",
+            "direction": "out",
+            "data": "auth-result",
+            "bind": [
+              [
+                "session-manager",
+                "auth-result"
+              ]
+            ]
+          },
+          {
+            "id": "audit-event",
+            "direction": "out",
+            "data": "audit-event",
+            "bind": [
+              [
+                "session-manager",
+                "audit-event"
+              ]
+            ]
+          }
+        ],
+        "children": [
+          {
+            "id": "request-router",
+            "name": "认证方式路由",
+            "description": "若请求携带 Cookie 则进入会话恢复；若提交账号密码则进入密码认证。",
+            "ports": [
+              {
+                "id": "cookie-header",
+                "direction": "in",
+                "data": "cookie-header"
+              },
+              {
+                "id": "credentials",
+                "direction": "in",
+                "data": "credentials"
+              },
+              {
+                "id": "cookie-request",
+                "direction": "out",
+                "data": "cookie-header"
+              },
+              {
+                "id": "password-request",
+                "direction": "out",
+                "data": "credentials"
+              }
+            ]
+          },
+          {
+            "id": "cookie-login",
+            "name": "Cookie 登录",
+            "description": "从 Cookie 提取会话令牌，查询会话数据库并恢复登录用户。",
+            "ports": [
+              {
+                "id": "cookie-header",
+                "direction": "in",
+                "data": "cookie-header",
+                "bind": [
+                  [
+                    "decode-cookie",
+                    "cookie-header"
+                  ]
+                ]
+              },
+              {
+                "id": "session-token",
+                "direction": "out",
+                "data": "session-token",
+                "bind": [
+                  [
+                    "decode-cookie",
+                    "session-token"
+                  ]
+                ]
+              },
+              {
+                "id": "session-record",
+                "direction": "in",
+                "data": "session-record",
+                "bind": [
+                  [
+                    "restore-session",
+                    "session-record"
+                  ]
+                ]
+              },
+              {
+                "id": "authenticated-user",
+                "direction": "out",
+                "data": "authenticated-user",
+                "bind": [
+                  [
+                    "restore-session",
+                    "authenticated-user"
+                  ]
+                ]
+              }
+            ],
+            "children": [
+              {
+                "id": "decode-cookie",
+                "name": "解析 Cookie",
+                "description": "从 Cookie Header 提取会话令牌。",
+                "ports": [
+                  {
+                    "id": "cookie-header",
+                    "direction": "in",
+                    "data": "cookie-header"
+                  },
+                  {
+                    "id": "session-token",
+                    "direction": "out",
+                    "data": "session-token"
+                  }
+                ]
+              },
+              {
+                "id": "restore-session",
+                "name": "恢复会话用户",
+                "description": "校验数据库返回的会话记录，并恢复登录主体。",
+                "ports": [
+                  {
+                    "id": "session-record",
+                    "direction": "in",
+                    "data": "session-record"
+                  },
+                  {
+                    "id": "authenticated-user",
+                    "direction": "out",
+                    "data": "authenticated-user"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "password-login",
+            "name": "账号密码登录",
+            "description": "拆分登录凭据，查询账号，校验密码并得到认证用户。",
+            "ports": [
+              {
+                "id": "credentials",
+                "direction": "in",
+                "data": "credentials",
+                "bind": [
+                  [
+                    "parse-credentials",
+                    "credentials"
+                  ]
+                ]
+              },
+              {
+                "id": "username",
+                "direction": "out",
+                "data": "username",
+                "bind": [
+                  [
+                    "parse-credentials",
+                    "username"
+                  ]
+                ]
+              },
+              {
+                "id": "password",
+                "direction": "out",
+                "data": "password",
+                "bind": [
+                  [
+                    "parse-credentials",
+                    "password"
+                  ]
+                ]
+              },
+              {
+                "id": "user-record",
+                "direction": "in",
+                "data": "user-record",
+                "bind": [
+                  [
+                    "verify-credentials",
+                    "user-record"
+                  ]
+                ]
+              },
+              {
+                "id": "password-match",
+                "direction": "in",
+                "data": "password-match",
+                "bind": [
+                  [
+                    "verify-credentials",
+                    "password-match"
+                  ]
+                ]
+              },
+              {
+                "id": "authenticated-user",
+                "direction": "out",
+                "data": "authenticated-user",
+                "bind": [
+                  [
+                    "verify-credentials",
+                    "authenticated-user"
+                  ]
+                ]
+              }
+            ],
+            "children": [
+              {
+                "id": "parse-credentials",
+                "name": "拆分登录凭据",
+                "description": "分别提取用户名与密码，供账号查询和密码校验使用。",
+                "ports": [
+                  {
+                    "id": "credentials",
+                    "direction": "in",
+                    "data": "credentials"
+                  },
+                  {
+                    "id": "username",
+                    "direction": "out",
+                    "data": "username"
+                  },
+                  {
+                    "id": "password",
+                    "direction": "out",
+                    "data": "password"
+                  }
+                ]
+              },
+              {
+                "id": "verify-credentials",
+                "name": "确认认证主体",
+                "description": "在用户记录与密码比较结果都可用时形成认证用户。",
+                "ports": [
+                  {
+                    "id": "user-record",
+                    "direction": "in",
+                    "data": "user-record"
+                  },
+                  {
+                    "id": "password-match",
+                    "direction": "in",
+                    "data": "password-match"
+                  },
+                  {
+                    "id": "authenticated-user",
+                    "direction": "out",
+                    "data": "authenticated-user"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "session-manager",
+            "name": "创建会话与响应",
+            "description": "接收任一登录方式得到的认证用户，创建会话、下发 Cookie 并返回登录结果。",
+            "ports": [
+              {
+                "id": "authenticated-user",
+                "direction": "in",
+                "data": "authenticated-user"
+              },
+              {
+                "id": "session-record",
+                "direction": "out",
+                "data": "session-record"
+              },
+              {
+                "id": "set-cookie",
+                "direction": "out",
+                "data": "set-cookie"
+              },
+              {
+                "id": "auth-result",
+                "direction": "out",
+                "data": "auth-result"
+              },
+              {
+                "id": "audit-event",
+                "direction": "out",
+                "data": "audit-event"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "user-directory",
+        "name": "用户数据库",
+        "description": "根据用户名读取用户记录，并比较密码摘要或哈希。",
+        "ports": [
+          {
+            "id": "username",
+            "direction": "in",
+            "data": "username",
+            "bind": [
+              [
+                "account-lookup",
+                "username"
+              ]
+            ]
+          },
+          {
+            "id": "user-record",
+            "direction": "out",
+            "data": "user-record",
+            "bind": [
+              [
+                "account-lookup",
+                "user-record"
+              ]
+            ]
+          },
+          {
+            "id": "password",
+            "direction": "in",
+            "data": "password",
+            "bind": [
+              [
+                "password-verifier",
+                "password"
+              ]
+            ]
+          },
+          {
+            "id": "password-match",
+            "direction": "out",
+            "data": "password-match",
+            "bind": [
+              [
+                "password-verifier",
+                "password-match"
+              ]
+            ]
+          }
+        ],
+        "children": [
+          {
+            "id": "account-lookup",
+            "name": "按用户名查询",
+            "description": "根据用户名读取用户 ID、状态和密码摘要等用户记录。",
+            "ports": [
+              {
+                "id": "username",
+                "direction": "in",
+                "data": "username"
+              },
+              {
+                "id": "user-record",
+                "direction": "out",
+                "data": "user-record"
+              }
+            ]
+          },
+          {
+            "id": "password-verifier",
+            "name": "密码摘要校验",
+            "description": "使用用户记录中的密码摘要和本次输入计算比较结果；示例不建模具体哈希算法。",
+            "ports": [
+              {
+                "id": "user-record",
+                "direction": "in",
+                "data": "user-record"
+              },
+              {
+                "id": "password",
+                "direction": "in",
+                "data": "password"
+              },
+              {
+                "id": "password-match",
+                "direction": "out",
+                "data": "password-match"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "session-store",
+        "name": "会话数据库",
+        "description": "保存新登录会话；Cookie 恢复路径按令牌读取会话。",
+        "ports": [
+          {
+            "id": "session-token",
+            "direction": "in",
+            "data": "session-token",
+            "bind": [
+              [
+                "read-session",
+                "session-token"
+              ]
+            ]
+          },
+          {
+            "id": "session-record",
+            "direction": "out",
+            "data": "session-record",
+            "bind": [
+              [
+                "read-session",
+                "session-record"
+              ]
+            ]
+          },
+          {
+            "id": "session-write",
+            "direction": "in",
+            "data": "session-record",
+            "bind": [
+              [
+                "write-session",
+                "session-record"
+              ]
+            ]
+          }
+        ],
+        "children": [
+          {
+            "id": "read-session",
+            "name": "读取会话",
+            "description": "按会话令牌查询用户 ID、有效期和会话状态。",
+            "ports": [
+              {
+                "id": "session-token",
+                "direction": "in",
+                "data": "session-token"
+              },
+              {
+                "id": "session-record",
+                "direction": "out",
+                "data": "session-record"
+              }
+            ]
+          },
+          {
+            "id": "write-session",
+            "name": "写入会话",
+            "description": "保存登录成功后创建的会话记录。",
+            "ports": [
+              {
+                "id": "session-record",
+                "direction": "in",
+                "data": "session-record"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "audit-log",
+        "name": "认证审计",
+        "description": "记录登录成功、失败、方式、用户标识和发生时间。",
+        "ports": [
+          {
+            "id": "audit-event",
+            "direction": "in",
+            "data": "audit-event",
+            "bind": [
+              [
+                "append-audit",
+                "audit-event"
+              ]
+            ]
+          }
+        ],
+        "children": [
+          {
+            "id": "append-audit",
+            "name": "追加审计事件",
+            "description": "只追加认证事件，不修改业务用户记录。",
+            "ports": [
+              {
+                "id": "audit-event",
+                "direction": "in",
+                "data": "audit-event"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "data": [
+    {
+      "id": "credentials",
+      "name": "LoginCredentials",
+      "description": "账号密码登录输入。",
+      "components": [
+        {
+          "id": "username",
+          "name": "username: string"
+        },
+        {
+          "id": "password",
+          "name": "password: secret-string"
+        }
+      ]
+    },
+    {
+      "id": "cookie-header",
+      "name": "CookieHeader",
+      "description": "浏览器携带的会话 Cookie 原文或解析前的请求头。"
+    },
+    {
+      "id": "session-token",
+      "name": "SessionToken",
+      "description": "不可猜测的会话标识。"
+    },
+    {
+      "id": "session-record",
+      "name": "SessionRecord",
+      "description": "会话数据库记录。",
+      "components": [
+        {
+          "id": "session-token-kind",
+          "name": "tokenKind: opaque | signed"
+        },
+        {
+          "id": "session-user-id",
+          "name": "userId: string"
+        },
+        {
+          "id": "session-issued-at",
+          "name": "issuedAt: timestamp"
+        },
+        {
+          "id": "session-expires-at",
+          "name": "expiresAt: timestamp"
+        },
+        {
+          "id": "session-status",
+          "name": "status: active | revoked | expired"
+        }
+      ]
+    },
+    {
+      "id": "user-record",
+      "name": "UserRecord",
+      "description": "账号数据库中的用户记录；密码摘要只在用户数据库内部使用。",
+      "components": [
+        {
+          "id": "user-id",
+          "name": "id: string"
+        },
+        {
+          "id": "user-display-name",
+          "name": "displayName: string"
+        },
+        {
+          "id": "user-status",
+          "name": "status: active | disabled | locked"
+        },
+        {
+          "id": "user-password-digest",
+          "name": "passwordDigest: secret-string"
+        }
+      ]
+    },
+    {
+      "id": "password-match",
+      "name": "PasswordMatch",
+      "description": "密码比较结果与可选失败原因。",
+      "components": [
+        {
+          "id": "password-match-value",
+          "name": "matched: boolean"
+        },
+        {
+          "id": "password-match-reason",
+          "name": "reason?: USER_NOT_FOUND | PASSWORD_MISMATCH | USER_DISABLED"
+        }
+      ]
+    },
+    {
+      "id": "authenticated-user",
+      "name": "AuthenticatedUser",
+      "description": "通过 Cookie 会话或账号密码认证后的登录主体。",
+      "components": [
+        {
+          "id": "auth-user-id",
+          "name": "userId: string"
+        },
+        {
+          "id": "auth-user-name",
+          "name": "displayName: string"
+        },
+        {
+          "id": "auth-method",
+          "name": "method: cookie | password"
+        }
+      ]
+    },
+    {
+      "id": "set-cookie",
+      "name": "SetCookie",
+      "description": "服务端下发的会话 Cookie，建议包含 HttpOnly、Secure、SameSite 和明确过期时间。"
+    },
+    {
+      "id": "auth-result",
+      "name": "AuthResult",
+      "description": "返回给客户端的最小化认证结果。",
+      "components": [
+        {
+          "id": "auth-result-ok",
+          "name": "ok: boolean"
+        },
+        {
+          "id": "auth-result-reason",
+          "name": "reason?: string"
+        },
+        {
+          "id": "auth-result-user-id",
+          "name": "userId?: string"
+        }
+      ]
+    },
+    {
+      "id": "audit-event",
+      "name": "AuthAuditEvent",
+      "description": "不含明文密码或会话令牌的认证审计事件。",
+      "components": [
+        {
+          "id": "audit-user-id",
+          "name": "userId?: string"
+        },
+        {
+          "id": "audit-method",
+          "name": "method: cookie | password"
+        },
+        {
+          "id": "audit-outcome",
+          "name": "outcome: success | failure"
+        },
+        {
+          "id": "audit-at",
+          "name": "at: timestamp"
+        }
+      ]
+    }
+  ],
+  "chains": [
+    {
+      "id": "cookie-session",
+      "name": "Cookie 会话恢复",
+      "description": "浏览器携带 Cookie，服务端解码、查询会话、恢复用户，并在内部处理后返回响应与会话/审计副作用。"
+    },
+    {
+      "id": "password-login",
+      "name": "账号密码登录",
+      "description": "表单凭据进入服务端解析和校验，查询用户、创建会话，并在内部处理后返回响应与审计副作用。"
+    }
+  ],
+  "connections": [
+    {
+      "data": "credentials",
+      "from": [
+        "web-client",
+        "credentials"
+      ],
+      "to": [
+        [
+          "auth-service",
+          "credentials"
+        ]
+      ],
+      "flow": {
+        "id": "authn-credentials-ingress",
+        "chains": [
+          {
+            "id": "password-login",
+            "step": 1
+          }
+        ],
+        "kind": "external-input",
+        "direction": "request",
+        "producer": "login-page",
+        "consumer": "request-router",
+        "payload": "credentials",
+        "trigger": "用户提交账号密码表单",
+        "postcondition": "认证服务收到表单凭据并准备分流"
+      }
+    },
+    {
+      "data": "cookie-header",
+      "from": [
+        "web-client",
+        "cookie-header"
+      ],
+      "to": [
+        [
+          "auth-service",
+          "cookie-header"
+        ]
+      ],
+      "flow": {
+        "id": "cookie-ingress",
+        "chains": [
+          {
+            "id": "cookie-session",
+            "step": 1
+          }
+        ],
+        "kind": "external-input",
+        "direction": "request",
+        "producer": "cookie-jar",
+        "consumer": "request-router",
+        "payload": "cookie-header",
+        "trigger": "浏览器发起请求并携带会话 Cookie",
+        "postcondition": "认证服务收到 Cookie Header 并准备解码"
+      }
+    },
+    {
+      "data": "cookie-header",
+      "from": [
+        "request-router",
+        "cookie-request"
+      ],
+      "to": [
+        [
+          "cookie-login",
+          "cookie-header"
+        ]
+      ],
+      "flow": {
+        "id": "cookie-router-decode",
+        "chains": [
+          {
+            "id": "cookie-session",
+            "step": 2
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "request-router",
+        "consumer": "decode-cookie",
+        "payload": "cookie-header",
+        "trigger": "路由识别 Cookie 登录",
+        "postcondition": "Cookie 解码器收到原始请求头"
+      }
+    },
+    {
+      "data": "credentials",
+      "from": [
+        "request-router",
+        "password-request"
+      ],
+      "to": [
+        [
+          "password-login",
+          "credentials"
+        ]
+      ],
+      "flow": {
+        "id": "authn-router-parse",
+        "chains": [
+          {
+            "id": "password-login",
+            "step": 2
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "request-router",
+        "consumer": "parse-credentials",
+        "payload": "credentials",
+        "trigger": "路由识别账号密码登录",
+        "postcondition": "凭据拆分器收到表单凭据"
+      }
+    },
+    {
+      "data": "session-token",
+      "from": [
+        "auth-service",
+        "session-token"
+      ],
+      "to": [
+        [
+          "session-store",
+          "session-token"
+        ]
+      ],
+      "flow": {
+        "id": "cookie-token-read",
+        "chains": [
+          {
+            "id": "cookie-session",
+            "step": 3
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "decode-cookie",
+        "consumer": "read-session",
+        "payload": "session-token",
+        "trigger": "Cookie 已解码为会话令牌",
+        "postcondition": "会话库按令牌读取持久化记录"
+      }
+    },
+    {
+      "data": "session-record",
+      "from": [
+        "session-store",
+        "session-record"
+      ],
+      "to": [
+        [
+          "auth-service",
+          "persisted-session"
+        ]
+      ],
+      "flow": {
+        "id": "cookie-record-restore",
+        "chains": [
+          {
+            "id": "cookie-session",
+            "step": 4
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "read-session",
+        "consumer": "restore-session",
+        "payload": "session-record",
+        "trigger": "会话令牌查询返回记录",
+        "postcondition": "恢复器收到持久化会话记录"
+      }
+    },
+    {
+      "data": "authenticated-user",
+      "from": [
+        "cookie-login",
+        "authenticated-user"
+      ],
+      "to": [
+        [
+          "session-manager",
+          "authenticated-user"
+        ]
+      ],
+      "flow": {
+        "id": "cookie-principal-session",
+        "chains": [
+          {
+            "id": "cookie-session",
+            "step": 5
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "restore-session",
+        "consumer": "session-manager",
+        "payload": "authenticated-user",
+        "trigger": "持久化会话记录有效且未过期",
+        "postcondition": "会话管理器收到已恢复的登录主体"
+      }
+    },
+    {
+      "data": "username",
+      "from": [
+        "auth-service",
+        "username"
+      ],
+      "to": [
+        [
+          "user-directory",
+          "username"
+        ]
+      ],
+      "flow": {
+        "id": "authn-username-lookup",
+        "chains": [
+          {
+            "id": "password-login",
+            "step": 3
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "parse-credentials",
+        "consumer": "account-lookup",
+        "payload": "username",
+        "trigger": "凭据已拆出用户名",
+        "postcondition": "用户库按用户名查询用户记录"
+      }
+    },
+    {
+      "data": "user-record",
+      "from": [
+        "user-directory",
+        "user-record"
+      ],
+      "to": [
+        [
+          "auth-service",
+          "user-record"
+        ]
+      ],
+      "flow": {
+        "id": "authn-record-verifier",
+        "chains": [
+          {
+            "id": "password-login",
+            "step": 4
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "account-lookup",
+        "consumer": "verify-credentials",
+        "payload": "user-record",
+        "trigger": "用户查询返回记录",
+        "postcondition": "认证主体确认器收到用户记录"
+      }
+    },
+    {
+      "data": "password",
+      "from": [
+        "auth-service",
+        "password"
+      ],
+      "to": [
+        [
+          "user-directory",
+          "password"
+        ]
+      ],
+      "flow": {
+        "id": "authn-password-verifier",
+        "chains": [
+          {
+            "id": "password-login",
+            "step": 3
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "parse-credentials",
+        "consumer": "password-verifier",
+        "payload": "password",
+        "trigger": "凭据已拆出密码",
+        "postcondition": "密码校验器收到本次输入密码摘要"
+      }
+    },
+    {
+      "data": "user-record",
+      "from": [
+        "account-lookup",
+        "user-record"
+      ],
+      "to": [
+        [
+          "password-verifier",
+          "user-record"
+        ]
+      ],
+      "flow": {
+        "id": "authn-record-verifier-internal",
+        "chains": [
+          {
+            "id": "password-login",
+            "step": 4
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "account-lookup",
+        "consumer": "password-verifier",
+        "payload": "user-record",
+        "trigger": "用户查询结果在同一用户库内继续传递",
+        "postcondition": "密码校验器拿到用户记录"
+      }
+    },
+    {
+      "data": "password-match",
+      "from": [
+        "user-directory",
+        "password-match"
+      ],
+      "to": [
+        [
+          "auth-service",
+          "password-match"
+        ]
+      ],
+      "flow": {
+        "id": "authn-match-verify",
+        "chains": [
+          {
+            "id": "password-login",
+            "step": 5
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "password-verifier",
+        "consumer": "verify-credentials",
+        "payload": "password-match",
+        "trigger": "密码摘要比较完成",
+        "postcondition": "认证主体确认器收到比较结果"
+      }
+    },
+    {
+      "data": "authenticated-user",
+      "from": [
+        "password-login",
+        "authenticated-user"
+      ],
+      "to": [
+        [
+          "session-manager",
+          "authenticated-user"
+        ]
+      ],
+      "flow": {
+        "id": "authn-principal-session",
+        "chains": [
+          {
+            "id": "password-login",
+            "step": 6
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "verify-credentials",
+        "consumer": "session-manager",
+        "payload": "authenticated-user",
+        "trigger": "用户记录与密码比较均通过",
+        "postcondition": "会话管理器收到已确认的登录主体"
+      }
+    },
+    {
+      "data": "session-record",
+      "from": [
+        "auth-service",
+        "session-to-persist"
+      ],
+      "to": [
+        [
+          "session-store",
+          "session-write"
+        ]
+      ],
+      "flow": {
+        "id": "session-write-effect",
+        "chains": [
+          {
+            "id": "cookie-session",
+            "step": 6
+          },
+          {
+            "id": "password-login",
+            "step": 7
+          }
+        ],
+        "kind": "side-effect",
+        "direction": "effect",
+        "producer": "session-manager",
+        "consumer": "write-session",
+        "payload": "session-record",
+        "trigger": "认证主体已确认并创建会话",
+        "postcondition": "新会话记录持久化到会话库"
+      }
+    },
+    {
+      "data": "set-cookie",
+      "from": [
+        "auth-service",
+        "set-cookie"
+      ],
+      "to": [
+        [
+          "web-client",
+          "set-cookie"
+        ]
+      ],
+      "flow": {
+        "id": "authn-set-cookie-response",
+        "chains": [
+          {
+            "id": "cookie-session",
+            "step": 6
+          },
+          {
+            "id": "password-login",
+            "step": 7
+          }
+        ],
+        "kind": "external-output",
+        "direction": "response",
+        "producer": "session-manager",
+        "consumer": "cookie-jar",
+        "payload": "set-cookie",
+        "trigger": "会话创建完成",
+        "postcondition": "浏览器 Cookie 容器保存服务端下发的会话 Cookie"
+      }
+    },
+    {
+      "data": "auth-result",
+      "from": [
+        "auth-service",
+        "auth-result"
+      ],
+      "to": [
+        [
+          "web-client",
+          "auth-result"
+        ]
+      ],
+      "flow": {
+        "id": "authn-result-response",
+        "chains": [
+          {
+            "id": "cookie-session",
+            "step": 6
+          },
+          {
+            "id": "password-login",
+            "step": 7
+          }
+        ],
+        "kind": "external-output",
+        "direction": "response",
+        "producer": "session-manager",
+        "consumer": "response-handler",
+        "payload": "auth-result",
+        "trigger": "认证与会话创建完成",
+        "postcondition": "浏览器登录结果处理器消费最小化认证结果"
+      }
+    },
+    {
+      "data": "audit-event",
+      "from": [
+        "auth-service",
+        "audit-event"
+      ],
+      "to": [
+        [
+          "audit-log",
+          "audit-event"
+        ]
+      ],
+      "flow": {
+        "id": "authn-audit-effect",
+        "chains": [
+          {
+            "id": "cookie-session",
+            "step": 6
+          },
+          {
+            "id": "password-login",
+            "step": 7
+          }
+        ],
+        "kind": "side-effect",
+        "direction": "effect",
+        "producer": "session-manager",
+        "consumer": "append-audit",
+        "payload": "audit-event",
+        "trigger": "认证结果已确定",
+        "postcondition": "审计日志追加不含明文密码或会话令牌的认证事件"
+      }
+    }
+  ]
+}

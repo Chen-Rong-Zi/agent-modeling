@@ -1,5 +1,7 @@
 node_modules/
 dist/
+/runtime/
+/public/app.js
 .audit/
 .superpowers/
 /docs/acceptance/

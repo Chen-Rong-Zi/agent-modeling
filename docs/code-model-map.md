@@ -2,13 +2,35 @@
 
 事实来源是当前仓库代码，人工读取函数、类型、调用和字段消费后整理；不是从需求、目标架构或文件目录推导。范围是本地只读查看器的主要处理路径。模型不是执行引擎，连线表达值的传递/读取，不能用它推断时间顺序或所有分支同时执行。
 
-## CLI schema extension (2026-12-07)
+## 整合层：CLI 与查询（2026-12-07）
 
-`src/model.ts` now also accepts optional `connections[].flow` and top-level
-`chains`. The packaged CLI validates the flow payload, producer/consumer
-boundaries and chain references, but the React Flow renderer never consumes
-these fields. Rendering, viewport interaction and navigation behavior are
-unchanged. See `README.md` for the CLI boundary and projection limits.
+`src/cli/index.ts` 解析 `serve`/`validate` 参数，`src/cli/serve.ts` 以固定
+静态白名单和 `GET`/`HEAD` 边界提供 `public/index.html`、`dist/public` 与
+`/model`。业务模型由 `src/project/business-model.ts` 校验后交给
+`src/project/convert.ts` 确定性投影；投影不在运行时写文件。rf20 的容器语义
+要求每个含子模块的容器都有内部到外部的真实 flow，因此业务模型的分类目录
+投影为根级叶子模块，不伪造边界流。
+
+`src/query.ts` 从当前 `AuthoredModel` 的 `connections`、模块包含关系和
+`ModelIndex` 生成只读 flow 目录，不建立第二套图或持久化索引。
+`buildFlowCatalog` 为每个显式 connection target 生成稳定内部 key；
+`flowModules` 沿同一数据身份且前后端唯一匹配的 connection 扩展有序模块路径，
+分叉、环或多义入口停止扩展。`queryFlowsByModel` 对模块 ID/名称和数据
+ID/名称/路径做 NFKC 归一化、大小写不敏感的部分匹配；没有 dataFlow 的
+`crossApplication` 数据返回 `unconnected-data`。`queryFlowRecords` 同时检索
+flow ID、链名、数据身份、端点与 trigger/postcondition。
+
+UI 位于 `src/react/query-panel.tsx`，面板是 toolbar/链路条与 canvas 之间的
+普通文档流节点。打开查询时检查面板自动收起，避免压缩画布。点击 flow 时
+`revealModules` 只展开目标祖先；`cameraBoxForFlow` 复用 `deriveScene` 的模块框
+和 `RouteGeometry.edges` 取景。高亮只是传给 `makeNodes`/`makeEdges` 的临时
+`QueryHighlight`，不写入模型或 sessionStorage。`SceneRoute.connectionIndex` 与
+`targetIndexes` 把查询结果映射回既有 React Flow 边。
+
+验证入口为 `npm run browser:query` 与 `npm run runtime:verify`；前者覆盖业务
+模型投影、原始 `examples/system.json`、双向点击、空结果/未连接
+crossApplication、1440×900 与 375×667，后者检查六个运行时文件中的上传、
+持久化、拖拽性能、链路条与查询标记。
 
 ## 原生 React Flow 迁移（2026-12-05）
 
@@ -16,10 +38,74 @@ unchanged. See `README.md` for the CLI boundary and projection limits.
 平移/缩放、节点渲染和边缘渲染：`makeNodes` 只生成模块节点，
 `nodes.tsx` 在模块 DOM 内渲染真实 source/target `Handle`。`makeEdges` 用官方
 `BaseEdge`/`EdgeText` 组合的自定义 Edge，数据名称通过 `label`+`labelShowBg`
-直接标在模块间连线上；路径默认 `bezier`（`?edge=straight|smoothstep` 仅用于对比），
-并连接官方 `ArrowClosed` marker。旧
+直接标在模块间连线上。`mapping.ts` 按每条边两端节点矩形选择 Handle 侧：纵向
+堆叠用 bottom→top / top→bottom，横向关系保持 left→right / right→left；Handle id
+包含 side，同一 endpoint 可按方向拥有不同 Handle。`edge-routing.ts` 默认生成
+避障贝塞尔曲线，按模块矩形采样候选控制点，失败时退化为确定性圆角绕行；
+`?edge=straight|smoothstep` 或工具栏仍可对比其它路径，并连接官方 `ArrowClosed`
+marker。Edge 生成只依赖
+route 与 source/target Handle，不依赖 label；`?labels=hidden|empty` 或“隐藏名称”
+只省略 `EdgeText`，不会过滤 Edge、改变端点或断线。`src/react/label-layout.ts`
+在渲染后对官方 EdgeText 做屏幕空间避让，避免标签互相覆盖、压住子模块内容或
+Handle；候选偏移包含 1px 级细位移与沿边法线细步进，短边标签可以落在两个
+子模块之间的窄缝里，而不是被推到容器边缘。拖拽更新 node position 后 Edge
+端点、避障路径与 EdgeText 同步重算。
+模块与子模块节点保持可拖拽；拖拽时按 route 端点集合高亮关联 Edge、淡化其余 Edge。旧
 `endpoint-overlay`、`__route_anchor__` 与逐段自绘 route path 不再进入生产路径；
 `src/render.ts`、`src/routing.ts` 的几何计算仅保留为语义/回归对照。
+
+## 登录示例与可追踪链路（2026-12-06）
+
+`model/login-system.json` 是在同一套模块/端口/连接 schema 上增加显式流向
+语义的登录模型：21 个模块、17 条路由、17 个 flow、全部展开后 51 条 Edge、
+101 个 Handle。`connections[].flow` 记录
+`id/kind/direction/producer/consumer/payload/trigger|postcondition`；
+根级 `chains[]` 声明 `cookie-session`（9 段）与账号密码登录（12 段）。
+`src/model.ts` 的 `parseModel` 校验：
+
+- `payload` 必须等于连接的 `data`，`producer` 必须位于 source 边界内，
+  `consumer` 必须位于某个 target 边界内；
+- 同一 chain 中每个 step 的 `producer` 必须等于上一 step 的 `consumer`，
+  否则 chain 标记为 `connected=false` 并返回带路径的模型错误；
+- chain 声明、flow id、step 归属必须唯一且已声明；名称文本不参与任何判定，
+  因此名称为空、隐藏或缺失不会删边或断链。
+- 任何含内部模块（`children` 非空，根模块除外）的模型，必须至少有一条连接
+  从该内部子模块/后代流出到该父模块子树之外的外部消费者；只有外部→内部、
+  内部→内部或父容器对父容器的连接不满足该约束，`parseModel` 返回
+  `Model with internal modules must declare at least one flow from an internal descendant to an external consumer`。
+- 路径级身份校验：容器边界边必须由绑定到同一端口的内部门提供同一 `dataId`；
+  没有内部生产者时返回 `... without an internal producer of the same data identity`，
+  内部门数据不同时返回 `External flow ... does not match internal source data ...`。
+  `chains[].data` 可选声明单一数据身份，声明后该链每个 step 的 `connection.data`
+  必须完全一致，否则返回 `Flow chain ... changes data identity ...`。
+
+跨层级连接仍走既有 binding/port 解析：父子边界通过显式绑定路径展开为真实
+source/target Handle，内部子模块 → 内部交换流 → 外部交互流在展开后是同一条
+连续 Edge 链，而不是父容器上的粗粒度替代线。模型视图映射见
+`src/react/mapping.ts`；`flowChains` 由 `parseModel` 计算后进入模型索引，
+UI 只读取该索引，不自行猜测连通性。
+
+默认模型把 AuthoredModel 的包装/解包声明为一条稳定链路
+`authored-model-pipeline`：`schema-check → parse-return`、
+`parse-return → commit-model`、`commit-model → view-pipeline/svg-render`
+三段都使用同一 `dataId=authored-model`，`chains[].data` 也声明为
+`authored-model`。ParseModelResult 包装信封另列为 `parse-result-envelope`
+链（`parse-return.result → refresh-loop.parse-result`），与载荷链并行但数据
+身份独立。三个载荷连接各自保留稳定的 `flow.id`，`chains[].id` 在所有细化
+层级不变，producer/consumer 连续，`connected=true`。名称仍只作为 Edge label，
+空/隐藏名称不会删除任何一段。
+
+`src/react/App.tsx` 增加“流向图例”和“可追踪链路”：选择链路后只高亮该链
+Edge，其余淡化，并列出每段的类别、方向、产生方、接收方、载荷与触发/结果；
+点击步骤把视口聚焦到该段的产生方/接收方。窄屏默认收起步骤并横向滚动。
+为避免遮挡，选中链路时隐藏 MiniMap。
+
+路由侧两处根因修复位于 `src/react/edge-routing.ts`：`anchorBlocked` 以
+6px 余量检测 Handle 是否擦入兄弟节点，若擦入则先翻转 Handle 侧再规划曲线；
+`obstaclesForEdge` 只排除端点祖先容器，兄弟子模块始终作为实时障碍参与避障。
+节点拖动更新 position 后路径重新计算，重载从持久化位置重建时同样重新避障。
+对应回归在 `test/edge-label-routing.test.ts`，真实浏览器链检查在
+`test/flow-browser-check.ts`。
 
 `public/react.css` 显式声明 `.react-flow .react-flow__edges{width:100%;height:100%;overflow:visible}`。
 原因是 React Flow 只在容器中挂载一个 `<svg class="react-flow__edges">`，若其
@@ -47,7 +133,7 @@ unchanged. See `README.md` for the CLI boundary and projection limits.
 | restore/reduce/reconcile → ViewState | `src/app.ts:74–85`；`src/view.ts:86–179` | 不同事件调用的返回值。模型内 restore→reduce/reconcile 画出初始 state 来源，后续事件闭包 view 保留/覆盖不另画时间自环；这是明确省略，不表示每次动作都重置到 restore |
 | persist-state → restore-state | `src/app.ts:88–89,74–85` | 跨页面重载的 sessionStorage JSON；Set 转数组，notice 不持久化。只读指模型不写，导航会话可写。scale 用单独 :scale 键，不属于这份记录 |
 | derive-scene | `src/view.ts:236` deriveScene(model,state) | **没有 ModelIndex 参数**；在内部用 modelPorts/modelIndexBindings 重建局部映射（425/435）。模型没有 index→deriveScene 边 |
-| project-layout → route-scene → project-layout | `src/view.ts:420–422`；`src/routing.ts:133` | 先构造尚无 geometry 的 Scene，调用 routeScene(model,scene)，得到 RouteGeometry，赋 scene.geometry 后返回同一个 Scene。图上的局部往返表示调用/返回，不是完整 Scene 先于它自身生成，不是迭代算法 |
+| project-layout → route-scene → project-layout | `src/view.ts:420–422`；`src/routing.ts:133` | 默认先构造尚无 geometry 的 Scene，调用 routeScene(model,scene)，得到 RouteGeometry，赋 scene.geometry 后返回同一个 Scene；React 生产路径传 `geometry:false` 时跳过该调用，Scene.geometry 保持 undefined。图上的局部往返表示调用/返回，不是完整 Scene 先于它自身生成，不是迭代算法 |
 | route-plan → route-normalize → route-crossings | `src/routing.ts:134–230`、normalizeRoutes:104 | 收集全部终端占用后执行任务/orthogonal；Stroke[]→RouteEdge[]→含 edges/junctions/crossings 的 RouteGeometry。RouteEdge[] 使用 route-geometry 的 edges 组件身份，不创建新业务数据；贡献引用仍逐段精确 |
 | view-pipeline → svg-render | `src/app.ts:175–193`；`src/render.ts:14` | renderScene(canvas,inspector,scene,model,index,camera?)；model/index 明确从成功 commit 输入，Scene 从 derive，camera 从 cameraFor。它修改 DOM，返回 void，**没有 rendered-view JSON 输出** |
 | camera-stage | `src/app.ts:110–145,251–267` | cameraFor(scene,view,dataContextId?,viewport?) 返回 viewBox string/undefined；viewport 带实际 width/height/scale。camera-runtime 是三个闭包变量摘录，不冒充真实 interface；运行态与 ViewState 分开 |
@@ -100,8 +186,8 @@ Scene.geometry 与独立 RouteGeometry 中的同名字段使用不同组件ID，
 | reduce-state | view.ts:90–112。输入 state/action/model?，输出 next；不消费 ModelIndex。 |
 | reconcile-state | view.ts:114–179。输入 state/previous/current 三个参数；旧模型用于删除祖先回退，新模型用于存在性和新祖先。 |
 | persist-state | app.ts:88–89。state 的 Set 转数组写 sessionStorage；不写 notice、不写 scale、不写模型文件。 |
-| derive-scene | view.ts:236–422。实际阶段由下层表示，routeScene 在返回之前运行。 |
-| project-layout | view.ts:237–407。布局模块、明确端口/绑定投影、通道、定位与面包屑；React 生产路径传 `dataBands:false`，关闭数据带布局。 |
+| derive-scene | view.ts:236–422。实际阶段由下层表示；默认在返回之前运行 routeScene，React 生产路径传 `geometry:false` 跳过正交几何，避免细化/抽象时重复计算。 |
+| project-layout | view.ts:237–407。布局模块、明确端口/绑定投影、通道、定位与面包屑；React 生产路径传 `dataBands:false, geometry:false`，关闭数据带布局与旧正交路由。 |
 | route-scene | routing.ts:133–230。收集终端占用→正交路由→正规化→节点/交叉。 |
 | route-plan | routing.ts:134–211。收集全部箭头端口 envelope、任务；orthogonal 对卡片/带/终端避障。 |
 | route-normalize | routing.ts:104–130,212。normalizeRoutes，独立 references 数组，仅同 flow/region/data 合并。 |

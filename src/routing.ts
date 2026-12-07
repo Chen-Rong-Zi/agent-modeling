@@ -1,12 +1,23 @@
 import type { AuthoredModel, Endpoint } from "./model.js";
 import type { Scene, SceneEndpoint, SceneModule, SceneRoute } from "./view.js";
 import { paint } from "./paint.js";
+import {
+  inHandleId,
+  outHandleId,
+  renderedHandleAnchor,
+  routeHandleLayout,
+} from "./react/mapping.js";
 
 export interface Point { readonly x: number; readonly y: number }
 export interface RouteReference { readonly routeIndex: number; readonly endpoint: Readonly<Endpoint>; readonly scopeId: string; readonly target?: string; readonly kind: "binding" | "connection" }
 export interface RouteEdge { a: Point; b: Point; dataId: string; flowId: string; regionId: string; references: RouteReference[]; arrow: boolean }
 export interface Crossing extends Point { underFlow: string; overFlow: string }
-export interface RouteGeometry { edges: RouteEdge[]; junctions: Point[]; crossings: Crossing[] }
+export interface RouteGeometry { edges: RouteEdge[]; junctions: Point[]; crossings: Crossing[]; fallbacks: RouteFallback[] }
+export interface RouteFallback {
+  readonly flowId: string;
+  readonly dataId: string;
+  readonly regionId: string;
+}
 interface Rectangle { x: number; y: number; width: number; height: number }
 export interface Stroke { readonly points: readonly Point[]; readonly dataId: string; readonly flowId: string; readonly regionId: string; readonly reference: RouteReference; readonly arrow: boolean }
 const same = (a: Point, b: Point) => a.x === b.x && a.y === b.y;
@@ -51,7 +62,7 @@ class Queue {
   }
 }
 
-function orthogonal(start: Point,end: Point,bounds: Rectangle,obstacles: Rectangle[],occupied: RouteEdge[],flowId: string): Point[] {
+function orthogonal(start: Point,end: Point,bounds: Rectangle,obstacles: Rectangle[],occupied: RouteEdge[],flowId: string,maxExpansions=6000): Point[] {
   if(same(start,end))return[start];
   const xs=new Set([start.x,end.x,bounds.x,bounds.x+bounds.width]);
   const ys=new Set([start.y,end.y,bounds.y,bounds.y+bounds.height]);
@@ -63,10 +74,14 @@ function orthogonal(start: Point,end: Point,bounds: Rectangle,obstacles: Rectang
   const origin=points.findIndex(p=>same(p,start)),target=points.findIndex(p=>same(p,end));
   if(origin<0||target<0||!allowed[origin]||!allowed[target])throw Error(`No legal routing portal: ${JSON.stringify({start,end,bounds})}`);
   const dist=new Map<number,number>(),previous=new Map<number,number>(),queue=new Queue();
-  const initial=origin*3;dist.set(initial,0);queue.push({state:initial,cost:0});let finish:number|undefined;
+  const initial=origin*3;dist.set(initial,0);queue.push({state:initial,cost:Math.abs(start.x-end.x)+Math.abs(start.y-end.y)});let finish:number|undefined;
+  let expansions=0;
   for(let entry=queue.pop();entry;entry=queue.pop()){
-    const {state,cost}=entry;if(cost!==dist.get(state))continue;
+    if(++expansions>maxExpansions)break;
+    const {state}=entry;
     const node=Math.floor(state/3),axis=state%3;
+    const cost=entry.cost-Math.abs(points[node]!.x-end.x)-Math.abs(points[node]!.y-end.y);
+    if(cost!==dist.get(state))continue;
     if(node===target){finish=state;break;}
     const row=Math.floor(node/width),col=node%width;
     const neighbors=[...(col?[node-1]:[]),...(col+1<width?[node+1]:[]),...(row?[node-width]:[]),...(row+1<yy.length?[node+width]:[])];
@@ -92,7 +107,7 @@ function orthogonal(start: Point,end: Point,bounds: Rectangle,obstacles: Rectang
       const crossing=occupied.filter(e=>intersection(a,b,e.a,e.b)).length;
       const candidate=cost+length*(shared.length?0.6:1)+(axis&&axis!==nextAxis?24:0)+crossing*40;
       const nextState=next*3+nextAxis;
-      if(candidate<(dist.get(nextState)??Infinity)){dist.set(nextState,candidate);previous.set(nextState,state);queue.push({state:nextState,cost:candidate});}
+      if(candidate<(dist.get(nextState)??Infinity)){dist.set(nextState,candidate);previous.set(nextState,state);queue.push({state:nextState,cost:candidate+Math.abs(b.x-end.x)+Math.abs(b.y-end.y)});}
     }
   }
   if(finish===undefined)throw Error(`No obstacle-free route: ${JSON.stringify({start,end})}`);
@@ -101,7 +116,53 @@ function orthogonal(start: Point,end: Point,bounds: Rectangle,obstacles: Rectang
   return path.filter((p,i)=>!i||i===path.length-1||direction(path[i-1]!,p)!==direction(p,path[i+1]!));
 }
 
-export function normalizeRoutes(strokes: readonly Stroke[]): RouteEdge[] {
+function fallbackRoute(start: Point, end: Point, bounds: Rectangle, obstacles: Rectangle[]): Point[] | undefined {
+  const clear = (raw: Point[]) => {
+    const points = raw.filter((point, index) => !index || !same(point, raw[index - 1]!));
+    if (points.some((point, index) => {
+      if (!index) return false;
+      const previous = points[index - 1]!;
+      return obstacles.some((obstacle) => penetrates(previous, point, obstacle));
+    })) return undefined;
+    return points;
+  };
+  const left = Math.max(bounds.x + 2, Math.min(...obstacles.map((obstacle) => obstacle.x)) - 2);
+  const right = Math.min(bounds.x + bounds.width - 2, Math.max(...obstacles.map((obstacle) => obstacle.x + obstacle.width)) + 2);
+  const top = Math.max(bounds.y + 2, Math.min(...obstacles.map((obstacle) => obstacle.y)) - 2);
+  const bottom = Math.min(bounds.y + bounds.height - 2, Math.max(...obstacles.map((obstacle) => obstacle.y + obstacle.height)) + 2);
+  for (let lane = 0; lane < 128; lane++) {
+    const leftLane = bounds.x + 2 + lane;
+    const rightLane = bounds.x + bounds.width - 2 - lane;
+    const topLane = bounds.y + 2 + lane;
+    const bottomLane = bounds.y + bounds.height - 2 - lane;
+    const prefixes: Point[][] = [
+      [start, { x: leftLane, y: start.y }, { x: leftLane, y: topLane }],
+      [start, { x: rightLane, y: start.y }, { x: rightLane, y: topLane }],
+      [start, { x: leftLane, y: start.y }, { x: leftLane, y: bottomLane }],
+      [start, { x: rightLane, y: start.y }, { x: rightLane, y: bottomLane }],
+      [start, { x: start.x, y: topLane }, { x: leftLane, y: topLane }],
+      [start, { x: start.x, y: topLane }, { x: rightLane, y: topLane }],
+      [start, { x: start.x, y: bottomLane }, { x: leftLane, y: bottomLane }],
+      [start, { x: start.x, y: bottomLane }, { x: rightLane, y: bottomLane }],
+    ];
+    for (const prefix of prefixes) {
+      const row = prefix.at(-1)!.y;
+      for (const offset of Array.from({ length: 65 }, (_, index) => (index - 32) * 2)) {
+        const endX = end.x + offset;
+        const points = clear([
+          ...prefix,
+          { x: endX, y: row },
+          { x: endX, y: end.y },
+          end,
+        ]);
+        if (points) return points;
+      }
+    }
+  }
+  return undefined;
+}
+
+export function normalizeRoutes(strokes: readonly Stroke[], allowIncompatibleOverlap=false): RouteEdge[] {
   const raw: RouteEdge[]=[];
   for(const stroke of strokes)for(let i=1;i<stroke.points.length;i++){
     const a=stroke.points[i-1]!,b=stroke.points[i]!;
@@ -119,12 +180,16 @@ export function normalizeRoutes(strokes: readonly Stroke[]): RouteEdge[] {
     for(let i=1;i<sorted.length;i++){
       const a=vertical?{x:edge.a.x,y:sorted[i-1]!}:{x:sorted[i-1]!,y:edge.a.y};
       const b=vertical?{x:edge.a.x,y:sorted[i]!}:{x:sorted[i]!,y:edge.a.y};
-      const id=`${key(a)}>${key(b)}`;const previous=result.get(id);
+      const id=`${key(a)}>${key(b)}`;let mapKey=id;let previous=result.get(mapKey);
+      if(previous&&(previous.flowId!==edge.flowId || previous.regionId!==edge.regionId || previous.dataId!==edge.dataId)){
+        if(!allowIncompatibleOverlap)throw Error(`Incompatible routes occupy the same segment ${id} ${previous.flowId}/${previous.dataId} ${edge.flowId}/${edge.dataId}`);
+        mapKey=`${id}\0${edge.flowId}\0${edge.dataId}`;
+        previous=result.get(mapKey);
+      }
       if(previous){
-        if(previous.flowId!==edge.flowId || previous.regionId!==edge.regionId || previous.dataId!==edge.dataId)throw Error("Incompatible routes occupy the same segment");
         for(const reference of edge.references)if(!previous.references.some(r=>r.routeIndex===reference.routeIndex && r.endpoint[0]===reference.endpoint[0] && r.endpoint[1]===reference.endpoint[1] && r.scopeId===reference.scopeId && r.kind===reference.kind && r.target===reference.target))previous.references = [...previous.references, reference];
         previous.arrow ||= edge.arrow&&same(b,edge.b);
-      }else result.set(id,{...edge,a,b,references:[...edge.references],arrow:edge.arrow&&same(b,edge.b)});
+      }else result.set(mapKey,{...edge,a,b,references:[...edge.references],arrow:edge.arrow&&same(b,edge.b)});
     }
   }
   return [...result.values()];
@@ -133,10 +198,37 @@ export function normalizeRoutes(strokes: readonly Stroke[]): RouteEdge[] {
 export function routeScene(model: AuthoredModel,scene: Scene): RouteGeometry {
   const modules=new Map<string,SceneModule>();
   const visit=(item:SceneModule)=>{modules.set(item.id,item);item.children.forEach(visit);};scene.modules.forEach(visit);
+  const handleLayout=routeHandleLayout(scene);
+  const denseRegion=(regionId:string)=>scene.data.filter(band=>band.routeIndex===undefined
+    ? regionId===model.root.id
+    : scene.routes[band.routeIndex]?.regionId===regionId
+  ).length>32;
+  const renderedRouteHandle=(routeIndex:number,endpoint:SceneEndpoint,role:"source"|"target")=>{
+    const segment=handleLayout.segments.find(candidate=>
+      candidate.routeIndex===routeIndex &&
+      candidate.kind==="trunk" &&
+      (role==="source"?candidate.source===endpoint:candidate.target===endpoint)
+    );
+    if(!segment)return;
+    const boundary=handleLayout.boundaries.get(segment.id);
+    const pair=handleLayout.sides.get(segment.id);
+    const side=role==="source"
+      ? boundary?.sourceBoundary?.side ?? boundary?.sourceSide ?? pair?.source
+      : boundary?.targetBoundary?.side ?? boundary?.targetSide ?? pair?.target;
+    const rect=handleLayout.rects.get(endpoint.moduleId);
+    const spec=side&&handleLayout.handles.get(endpoint.moduleId)?.find(candidate=>
+      candidate.id===(role==="source"?outHandleId(endpoint,side):inHandleId(endpoint,side))
+    );
+    if(!side||!rect||!spec)return;
+    const point=renderedHandleAnchor(rect,spec);
+    const normal=side==="left"?{x:-1,y:0}:side==="right"?{x:1,y:0}:side==="top"?{x:0,y:-1}:{x:0,y:1};
+    return {point,stub:{x:point.x+normal.x*16,y:point.y+normal.y*16}};
+  };
   const rectangles=(item:SceneModule):Rectangle=>({x:item.x,y:item.y+48,width:item.width,height:item.height});
   const maxX=Math.max(900,...scene.modules.map(m=>m.x+m.width),...scene.data.map(b=>b.x+b.width))+120;
   const maxY=Math.max(500,...scene.modules.map(m=>m.y+m.height+48),...scene.data.map(b=>b.y+b.height))+120;
-  const strokes:Stroke[]=[],occupied:RouteEdge[]=[];
+  const strokes:Stroke[]=[],occupied:RouteEdge[]=[],fallbacks:RouteFallback[]=[];
+  let denseFallback=false;
   const terminals: (Rectangle & {flowId:string})[] = [];
   const jobs: (() => void)[] = [];
   const add=(route:SceneRoute,regionId:string,start:Point,end:Point,startStub:Point,endStub:Point,reference:RouteReference,arrow:boolean)=>{
@@ -156,17 +248,37 @@ export function routeScene(model: AuthoredModel,scene: Scene): RouteGeometry {
     const bands=scene.data.filter(band => band.routeIndex === undefined
       ? regionId === model.root.id
       : scene.routes[band.routeIndex]?.regionId === regionId);
-    const obstacles:Rectangle[]=[...children.map(rectangles),...bands].map(r=>({x:r.x-8,y:r.y-8,width:r.width+16,height:r.height+16}));
-    obstacles.push(...terminals.filter(t=>t.flowId!==route.flowId));
-    for (const band of bands) obstacles.push({x:band.x-8,y:band.y-28,width:band.width+16,height:28});
+    const cardObstacles:Rectangle[]=[...children.map(rectangles),...bands].map(r=>({x:r.x-8,y:r.y-8,width:r.width+16,height:r.height+16}));
+    const solidObstacles:Rectangle[]=[...cardObstacles];
+    for (const band of bands) solidObstacles.push({x:band.x-8,y:band.y-28,width:band.width+16,height:28});
     if(container&&container.children.length){
       const child=container.children[0]!;
-      obstacles.push({x:child.x+8,y:container.y+58,width:Math.max(120,container.name.length*18+24),height:66});
+      solidObstacles.push({x:child.x+8,y:container.y+58,width:Math.max(120,container.name.length*18+24),height:66});
     }
+    const obstacles:Rectangle[]=[...solidObstacles,...terminals.filter(t=>t.flowId!==route.flowId)];
     const bounds=container?{x:container.x+8,y:container.y+56,width:container.width-16,height:container.height-16}:{x:0,y:0,width:maxX,height:maxY};
     // End ports are the only authorized openings in their obstacle boundaries.
     const portals: RouteEdge[] = [[start,startStub],[endStub,end]].flatMap(([a,b]) => a && b && !same(a,b) ? [{a,b,dataId:route.dataId,flowId:route.flowId,regionId,references:[reference],arrow:false}] : []);
-    const body=orthogonal(startStub,endStub,bounds,obstacles,[...occupied.filter(e=>e.regionId===regionId),...portals],route.flowId);
+    let body: Point[];
+    const denseBands=bands.length>32;
+    if(denseBands){
+      denseFallback=true;
+      const fallback=fallbackRoute(startStub,endStub,bounds,cardObstacles.slice(0,children.length));
+      if(!fallback){
+        throw new Error(`No obstacle-free route in dense band scene: flow=${route.flowId} data=${route.dataId} region=${regionId}`);
+      }
+      fallbacks.push({flowId:route.flowId,dataId:route.dataId,regionId});
+      body=fallback;
+    }else{
+      try {
+        body=orthogonal(startStub,endStub,bounds,obstacles,[...occupied.filter(e=>e.regionId===regionId),...portals],route.flowId);
+      } catch (error) {
+        const fallback=fallbackRoute(startStub,endStub,bounds,cardObstacles.slice(0,children.length));
+        if (!fallback) throw new Error(`${(error as Error).message} flow=${route.flowId} data=${route.dataId} region=${regionId}`);
+        fallbacks.push({flowId:route.flowId,dataId:route.dataId,regionId});
+        body=fallback;
+      }
+    }
     const points=[start,...body,end].filter((p,i,list)=>!i||!same(p,list[i-1]!));
     const stroke={points,dataId:route.dataId,flowId:route.flowId,regionId,reference,arrow};strokes.push(stroke);
     for(let i=1;i<points.length;i++)occupied.push({a:points[i-1]!,b:points[i]!,dataId:route.dataId,flowId:route.flowId,regionId,references:[reference],arrow:false});
@@ -194,15 +306,20 @@ export function routeScene(model: AuthoredModel,scene: Scene): RouteGeometry {
     const reverse=(from.point?.x??0)>(firstTarget?.point?.x??0);
     const connect=(endpoint:SceneEndpoint,source:boolean)=>{
       if(!endpoint.point)return;
+      const rendered=denseRegion(route.regionId)
+        ? renderedRouteHandle(routeIndex,endpoint,source?"source":"target")
+        : undefined;
+      const endpointPoint=rendered?.point??endpoint.point;
       const x=source!==reverse?band.x:band.x+band.width,y=band.y+(band.expanded?band.height/2:35);
       const anchor={x,y},outside={x:x+(x===band.x?-16:16),y};
-      const start=source?endpoint.point:anchor,end=source?anchor:endpoint.point;
-      add(route,route.regionId,start,end,source?stub(endpoint,route.regionId):outside,source?outside:stub(endpoint,route.regionId),{routeIndex,endpoint:endpoint.original,scopeId:endpoint.scopeId,kind:"connection"},!source);
+      const endpointStub=rendered?.stub??stub(endpoint,route.regionId);
+      const start=source?endpointPoint:anchor,end=source?anchor:endpointPoint;
+      add(route,route.regionId,start,end,source?endpointStub:outside,source?outside:endpointStub,{routeIndex,endpoint:endpoint.original,scopeId:endpoint.scopeId,kind:"connection"},!source);
     };
     connect(from,true);route.toChains.forEach(chain=>connect(chain[0]!,false));
   });
   jobs.forEach(job=>job());
-  const edges=normalizeRoutes(strokes),junctions=new Map<string,Point>(),crossings=new Map<string,Crossing>();
+  const edges=normalizeRoutes(strokes,denseFallback),junctions=new Map<string,Point>(),crossings=new Map<string,Crossing>();
   for(const edge of edges)for(const p of [edge.a,edge.b]){
     const touching=edges.filter(e=>e.flowId===edge.flowId&&(same(e.a,p)||same(e.b,p)));
     if(touching.length>=3)junctions.set(key(p),p);
@@ -218,5 +335,5 @@ export function routeScene(model: AuthoredModel,scene: Scene): RouteGeometry {
     const throughY = touching.some(e=>Math.min(e.a.y,e.b.y)<p.y) && touching.some(e=>Math.max(e.a.y,e.b.y)>p.y);
     if (throughX && throughY) crossings.set(key(p),{...p,underFlow:vertical.flowId,overFlow:horizontal.flowId});
   }
-  return {edges,junctions:[...junctions.values()],crossings:[...crossings.values()]};
+  return {edges,junctions:[...junctions.values()],crossings:[...crossings.values()],fallbacks};
 }

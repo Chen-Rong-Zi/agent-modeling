@@ -7,7 +7,9 @@ import {
   ReactFlowProvider,
   useReactFlow,
   type EdgeMouseHandler,
+  type NodeChangeset,
   type NodeMouseHandler,
+  type OnNodeDrag,
   type OnMoveEnd,
   type Viewport,
 } from "@xyflow/react";
@@ -19,6 +21,15 @@ import {
   useState,
 } from "react";
 import type { AuthoredModel, ModelIndex } from "../model.js";
+import {
+  buildFlowCatalog,
+  cameraBoxForFlow,
+  highlightForFlow,
+  highlightForModule,
+  revealModules,
+  type FlowRecord,
+  type QueryHighlight,
+} from "../query.js";
 import {
   cameraFor,
   createRefreshLoop,
@@ -39,15 +50,21 @@ import { Inspector } from "./inspector.js";
 import {
   makeEdges,
   makeNodes,
+  moveModuleSubtree,
+  sceneModulePositions,
+  type NodeOffsets,
   selectionForEdge,
   viewportForBox,
 } from "./mapping.js";
 import { DataFlowEdge } from "./edges.js";
+import { layoutEdgeLabels } from "./label-layout.js";
 import { ModuleNode } from "./nodes.js";
-import type { EdgeVariant, ViewerFlowNode } from "./types.js";
+import { QueryPanel } from "./query-panel.js";
+import type { EdgeVariant, FlowEdge, ViewerFlowNode } from "./types.js";
 import { ViewerContext } from "./viewer-context.js";
 
 const viewportKey = "system-model-viewer:reactflow-viewport";
+const nodeOffsetsKey = "system-model-viewer:node-offsets:v1";
 
 const nodeTypes = {
   module: ModuleNode,
@@ -81,10 +98,77 @@ type TraceEvent = {
   detail?: Record<string, unknown>;
 };
 
+const flowKindLabels: Record<string, string> = {
+  "external-input": "外部触发输入",
+  "internal-transfer": "内部产生与传递",
+  "external-output": "外部响应",
+  "side-effect": "副作用",
+};
+
+const flowDirectionLabels: Record<string, string> = {
+  request: "请求",
+  response: "响应",
+  internal: "内部传递",
+  effect: "副作用",
+};
+
 declare global {
   interface Window {
     __viewerTrace?: TraceEvent[];
+    __viewerPerf?: {
+      nodeChanges: number;
+      dragFlushes: number;
+      labelRuns: number;
+      labelMs: number;
+      nodeBuilds: number;
+      edgeBuilds: number;
+    };
   }
+}
+
+function perfMetric(name: keyof NonNullable<Window["__viewerPerf"]>, value = 1) {
+  const metrics =
+    window.__viewerPerf ??
+    (window.__viewerPerf = {
+      nodeChanges: 0,
+      dragFlushes: 0,
+      labelRuns: 0,
+      labelMs: 0,
+      nodeBuilds: 0,
+      edgeBuilds: 0,
+    });
+  metrics[name] += value;
+}
+
+type EdgeGeometryData = {
+  sourceSide?: string;
+  targetSide?: string;
+  sourceRect?: { x: number; y: number; width: number; height: number };
+  targetRect?: { x: number; y: number; width: number; height: number };
+  obstacles?: { x: number; y: number; width: number; height: number }[];
+  sourceBoundaryAnchor?: { x: number; y: number };
+  targetBoundaryAnchor?: { x: number; y: number };
+};
+
+function edgeGeometrySignature(edge: FlowEdge) {
+  const data = edge.data as EdgeGeometryData | undefined;
+  const rect = (value?: { x: number; y: number; width: number; height: number }) =>
+    value ? `${value.x},${value.y},${value.width},${value.height}` : "";
+  const point = (value?: { x: number; y: number }) =>
+    value ? `${value.x},${value.y}` : "";
+  return [
+    edge.sourceHandle,
+    edge.targetHandle,
+    data?.sourceSide,
+    data?.targetSide,
+    rect(data?.sourceRect),
+    rect(data?.targetRect),
+    (data?.obstacles ?? [])
+      .map((obstacle) => rect(obstacle))
+      .join(";"),
+    point(data?.sourceBoundaryAnchor),
+    point(data?.targetBoundaryAnchor),
+  ].join("|");
 }
 
 function readSavedViewport(): Viewport | undefined {
@@ -101,6 +185,30 @@ function readSavedViewport(): Viewport | undefined {
   }
 }
 
+function readSavedNodeOffsets(): NodeOffsets {
+  try {
+    const raw = JSON.parse(sessionStorage.getItem(nodeOffsetsKey) ?? "null");
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
+    const result: Record<string, { x: number; y: number }> = {};
+    for (const [id, value] of Object.entries(raw)) {
+      if (
+        value &&
+        typeof value === "object" &&
+        Number.isFinite((value as { x?: number }).x) &&
+        Number.isFinite((value as { y?: number }).y)
+      ) {
+        result[id] = {
+          x: (value as { x: number }).x,
+          y: (value as { y: number }).y,
+        };
+      }
+    }
+    return result;
+  } catch {
+    return {};
+  }
+}
+
 function Viewer() {
   const [view, setViewState] = useState<ViewState>(() =>
     restoreView(sessionStorage),
@@ -111,9 +219,40 @@ function Viewer() {
     state: "loading",
   });
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
+  const [queryOpen, setQueryOpen] = useState(false);
+  const [queryHighlight, setQueryHighlight] = useState<QueryHighlight>();
   const [modelSource, setModelSource] = useState<ModelSource>("server");
   const [uploading, setUploading] = useState(false);
   const [traceRows, setTraceRows] = useState<TraceEvent[]>([]);
+  const [nodeOffsets, setNodeOffsets] = useState<NodeOffsets>(
+    readSavedNodeOffsets,
+  );
+  const nodeOffsetsRef = useRef(nodeOffsets);
+  const [dragNodes, setDragNodes] = useState<ViewerFlowNode[] | undefined>();
+  const [dragEdges, setDragEdges] = useState<FlowEdge[] | undefined>();
+  const dragNodesRef = useRef<ViewerFlowNode[] | undefined>(undefined);
+  const dragEdgesRef = useRef<FlowEdge[] | undefined>(undefined);
+  const dragBaseEdgesRef = useRef<FlowEdge[]>([]);
+  const dragBaseEdgeSignaturesRef = useRef<Map<string, string>>(new Map());
+  const dragOffsetsRef = useRef<NodeOffsets>({});
+  const dragFrameRef = useRef(0);
+  const pendingPositionChangesRef = useRef(
+    new Map<string, { x: number; y: number }>(),
+  );
+  const [draggingModuleId, setDraggingModuleId] = useState<
+    string | undefined
+  >();
+  const draggingModuleRef = useRef<string | undefined>(undefined);
+  const [labelsVisible, setLabelsVisible] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get("labels");
+    return requested !== "hidden" && requested !== "empty" && requested !== "0";
+  });
+  const [activeChainId, setActiveChainId] = useState<string | undefined>();
+  const [chainStepsOpen, setChainStepsOpen] = useState(
+    () => window.innerWidth > 760,
+  );
+  const wideViewportRef = useRef(window.innerWidth > 760);
+  const [viewportVersion, setViewportVersion] = useState(0);
   const viewRef = useRef(view);
   const currentRef = useRef<CurrentModel | undefined>(undefined);
   const acceptRemoteRef = useRef(true);
@@ -138,15 +277,48 @@ function Viewer() {
   const initializedRef = useRef(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const flow = useReactFlow();
+  const catalog = useMemo(
+    () => (current ? buildFlowCatalog(current.model, current.index) : []),
+    [current],
+  );
 
-  const edgeVariant = useMemo<EdgeVariant>(() => {
+  useEffect(() => {
+    if (queryOpen) setInspectorCollapsed(true);
+  }, [queryOpen]);
+
+  const readableMinZoom = useCallback(() => {
+    const element = containerRef.current;
+    const title = element?.querySelector<HTMLElement>(".module-title");
+    const fontSize = title
+      ? Number.parseFloat(getComputedStyle(title).fontSize)
+      : Number.NaN;
+    // 15px is the narrow-viewport title size; using it as the fallback keeps
+    // the 12px floor even before the first title has been measured.
+    const base = Number.isFinite(fontSize) && fontSize > 0 ? fontSize : 15;
+    // Keep a small epsilon above the 12px hard floor so floating-point
+    // rounding in the viewport transform can never land at 11.9999px.
+    return Math.min(1, Math.max(0.5, 12.05 / base));
+  }, []);
+
+  useEffect(() => {
+    const syncChainStepsToViewport = () => {
+      const wide = window.innerWidth > 760;
+      if (wide === wideViewportRef.current) return;
+      wideViewportRef.current = wide;
+      setChainStepsOpen(wide);
+    };
+    window.addEventListener("resize", syncChainStepsToViewport);
+    return () => window.removeEventListener("resize", syncChainStepsToViewport);
+  }, []);
+
+  const [edgeVariant, setEdgeVariant] = useState<EdgeVariant>(() => {
     const requested = new URLSearchParams(window.location.search).get("edge");
     return requested === "smoothstep" ||
       requested === "bezier" ||
       requested === "straight"
       ? requested
       : "bezier";
-  }, []);
+  });
   const layoutKey = useMemo(
     () =>
       [
@@ -163,7 +335,7 @@ function Viewer() {
         ? deriveScene(
             current.model,
             { ...view, selection: undefined },
-            { dataBands: false },
+            { dataBands: false, geometry: false },
           )
         : undefined,
     [current, layoutKey],
@@ -177,17 +349,56 @@ function Viewer() {
         : undefined,
     [baseScene, view.selection],
   );
-  const nodes = useMemo(
-    () => (scene && current ? makeNodes(scene, current.index) : []),
-    [scene, current],
+  const layoutNodes = useMemo(
+    () => {
+      if (!scene || !current) return [];
+      perfMetric("nodeBuilds");
+      return makeNodes(scene, current.index, nodeOffsets, queryHighlight);
+    },
+    [scene, current, nodeOffsets, queryHighlight],
   );
-  const edges = useMemo(
-    () =>
-      baseScene && current
-        ? makeEdges(baseScene, current.index, edgeVariant)
-        : [],
-    [baseScene, current, edgeVariant],
+  const nodes = dragNodes ?? layoutNodes;
+  const layoutEdges = useMemo(
+    () => {
+      if (!baseScene || !current) return [];
+      perfMetric("edgeBuilds");
+      return makeEdges(
+        baseScene,
+        current.index,
+        edgeVariant,
+        draggingModuleId,
+        labelsVisible,
+        nodeOffsets,
+        activeChainId,
+        queryHighlight,
+      );
+    },
+    [
+      baseScene,
+      current,
+      edgeVariant,
+      draggingModuleId,
+      labelsVisible,
+      nodeOffsets,
+      activeChainId,
+      queryHighlight,
+    ],
   );
+  const edges = dragEdges ?? layoutEdges;
+
+  const flowChains = useMemo(
+    () => [...(current?.index.flowChains.values() ?? [])],
+    [current],
+  );
+
+  useEffect(() => {
+    if (
+      activeChainId !== undefined &&
+      !current?.index.flowChains.has(activeChainId)
+    ) {
+      setActiveChainId(undefined);
+    }
+  }, [activeChainId, current]);
 
   const trace = useCallback(
     (
@@ -254,7 +465,6 @@ function Viewer() {
               : { selection: undefined }),
           };
         }
-        currentRef.current = { text, model, index };
         if (
           reconcileFallbackRef.current === "overview" &&
           !next.selection &&
@@ -264,6 +474,7 @@ function Viewer() {
           cameraRef.current = { kind: "fit" };
         }
         reconcileFallbackRef.current = "ancestor";
+        currentRef.current = { text, model, index };
         viewRef.current = next;
         setViewState(next);
         setCurrent({ text, model, index });
@@ -335,23 +546,32 @@ function Viewer() {
       }
       cameraRef.current = undefined;
       if (request.kind === "fit") {
-        void flow.fitView({ padding: 0.08, duration: 0 });
+        void flow.fitView({
+          padding: 0.08,
+          duration: 0,
+          minZoom: 0.08,
+        });
       } else {
         const viewport = viewportForBox(
           request.box,
           element.clientWidth,
           element.clientHeight,
+          readableMinZoom(),
         );
         if (viewport) void flow.setViewport(viewport, { duration: 0 });
       }
       initializedRef.current = true;
     }, 60);
     return () => window.clearTimeout(timer);
-  }, [scene, flow]);
+  }, [scene, flow, readableMinZoom]);
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape" && viewRef.current.selection) {
+      if (
+        event.key === "Escape" &&
+        (viewRef.current.selection || queryHighlight)
+      ) {
+        setQueryHighlight(undefined);
         commitView(
           reduceView(
             viewRef.current,
@@ -367,15 +587,20 @@ function Viewer() {
         !event.altKey
       ) {
         cameraRef.current = { kind: "fit" };
-        void flow.fitView({ padding: 0.08, duration: 0 });
+        void flow.fitView({
+          padding: 0.08,
+          duration: 0,
+          minZoom: 0.08,
+        });
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [commitView, flow]);
+  }, [commitView, flow, queryHighlight]);
 
   const select = useCallback(
     (selection?: Selection) => {
+      setQueryHighlight(undefined);
       commitView(
         reduceView(
           viewRef.current,
@@ -383,6 +608,66 @@ function Viewer() {
           currentRef.current?.model,
         ),
       );
+    },
+    [commitView],
+  );
+
+  const locateFlow = useCallback(
+    (flowRecord: FlowRecord) => {
+      const active = currentRef.current;
+      if (!active) return;
+      let next = revealModules(
+        viewRef.current,
+        active.index,
+        flowRecord.modulePath,
+      );
+      next = reduceView(
+        next,
+        {
+          type: "select",
+          selection: { kind: "data", id: flowRecord.dataId },
+        },
+        active.model,
+      );
+      next = {
+        ...next,
+        focus: flowRecord.sourceModuleId,
+        dataFocus: undefined,
+      };
+      const nextScene = deriveScene(active.model, next, {
+        dataBands: false,
+        geometry: false,
+      });
+      const box = cameraBoxForFlow(nextScene, flowRecord);
+      cameraRef.current = box ? { kind: "box", box } : { kind: "fit" };
+      commitView(next);
+      setQueryHighlight(highlightForFlow(flowRecord));
+    },
+    [commitView],
+  );
+
+  const locateModule = useCallback(
+    (flowRecord: FlowRecord, moduleId: string) => {
+      const active = currentRef.current;
+      if (!active) return;
+      let next = revealModules(viewRef.current, active.index, [moduleId]);
+      next = reduceView(
+        next,
+        {
+          type: "select",
+          selection: { kind: "module", id: moduleId },
+        },
+        active.model,
+      );
+      next = reduceView(next, { type: "focus", id: moduleId }, active.model);
+      const nextScene = deriveScene(active.model, next, {
+        dataBands: false,
+        geometry: false,
+      });
+      const box = cameraFor(nextScene, next);
+      cameraRef.current = box ? { kind: "box", box } : { kind: "fit" };
+      commitView(next);
+      setQueryHighlight(highlightForModule(moduleId, flowRecord));
     },
     [commitView],
   );
@@ -403,7 +688,10 @@ function Viewer() {
         action.type === "abstract-data" ||
         action.type === "abstract-module"
       ) {
-        const nextScene = deriveScene(model.model, next);
+        const nextScene = deriveScene(model.model, next, {
+          dataBands: false,
+          geometry: false,
+        });
         const dataId =
           action.type === "refine-data" ? action.id : undefined;
         const box = cameraFor(nextScene, next, dataId);
@@ -415,6 +703,205 @@ function Viewer() {
   );
 
   const selection = view.selection;
+  const moduleName = useCallback(
+    (id: string) => current?.index.modules.get(id)?.name ?? id,
+    [current],
+  );
+  const flowDataName = useCallback(
+    (id: string) => {
+      const names: string[] = [];
+      let cursor: string | undefined = id;
+      const elements: ModelIndex["dataElements"] | undefined =
+        current?.index.dataElements;
+      while (cursor !== undefined) {
+        const entry: ReturnType<ModelIndex["dataElements"]["get"]> =
+          elements?.get(cursor);
+        if (!entry) break;
+        if (entry.element.name.trim()) names.unshift(entry.element.name);
+        cursor = entry.parentId;
+      }
+      return names.join(".") || id;
+    },
+    [current],
+  );
+  const activeChain = activeChainId
+    ? current?.index.flowChains.get(activeChainId)
+    : undefined;
+  const focusRequestRef = useRef(0);
+  const lastFocusPairRef = useRef<
+    { producer: string; consumer: string } | undefined
+  >(undefined);
+  const focusModulePair = useCallback(
+    (producer: string, consumer: string) => {
+      const requestId = ++focusRequestRef.current;
+      lastFocusPairRef.current = { producer, consumer };
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          if (requestId !== focusRequestRef.current) return;
+          const element = containerRef.current;
+          if (!element) return;
+          const wanted = new Set([
+            `module:${producer}`,
+            `module:${consumer}`,
+          ]);
+          // Apply the focus synchronously. An animated viewport leaves the
+          // previous pair centered while the next request reads a stale
+          // viewport, so rapid step clicks can focus the wrong pair.
+          void flow.fitView({
+            nodes: [...wanted].map((id) => ({ id })),
+            padding: 0.1,
+            minZoom: 0.08,
+            maxZoom: 1,
+            duration: 0,
+          });
+        });
+      });
+    },
+    [flow, readableMinZoom],
+  );
+  const fitChain = useCallback(
+    (chainId: string) => {
+      focusRequestRef.current += 1;
+      const chain = currentRef.current?.index.flowChains.get(chainId);
+      if (!chain) return;
+      const visible = new Set(flow.getNodes().map((node) => node.id));
+      const ids = [
+        ...new Set(
+          chain.steps.flatMap((step) => [
+            `module:${step.flow.producer}`,
+            `module:${step.flow.consumer}`,
+          ]),
+        ),
+      ].filter((id) => visible.has(id));
+      if (!ids.length) return;
+      void flow.fitView({
+        nodes: ids.map((id) => ({ id })),
+        padding: 0.24,
+        minZoom: 0.08,
+        maxZoom: 1.2,
+        duration: 220,
+      });
+    },
+    [flow, readableMinZoom],
+  );
+  useEffect(() => {
+    const element = containerRef.current;
+    if (!element || typeof ResizeObserver === "undefined") return;
+    let width = element.getBoundingClientRect().width;
+    let height = element.getBoundingClientRect().height;
+    let timer: number | undefined;
+    const observer = new ResizeObserver(() => {
+      const rect = element.getBoundingClientRect();
+      if (
+        Math.abs(rect.width - width) < 1 &&
+        Math.abs(rect.height - height) < 1
+      ) {
+        return;
+      }
+      width = rect.width;
+      height = rect.height;
+      const pair = lastFocusPairRef.current;
+      if (!pair) return;
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        focusModulePair(pair.producer, pair.consumer);
+      }, 80);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [focusModulePair]);
+  const activateChain = useCallback(
+    (chainId?: string) => {
+      lastFocusPairRef.current = undefined;
+      setActiveChainId(chainId);
+      setChainStepsOpen(window.innerWidth > 760);
+      const chain = chainId
+        ? currentRef.current?.index.flowChains.get(chainId)
+        : undefined;
+      if (!chain) {
+        cameraRef.current = { kind: "fit" };
+        window.requestAnimationFrame(() => {
+          window.requestAnimationFrame(() => {
+            void flow.fitView({
+              padding: 0.08,
+              duration: 220,
+              minZoom: 0.08,
+            });
+          });
+        });
+        return;
+      }
+      window.requestAnimationFrame(() => {
+        fitChain(chain.id);
+      });
+    },
+    [flow, fitChain],
+  );
+  const toggleChainSteps = useCallback(() => {
+    const next = !chainStepsOpen;
+    setChainStepsOpen(next);
+    const lastPair = lastFocusPairRef.current;
+    if (activeChainId && lastPair) {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => {
+          focusModulePair(lastPair.producer, lastPair.consumer);
+        });
+      });
+    } else if (!next && activeChainId) {
+      window.requestAnimationFrame(() => {
+        window.requestAnimationFrame(() => fitChain(activeChainId));
+      });
+    }
+  }, [activeChainId, chainStepsOpen, fitChain, focusModulePair]);
+  const focusFlowStep = useCallback(
+    (producer: string, consumer: string, flowId?: string) => {
+      const visible = new Set(flow.getNodes().map((node) => node.id));
+      const producerId = `module:${producer}`;
+      const consumerId = `module:${consumer}`;
+      if (visible.has(producerId) && visible.has(consumerId)) {
+        focusModulePair(producer, consumer);
+        return;
+      }
+      // A flow's producer/consumer can sit inside collapsed containers.
+      // Focus the rendered edge endpoints (the nearest visible containers)
+      // instead of leaving the unreadable overview scale in place.
+      const edge = flowId
+        ? flow
+            .getEdges()
+            .find(
+              (candidate) =>
+                (candidate.data as { flowId?: string } | undefined)?.flowId ===
+                flowId,
+            )
+        : undefined;
+      if (edge && visible.has(edge.source) && visible.has(edge.target)) {
+        focusModulePair(
+          edge.source.replace(/^module:/, ""),
+          edge.target.replace(/^module:/, ""),
+        );
+      }
+    },
+    [flow, focusModulePair],
+  );
+  const expandAll = useCallback(() => {
+    const model = currentRef.current;
+    if (!model) return;
+    commitView({
+      ...viewRef.current,
+      expandedModules: new Set(
+        [...model.index.modules]
+          .filter(([, module]) => Boolean(module.children?.length))
+          .map(([id]) => id),
+      ),
+      focus: undefined,
+      dataFocus: undefined,
+    });
+    setActiveChainId(undefined);
+    cameraRef.current = { kind: "fit" };
+  }, [commitView]);
   const canRefine = Boolean(
     selection &&
       (selection.kind === "module"
@@ -435,7 +922,214 @@ function Viewer() {
     } catch {
       // Session storage can be unavailable in hardened contexts.
     }
+    setViewportVersion((version) => version + 1);
   }, []);
+
+  useEffect(() => {
+    if (!labelsVisible || draggingModuleId !== undefined) return;
+    let cancelled = false;
+    let timer: number | undefined;
+    const run = () => {
+      if (cancelled || draggingModuleRef.current !== undefined) return;
+      const container = containerRef.current;
+      if (!container) return;
+      const started = performance.now();
+      const result = layoutEdgeLabels(container, flow.getZoom());
+      perfMetric("labelRuns");
+      perfMetric("labelMs", performance.now() - started);
+      (window as unknown as { __edgeLabelLayout?: unknown }).__edgeLabelLayout =
+        result;
+    };
+    const first = window.requestAnimationFrame(() => {
+      timer = window.setTimeout(run, 80);
+    });
+    return () => {
+      cancelled = true;
+      window.cancelAnimationFrame(first);
+      if (timer !== undefined) window.clearTimeout(timer);
+    };
+  }, [
+    edges,
+    labelsVisible,
+    scene,
+    viewportVersion,
+    flow,
+    draggingModuleId,
+  ]);
+
+  const flushDragPositions = useCallback(() => {
+    dragFrameRef.current = 0;
+    const pending = pendingPositionChangesRef.current;
+    if (!pending.size) return;
+    const previous = dragNodesRef.current;
+    pendingPositionChangesRef.current = new Map();
+    if (!previous || !scene || !baseScene || !current) return;
+    perfMetric("dragFlushes");
+    const draggedModuleId = draggingModuleRef.current;
+    const draggedPosition =
+      draggedModuleId === undefined
+        ? undefined
+        : pending.get(`module:${draggedModuleId}`);
+    let nextOffsets = dragOffsetsRef.current;
+    if (draggedModuleId !== undefined && draggedPosition) {
+      const positions = sceneModulePositions(scene, nextOffsets);
+      const draggedNode = previous.find(
+        (node) => node.id === `module:${draggedModuleId}`,
+      );
+      const parentId = draggedNode?.data.parentId ?? "root";
+      const parent =
+        parentId === "root"
+          ? { x: 0, y: 0 }
+          : positions.get(parentId) ?? { x: 0, y: 0 };
+      nextOffsets = moveModuleSubtree(
+        scene,
+        nextOffsets,
+        draggedModuleId,
+        {
+          x: draggedPosition.x + parent.x,
+          y: draggedPosition.y + parent.y,
+        },
+        positions,
+      );
+      dragOffsetsRef.current = nextOffsets;
+    }
+    const next = previous.map((node) => {
+      const position = pending.get(node.id);
+      return position ? { ...node, position } : node;
+    });
+    const allEdges = makeEdges(
+      baseScene,
+      current.index,
+      edgeVariant,
+      draggedModuleId,
+      labelsVisible,
+      nextOffsets,
+      activeChainId,
+    );
+    const baseEdges = new Map(
+      dragBaseEdgesRef.current.map((edge) => [edge.id, edge]),
+    );
+    const baseSignatures = dragBaseEdgeSignaturesRef.current;
+    const nextEdges = allEdges.map((edge) => {
+      if (baseSignatures.get(edge.id) === edgeGeometrySignature(edge)) {
+        return baseEdges.get(edge.id) ?? edge;
+      }
+      return edge;
+    });
+    dragNodesRef.current = next;
+    dragEdgesRef.current = nextEdges;
+    setDragNodes(next);
+    setDragEdges(nextEdges);
+  }, [
+    scene,
+    baseScene,
+    current,
+    edgeVariant,
+    labelsVisible,
+    activeChainId,
+  ]);
+  const onNodesChange = useCallback(
+    (changes: NodeChangeset<ViewerFlowNode>) => {
+      if (draggingModuleRef.current === undefined) return;
+      const positionChanges = changes
+        .getByType("position")
+        .filter((change) => change.position !== undefined);
+      if (!positionChanges.length) return;
+      perfMetric("nodeChanges", positionChanges.length);
+      for (const change of positionChanges) {
+        if (change.position) {
+          pendingPositionChangesRef.current.set(change.id, change.position);
+        }
+      }
+      if (!dragFrameRef.current) {
+        dragFrameRef.current = window.requestAnimationFrame(flushDragPositions);
+      }
+    },
+    [flushDragPositions],
+  );
+
+  useEffect(() => {
+    nodeOffsetsRef.current = nodeOffsets;
+    try {
+      sessionStorage.setItem(nodeOffsetsKey, JSON.stringify(nodeOffsets));
+    } catch {
+      // Session storage may be unavailable in hardened contexts.
+    }
+  }, [nodeOffsets]);
+
+  const onNodeDragStart: OnNodeDrag<ViewerFlowNode> = useCallback(
+    (_event, node) => {
+      if (node.type !== "module" || !scene) return;
+      if (dragFrameRef.current) window.cancelAnimationFrame(dragFrameRef.current);
+      dragFrameRef.current = 0;
+      pendingPositionChangesRef.current.clear();
+      dragNodesRef.current = nodes;
+      setDragNodes(nodes);
+      dragOffsetsRef.current = nodeOffsetsRef.current;
+      const baseEdges =
+        scene && baseScene && current
+          ? makeEdges(
+              baseScene,
+              current.index,
+              edgeVariant,
+              node.data.module.id,
+              labelsVisible,
+              nodeOffsetsRef.current,
+              activeChainId,
+            )
+          : edges;
+      dragBaseEdgesRef.current = baseEdges;
+      dragBaseEdgeSignaturesRef.current = new Map(
+        baseEdges.map((edge) => [edge.id, edgeGeometrySignature(edge)]),
+      );
+      dragEdgesRef.current = baseEdges;
+      setDragEdges(baseEdges);
+      draggingModuleRef.current = node.data.module.id;
+      setDraggingModuleId(node.data.module.id);
+    },
+    [
+      nodes,
+      edges,
+      scene,
+      baseScene,
+      current,
+      edgeVariant,
+      labelsVisible,
+      activeChainId,
+    ],
+  );
+
+  const onNodeDragStop: OnNodeDrag<ViewerFlowNode> = useCallback(
+    (_event, node) => {
+      if (node.type !== "module") return;
+      if (dragFrameRef.current) {
+        window.cancelAnimationFrame(dragFrameRef.current);
+        dragFrameRef.current = 0;
+      }
+      // Apply a final position batch that arrived after the last animation
+      // frame so release cannot snap back by one frame.
+      flushDragPositions();
+      const nextOffsets = dragOffsetsRef.current;
+      if (nextOffsets !== nodeOffsetsRef.current) {
+        nodeOffsetsRef.current = nextOffsets;
+        setNodeOffsets(nextOffsets);
+      }
+      dragNodesRef.current = undefined;
+      setDragNodes(undefined);
+      dragEdgesRef.current = undefined;
+      dragBaseEdgesRef.current = [];
+      dragBaseEdgeSignaturesRef.current = new Map();
+      setDragEdges(undefined);
+      draggingModuleRef.current = undefined;
+      setDraggingModuleId(undefined);
+      trace("paint", "drag-stop", {
+        module: node.data.module.id,
+        x: node.position.x,
+        y: node.position.y,
+      });
+    },
+    [flushDragPositions, trace],
+  );
 
   const onNodeClick: NodeMouseHandler<ViewerFlowNode> = useCallback(
     (_, node) => {
@@ -496,12 +1190,15 @@ function Viewer() {
           result.model,
           { fallback: "overview" },
         );
-        const nextScene = deriveScene(result.model, next);
+        const nextScene = deriveScene(result.model, next, {
+          dataBands: false,
+          geometry: false,
+        });
         const box = cameraFor(nextScene, next);
-        cameraRef.current = box ? { kind: "box", box } : { kind: "fit" };
 
         acceptRemoteRef.current = false;
         loopRef.current?.pause();
+        cameraRef.current = box ? { kind: "box", box } : { kind: "fit" };
         currentRef.current = {
           text: result.text,
           model: result.model,
@@ -515,6 +1212,22 @@ function Viewer() {
           index: result.index,
         });
         setModelSource("local");
+        setActiveChainId(undefined);
+        setChainStepsOpen(window.innerWidth > 760);
+        lastFocusPairRef.current = undefined;
+        focusRequestRef.current += 1;
+        draggingModuleRef.current = undefined;
+        setDraggingModuleId(undefined);
+        setNodeOffsets((offsets) => {
+          const retained = Object.fromEntries(
+            Object.entries(offsets).filter(([id]) =>
+              result.index.modules.has(id),
+            ),
+          );
+          return Object.keys(retained).length === Object.keys(offsets).length
+            ? offsets
+            : retained;
+        });
         pendingStatusRef.current = {
           text: `已载入本地模型：${file.name} · 服务端轮询已暂停`,
           state: "ready",
@@ -590,6 +1303,17 @@ function Viewer() {
 
         <nav className="toolbar" aria-label="浏览控制">
           <button
+            id="query-toggle"
+            type="button"
+            className={queryOpen ? "active" : undefined}
+            aria-expanded={queryOpen}
+            aria-controls="query-panel"
+            disabled={!current}
+            onClick={() => setQueryOpen((value) => !value)}
+          >
+            {queryOpen ? "关闭查询" : "查询"}
+          </button>
+          <button
             id="upload-model"
             type="button"
             disabled={uploading}
@@ -659,6 +1383,9 @@ function Viewer() {
           >
             总览
           </button>
+          <button id="expand-all" type="button" onClick={expandAll}>
+            展开全部
+          </button>
           <button
             id="refresh"
             type="button"
@@ -677,6 +1404,28 @@ function Viewer() {
           <button id="copy-reference" type="button" onClick={() => void copyReference()}>
             复制引用
           </button>
+          <button
+            id="toggle-labels"
+            type="button"
+            aria-pressed={!labelsVisible}
+            onClick={() => setLabelsVisible((value) => !value)}
+          >
+            {labelsVisible ? "隐藏名称" : "显示名称"}
+          </button>
+          <label className="edge-style">
+            <span>连线</span>
+            <select
+              id="edge-variant"
+              value={edgeVariant}
+              onChange={(event) =>
+                setEdgeVariant(event.target.value as EdgeVariant)
+              }
+            >
+              <option value="straight">直线</option>
+              <option value="bezier">曲线</option>
+              <option value="smoothstep">折线</option>
+            </select>
+          </label>
           <ol id="breadcrumbs" className="breadcrumbs" aria-label="当前位置">
             {breadcrumbs.map((crumb, index) => (
               <li key={`${crumb.kind ?? "module"}:${crumb.id}:${index}`}>
@@ -698,8 +1447,138 @@ function Viewer() {
           </ol>
         </nav>
 
+        {flowChains.length ? (
+          <section
+            className="flow-guide"
+            aria-label="流向语义与可追踪链路"
+            data-active-chain={activeChainId ?? ""}
+            data-steps-open={chainStepsOpen ? "true" : "false"}
+          >
+            <div className="flow-legend" aria-label="流类别图例">
+              <span className="flow-guide-title">流向图例</span>
+              {Object.entries(flowKindLabels).map(([kind, label]) => (
+                <span key={kind} className="flow-legend-item" data-kind={kind}>
+                  <i aria-hidden="true" />
+                  {label}
+                </span>
+              ))}
+            </div>
+            <div className="flow-chains" aria-label="选择完整链路">
+              <span className="flow-guide-title">可追踪链路</span>
+              <button
+                id="all-chains"
+                type="button"
+                className={activeChainId === undefined ? "active" : ""}
+                onClick={() => activateChain()}
+              >
+                全部链路
+              </button>
+              {flowChains.map((chain) => (
+                <button
+                  key={chain.id}
+                  type="button"
+                  className={activeChainId === chain.id ? "active" : ""}
+                  data-chain-id={chain.id}
+                  data-chain-connected={chain.connected}
+                  onClick={() => activateChain(chain.id)}
+                >
+                  {chain.name}
+                  <span>
+                    {chain.steps.length} 段 · {chain.connected ? "连通" : "未连通"}
+                  </span>
+                </button>
+              ))}
+              {activeChain ? (
+                <button
+                  id="toggle-chain-steps"
+                  type="button"
+                  aria-pressed={chainStepsOpen}
+                  onClick={toggleChainSteps}
+                >
+                  {chainStepsOpen ? "收起步骤" : "展开步骤"}
+                </button>
+              ) : null}
+            </div>
+            {activeChain ? (
+              <p className="flow-guide-hint">
+                点击任一步骤可聚焦该段的产生方与接收方；步骤卡片可直接读出方向、载荷与触发/结果。
+              </p>
+            ) : null}
+            {activeChain ? (
+              <ol
+                className="flow-chain-steps"
+                data-chain-id={activeChain.id}
+                aria-label={`${activeChain.name} 链路步骤`}
+              >
+                {activeChain.steps.map((step) => (
+                  <li
+                    key={`${step.connectionIndex}:${step.flow.id}`}
+                    className={`kind-${step.flow.kind}`}
+                    data-flow-id={step.flow.id}
+                    data-flow-step={step.step}
+                    data-flow-producer={step.flow.producer}
+                    data-flow-consumer={step.flow.consumer}
+                    data-flow-kind={step.flow.kind}
+                    data-flow-payload={step.flow.payload}
+                    role="button"
+                    tabIndex={0}
+                    title="点击聚焦这一段"
+                    aria-label={`聚焦第 ${step.step} 段：${moduleName(step.flow.producer)} 到 ${moduleName(step.flow.consumer)}`}
+                    onClick={() =>
+                      focusFlowStep(step.flow.producer, step.flow.consumer, step.flow.id)
+                    }
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        focusFlowStep(step.flow.producer, step.flow.consumer, step.flow.id);
+                      }
+                    }}
+                  >
+                    <b>{step.step}</b>
+                    <span className={`flow-step-kind kind-${step.flow.kind}`}>
+                      {flowKindLabels[step.flow.kind] ?? step.flow.kind} ·{" "}
+                      {flowDirectionLabels[step.flow.direction] ?? step.flow.direction}
+                    </span>
+                    <span className="flow-step-path">
+                      <span className="flow-step-role">产生</span>{" "}
+                      {moduleName(step.flow.producer)}
+                      <span className="flow-step-arrow" aria-hidden="true">
+                        →
+                      </span>
+                      <span className="flow-step-role">接收</span>{" "}
+                      {moduleName(step.flow.consumer)}
+                    </span>
+                    <span className="flow-step-payload">
+                      载荷 {flowDataName(step.flow.payload)}
+                    </span>
+                    <span className="flow-step-detail">
+                      {step.flow.trigger ?? step.flow.postcondition}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : null}
+          </section>
+        ) : null}
+
+        {queryOpen && current ? (
+          <QueryPanel
+            key={current.model.id}
+            model={current.model}
+            index={current.index}
+            catalog={catalog}
+            onLocateFlow={locateFlow}
+            onLocateModule={locateModule}
+          />
+        ) : null}
+
         <figure className="canvas-panel">
-          <div className="react-flow-canvas" ref={containerRef}>
+          <div
+            className="react-flow-canvas"
+            ref={containerRef}
+            data-labels={labelsVisible ? "shown" : "hidden"}
+            data-edge-variant={edgeVariant}
+          >
             <ReactFlow
               id="native-flow"
               nodes={nodes}
@@ -710,20 +1589,27 @@ function Viewer() {
               fitView={false}
               minZoom={0.08}
               maxZoom={2.5}
-              nodesDraggable={false}
+              nodesDraggable
               nodesConnectable={false}
               nodesFocusable={false}
               edgesReconnectable={false}
               edgesFocusable={false}
               elementsSelectable={false}
               panOnDrag
+              autoPanOnNodeDrag={false}
               zoomOnScroll
               zoomOnPinch
               preventScrolling
+              onNodesChange={onNodesChange}
+              onNodeDragStart={onNodeDragStart}
+              onNodeDragStop={onNodeDragStop}
               onMoveEnd={onMoveEnd}
               onNodeClick={onNodeClick}
               onEdgeClick={onEdgeClick}
-              onPaneClick={() => select(undefined)}
+              onPaneClick={() => {
+                setQueryHighlight(undefined);
+                select(undefined);
+              }}
               proOptions={{ hideAttribution: true }}
             >
               <Background
@@ -733,18 +1619,20 @@ function Viewer() {
                 color="var(--flow-dot, #cbd8d9)"
               />
               <Controls showInteractive={false} />
-              <MiniMap
-                className="flow-minimap"
-                pannable
-                zoomable
-                nodeColor={(node) =>
-                  node.type === "module" ? "#dce9e7" : "#2b7c78"
-                }
-                nodeStrokeColor={(node) =>
-                  node.type === "module" ? "#9ab8b4" : "#176d86"
-                }
-                maskColor="rgba(243, 246, 248, 0.78)"
-              />
+              {activeChainId ? null : (
+                <MiniMap
+                  className="flow-minimap"
+                  pannable
+                  zoomable
+                  nodeColor={(node) =>
+                    node.type === "module" ? "#dce9e7" : "#2b7c78"
+                  }
+                  nodeStrokeColor={(node) =>
+                    node.type === "module" ? "#9ab8b4" : "#176d86"
+                  }
+                  maskColor="rgba(243, 246, 248, 0.78)"
+                />
+              )}
             </ReactFlow>
           </div>
           <figcaption>

@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createServer } from "../src/server.js";
-import { stopBrowser } from "./browser-cleanup.js";
+import { launchCDP } from "./browser-cdp.js";
 import { decodePng } from "./browser-pixels.js";
 
 const root = resolve(new URL("../..", import.meta.url).pathname);
@@ -65,47 +64,6 @@ const uploadBeta = {
   ],
 };
 
-type CDP = {
-  call(method: string, params?: Record<string, unknown>): Promise<any>;
-  on(method: string, listener: (params: any) => void): void;
-  close(): void;
-};
-
-function connectCDP(url: string): Promise<CDP> {
-  return new Promise((resolveConnection, reject) => {
-    const ws = new WebSocket(url);
-    const pending = new Map<number, (value: any) => void>();
-    const listeners = new Map<string, ((params: any) => void)[]>();
-    let id = 0;
-    ws.addEventListener("open", () =>
-      resolveConnection({
-        call(method, params = {}) {
-          const callId = ++id;
-          return new Promise((done) => {
-            pending.set(callId, done);
-            ws.send(JSON.stringify({ id: callId, method, params }));
-          });
-        },
-        on(method, listener) {
-          listeners.set(method, [...(listeners.get(method) ?? []), listener]);
-        },
-        close: () => ws.close(),
-      }),
-    );
-    ws.addEventListener("error", () =>
-      reject(new Error("Chrome DevTools connection failed")),
-    );
-    ws.addEventListener("message", (event) => {
-      const message = JSON.parse(String(event.data));
-      if (message.id) pending.get(message.id)?.(message);
-      if (message.id) pending.delete(message.id);
-      for (const listener of listeners.get(message.method) ?? []) {
-        listener(message.params);
-      }
-    });
-  });
-}
-
 interface Probe {
   edge: string;
   x: number;
@@ -117,12 +75,21 @@ async function main() {
   const evidence =
     process.env.NATIVE_EVIDENCE_DIR ??
     (await mkdtemp(join(tmpdir(), "native-flow-evidence-")));
-  let browser: ReturnType<typeof spawn> | undefined;
   let server: ReturnType<typeof createServer> | undefined;
-  let cdp: CDP | undefined;
+  let cdp: Awaited<ReturnType<typeof launchCDP>> | undefined;
   try {
     const modelPath = join(temp, "system.json");
-    const originalModel = await readFile(join(root, "model/system.json"));
+    const originalModel = await readFile(
+      join(root, "test/fixtures/viewer-system.json"),
+    );
+    const emsModels = {
+      new: await readFile(join(root, "test/fixtures/ems-new.json"), "utf8"),
+      old: await readFile(join(root, "test/fixtures/ems-old.json"), "utf8"),
+    };
+    const mergedDefaultModel = await readFile(
+      join(root, "model/system.json"),
+      "utf8",
+    );
     await writeFile(modelPath, originalModel);
     server = createServer(modelPath);
     await new Promise<void>((resolveListen) =>
@@ -131,45 +98,10 @@ async function main() {
     const address = server.address();
     assert.ok(address && typeof address !== "string");
     const baseUrl = `http://127.0.0.1:${address.port}`;
-    const profile = join(temp, "chrome");
-    browser = spawn(
-      "google-chrome",
-      [
-        "--headless=new",
-        "--no-sandbox",
-        "--disable-gpu",
-        "--disable-background-networking",
-        "--disable-component-update",
-        "--disable-sync",
-        "--no-first-run",
-        "--no-default-browser-check",
-        "--remote-debugging-port=0",
-        `--user-data-dir=${profile}`,
-        "about:blank",
-      ],
-      { stdio: "ignore", detached: true },
-    );
-    let debuggingPort = "";
-    for (let i = 0; i < 100; i++) {
-      try {
-        debuggingPort = (
-          await readFile(join(profile, "DevToolsActivePort"), "utf8")
-        ).split("\n")[0]!;
-        break;
-      } catch {
-        await new Promise((resolveWait) => setTimeout(resolveWait, 100));
-      }
-    }
-    assert.ok(debuggingPort, "Chrome did not open its DevTools port");
-    const targetResponse = await fetch(
-      `http://127.0.0.1:${debuggingPort}/json/new?about:blank`,
-      { method: "PUT" },
-    );
-    assert.equal(targetResponse.status, 200);
-    const target = (await targetResponse.json()) as {
-      webSocketDebuggerUrl: string;
-    };
-    cdp = await connectCDP(target.webSocketDebuggerUrl);
+    cdp = await launchCDP({ width: 1440, height: 900 });
+    const browserVersion = (
+      await cdp.call("Browser.getVersion")
+    ).result.product as string;
     const methods = new Map<string, number>();
     const modelRequests: { at: number; method: string; url: string }[] = [];
     const errors: string[] = [];
@@ -283,6 +215,53 @@ async function main() {
       const match = /scale\(([^)]+)\)/.exec(String(matrix));
       return match ? Number(match[1]) : undefined;
     };
+    const dragModuleAndCheckHighlight = async (id: string) => {
+      const before = await evaluate(`(()=>{
+        const node=document.querySelector('.react-flow__node[data-id="module:${id}"]');
+        if(!node) throw new Error('Missing upload node ${id}');
+        const hit=node.querySelector('.module-hit');
+        const hr=hit.getBoundingClientRect();
+        return {x:hr.x+hr.width/2,y:hr.y+hr.height/2,transform:node.style.transform,box:{x:node.getBoundingClientRect().x,y:node.getBoundingClientRect().y}};
+      })()`);
+      await cdp!.call("Input.dispatchMouseEvent", {
+        type: "mousePressed",
+        button: "left",
+        clickCount: 1,
+        x: before.x,
+        y: before.y,
+      });
+      for (let step = 1; step <= 4; step++) {
+        await cdp!.call("Input.dispatchMouseEvent", {
+          type: "mouseMoved",
+          buttons: 1,
+          x: before.x + (32 * step) / 4,
+          y: before.y + (16 * step) / 4,
+        });
+        await new Promise((resolveWait) => setTimeout(resolveWait, 30));
+      }
+      const highlighted = await evaluate(
+        `document.querySelectorAll('.react-flow__edge.highlighted').length`,
+      );
+      await cdp!.call("Input.dispatchMouseEvent", {
+        type: "mouseReleased",
+        button: "left",
+        clickCount: 1,
+        x: before.x + 32,
+        y: before.y + 16,
+      });
+      await new Promise((resolveWait) => setTimeout(resolveWait, 250));
+      const after = await evaluate(`(()=>{
+        const node=document.querySelector('.react-flow__node[data-id="module:${id}"]');
+        return {transform:node.style.transform,box:{x:node.getBoundingClientRect().x,y:node.getBoundingClientRect().y}};
+      })()`);
+      assert.ok(highlighted > 0, `${id}: upload drag highlights associated edges`);
+      assert.notEqual(after.transform, before.transform, `${id}: upload remains draggable`);
+      assert.ok(
+        Math.abs(after.box.x - before.box.x) > 8,
+        `${id}: upload drag changes screen position`,
+      );
+      return { highlighted, before, after };
+    };
 
     await cdp.call("Page.navigate", { url: baseUrl });
     await wait(`document.querySelector('#status')?.dataset.state === 'ready'`);
@@ -341,16 +320,42 @@ async function main() {
     for (const handle of shape.handles) {
       const onLeft = Math.abs(handle.cx - handle.nodeRect.left) <= 7;
       const onRight = Math.abs(handle.cx - handle.nodeRect.right) <= 7;
+      const onTop = Math.abs(handle.cy - handle.nodeRect.top) <= 7;
+      const onBottom = Math.abs(handle.cy - handle.nodeRect.bottom) <= 7;
+      const onSide =
+        handle.side === "left"
+          ? onLeft
+          : handle.side === "right"
+            ? onRight
+            : handle.side === "top"
+              ? onTop
+              : onBottom;
       assert.ok(
-        handle.side === "left" ? onLeft : onRight,
+        onSide,
         `${handle.id}: handle sits on the ${handle.side} node boundary`,
       );
       assert.ok(
-        handle.cy >= handle.nodeRect.top - 1 &&
-          handle.cy <= handle.nodeRect.bottom + 1,
-        `${handle.id}: handle stays within node height`,
+        handle.side === "left" || handle.side === "right"
+          ? handle.cy >= handle.nodeRect.top - 1 &&
+              handle.cy <= handle.nodeRect.bottom + 1
+          : handle.cx >= handle.nodeRect.left - 1 &&
+              handle.cx <= handle.nodeRect.right + 1,
+        `${handle.id}: handle stays within its node boundary`,
       );
     }
+    const firstScreen = JSON.parse(
+      String(
+        await evaluate(`JSON.stringify((()=>{
+          const canvas=document.querySelector('.react-flow-canvas').getBoundingClientRect();
+          const nodes=[...document.querySelectorAll('.react-flow__node')].map((node)=>({id:node.dataset.id,box:node.getBoundingClientRect().toJSON()}));
+          return {
+            canvas:canvas.toJSON(),
+            outside:nodes.filter(({box})=>box.left<canvas.left-2||box.top<canvas.top-2||box.right>canvas.right+2||box.bottom>canvas.bottom+2).map(({id})=>id)
+          };
+        })())`),
+      ),
+    );
+    assert.deepEqual(firstScreen.outside, [], "the initial layout is fully visible on first paint");
 
     const measureClick = async (action: string) => {
       await evaluate(`(() => {
@@ -421,8 +426,8 @@ async function main() {
             const a=p.getPointAtLength(0), b=p.getPointAtLength(L);
             const ps=new DOMPoint(a.x,a.y).matrixTransform(m), pt=new DOMPoint(b.x,b.y).matrixTransform(m);
             const distance=(h,x,y)=>Math.max(0,h.rect.left-x,x-h.rect.right,h.rect.top-y,y-h.rect.bottom);
-            const nearest=(x,y)=>handles.map(h=>({...h,d:distance(h,x,y)})).sort((u,v)=>u.d-v.d)[0];
-            return {id, start:{x:ps.x,y:ps.y}, end:{x:pt.x,y:pt.y}, source:nearest(ps.x,ps.y), target:nearest(pt.x,pt.y), length:L};
+            const nearest=(x,y,role)=>handles.filter(h=>h.role===role).map(h=>({...h,d:distance(h,x,y)})).sort((u,v)=>u.d-v.d)[0];
+            return {id, start:{x:ps.x,y:ps.y}, end:{x:pt.x,y:pt.y}, source:nearest(ps.x,ps.y,'source'), target:nearest(pt.x,pt.y,'target'), length:L};
           });
         })())`),
       ),
@@ -523,10 +528,61 @@ async function main() {
     );
     await screenshot("native-zoomed");
 
+    const canvasCenter = await evaluate(
+      `(()=>{const r=document.querySelector('.react-flow-canvas').getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2};})()`,
+    );
+    const wheelBefore = await zoomOf();
+    await cdp.call("Input.dispatchMouseEvent", {
+      type: "mouseWheel",
+      x: canvasCenter.x,
+      y: canvasCenter.y,
+      deltaX: 0,
+      deltaY: -120,
+    });
+    await new Promise((resolveWait) => setTimeout(resolveWait, 300));
+    const wheelAfter = await zoomOf();
+    assert.ok(
+      wheelAfter! > wheelBefore!,
+      `wheel zooms the canvas (${wheelBefore} -> ${wheelAfter})`,
+    );
+    const ctrlWheelBefore = wheelAfter;
+    await cdp.call("Input.dispatchMouseEvent", {
+      type: "mouseWheel",
+      x: canvasCenter.x,
+      y: canvasCenter.y,
+      deltaX: 0,
+      deltaY: -120,
+      modifiers: 2,
+    });
+    await new Promise((resolveWait) => setTimeout(resolveWait, 300));
+    const ctrlWheelAfter = await zoomOf();
+    assert.ok(
+      ctrlWheelAfter! > ctrlWheelBefore!,
+      `Ctrl+wheel zooms the canvas (${ctrlWheelBefore} -> ${ctrlWheelAfter})`,
+    );
+    const wheelZoom = {
+      before: wheelBefore,
+      after: wheelAfter,
+      ctrlAfter: ctrlWheelAfter,
+    };
+    await screenshot("native-wheel-zoomed");
+
     const nodeDrag = await evaluate(`(()=>{
       const hit=[...document.querySelectorAll('.module-hit')].find(n=>n.closest('.react-flow__node')?.dataset.id?.includes('parse-model')) ?? document.querySelector('.module-hit');
-      const node=hit.closest('.react-flow__node'); const r=hit.getBoundingClientRect(); const nr=node.getBoundingClientRect();
-      return {x:r.x+r.width/2,y:r.y+r.height/2,nodeId:node.dataset.id,nodeTransform:node.style.transform,nodeBox:{x:nr.x,y:nr.y}};
+      const node=hit.closest('.react-flow__node'); const nr=node.getBoundingClientRect();
+      const candidates=[
+        [nr.left+Math.min(32,nr.width/4),nr.top+nr.height-18],
+        [nr.right-Math.min(32,nr.width/4),nr.top+nr.height-18],
+        [nr.left+nr.width/2,nr.top+nr.height/2],
+        [hit.getBoundingClientRect().left+hit.getBoundingClientRect().width/2,hit.getBoundingClientRect().top+hit.getBoundingClientRect().height/2],
+      ];
+      for(const [x,y] of candidates){
+        const target=document.elementFromPoint(x,y);
+        if(target?.closest('.react-flow__node')?.dataset.id===node.dataset.id){
+          return {x,y,nodeId:node.dataset.id,nodeTransform:node.style.transform,nodeBox:{x:nr.x,y:nr.y}};
+        }
+      }
+      return {x:nr.left+nr.width/2,y:nr.top+nr.height/2,nodeId:node.dataset.id,nodeTransform:node.style.transform,nodeBox:{x:nr.x,y:nr.y}};
     })()`);
     const viewportBeforeNodeDrag = await transform();
     await cdp.call("Input.dispatchMouseEvent", {
@@ -536,6 +592,7 @@ async function main() {
       x: nodeDrag.x,
       y: nodeDrag.y,
     });
+    await new Promise((resolveWait) => setTimeout(resolveWait, 80));
     for (let step = 1; step <= 3; step++) {
       await cdp.call("Input.dispatchMouseEvent", {
         type: "mouseMoved",
@@ -545,6 +602,18 @@ async function main() {
       });
       await new Promise((resolveWait) => setTimeout(resolveWait, 30));
     }
+    await new Promise((resolveWait) => setTimeout(resolveWait, 150));
+    const duringDrag = await evaluate(`(()=>({
+      highlighted: document.querySelectorAll('.react-flow__edge.highlighted').length,
+      dimmed: document.querySelectorAll('.react-flow__edge.dimmed').length,
+      total: document.querySelectorAll('.react-flow__edge').length,
+    }))()`);
+    assert.ok(duringDrag.highlighted > 0, "dragging a module highlights associated edges");
+    assert.equal(
+      duringDrag.highlighted + duringDrag.dimmed,
+      duringDrag.total,
+      "every other edge is dimmed while dragging",
+    );
     await cdp.call("Input.dispatchMouseEvent", {
       type: "mouseReleased",
       button: "left",
@@ -556,21 +625,26 @@ async function main() {
     assert.equal(
       await transform(),
       viewportBeforeNodeDrag,
-      "dragging a read-only node does not pan the viewport",
+      "dragging a node does not pan the viewport",
     );
     const nodeAfterDrag = await evaluate(
       `(()=>{const n=document.querySelector('.react-flow__node[data-id="${nodeDrag.nodeId.replace(/"/g, '\\"')}"]');return {transform:n.style.transform,box:n.getBoundingClientRect().toJSON()};})()`,
     );
-    assert.equal(
+    assert.notEqual(
       nodeAfterDrag.transform,
       nodeDrag.nodeTransform,
-      "read-only nodes do not move",
+      "the dragged module moves",
     );
-    assert.equal(
-      nodeAfterDrag.box.x,
-      nodeDrag.nodeBox.x,
-      "read-only node screen position is unchanged",
+    assert.ok(
+      Math.abs(nodeAfterDrag.box.x - nodeDrag.nodeBox.x) > 10,
+      "the dragged module changes its screen position",
     );
+    const afterDrag = await evaluate(`(()=>({
+      highlighted: document.querySelectorAll('.react-flow__edge.highlighted').length,
+      dimmed: document.querySelectorAll('.react-flow__edge.dimmed').length,
+    }))()`);
+    assert.equal(afterDrag.highlighted, 0, "highlight clears after drag stop");
+    assert.equal(afterDrag.dimmed, 0, "dimming clears after drag stop");
 
     await click("#overview");
     await evaluate(`document.querySelector('.module-node[data-id="parse-model"]').dispatchEvent(new MouseEvent('click',{bubbles:true}))`);
@@ -579,6 +653,7 @@ async function main() {
     const requestsBeforeUpload = modelRequests.length;
     await chooseModelFile("alpha.json", JSON.stringify(uploadAlpha));
     await wait(`document.querySelector('#status')?.dataset.modelSource === 'local' && document.querySelector('#status')?.dataset.modelId === 'upload-alpha' && document.querySelector('#status')?.dataset.state === 'ready'`);
+    await new Promise((resolveWait) => setTimeout(resolveWait, 350));
     const alphaModules = await visibleModuleIds();
     assert.deepEqual(alphaModules, ["alpha-source", "alpha-sink"]);
     assert.match(
@@ -599,9 +674,74 @@ async function main() {
     assert.match(
       String(await evaluate(`document.querySelector('#breadcrumbs').textContent`)),
       /Alpha System/,
-      "a vanished selection returns navigation to the replacement overview",
+      "a vanished selection and expansion return navigation to the replacement overview",
     );
+    assert.equal(
+      await evaluate(`document.querySelectorAll('.react-flow__edge').length > 0`),
+      true,
+      "the uploaded model renders real flow edges",
+    );
+    const alphaEdgeShape = await evaluate(`(()=>{
+      const paths=[...document.querySelectorAll('.react-flow__edge-path')];
+      return {
+        edges: document.querySelectorAll('.react-flow__edge').length,
+        paths: paths.length,
+        allHaveLength: paths.every(path=>path.getTotalLength()>0)
+      };
+    })()`);
+    assert.equal(alphaEdgeShape.edges, alphaEdgeShape.paths);
+    assert.equal(alphaEdgeShape.allHaveLength, true, "uploaded flow paths have real geometry");
     await screenshot("native-upload-alpha");
+
+    const alphaDrag = await evaluate(`(()=>{
+      const node=document.querySelector('.react-flow__node[data-id="module:alpha-source"]');
+      const hit=node.querySelector('.module-hit');
+      const nr=node.getBoundingClientRect();
+      const hr=hit.getBoundingClientRect();
+      return {x:hr.x+hr.width/2,y:hr.y+hr.height/2,nodeId:node.dataset.id,transform:node.style.transform,box:{x:nr.x,y:nr.y}};
+    })()`);
+    await cdp.call("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      button: "left",
+      clickCount: 1,
+      x: alphaDrag.x,
+      y: alphaDrag.y,
+    });
+    for (let step = 1; step <= 3; step++) {
+      await cdp.call("Input.dispatchMouseEvent", {
+        type: "mouseMoved",
+        buttons: 1,
+        x: alphaDrag.x + (36 * step) / 3,
+        y: alphaDrag.y + (18 * step) / 3,
+      });
+      await new Promise((resolveWait) => setTimeout(resolveWait, 40));
+    }
+    assert.ok(
+      (await evaluate(
+        `document.querySelectorAll('.react-flow__edge.highlighted').length`,
+      )) > 0,
+      "uploaded modules keep drag-time edge highlighting",
+    );
+    await cdp.call("Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      button: "left",
+      clickCount: 1,
+      x: alphaDrag.x + 36,
+      y: alphaDrag.y + 18,
+    });
+    await new Promise((resolveWait) => setTimeout(resolveWait, 200));
+    const alphaAfterDrag = await evaluate(
+      `(()=>{const node=document.querySelector('.react-flow__node[data-id="module:alpha-source"]');return {transform:node.style.transform,box:{x:node.getBoundingClientRect().x,y:node.getBoundingClientRect().y}};})()`,
+    );
+    assert.notEqual(
+      alphaAfterDrag.transform,
+      alphaDrag.transform,
+      "uploaded modules remain draggable",
+    );
+    assert.ok(
+      Math.abs(alphaAfterDrag.box.x - alphaDrag.box.x) > 8,
+      "uploaded module drag changes its screen position",
+    );
 
     const localRequestStart = modelRequests.length;
     await new Promise((resolveWait) => setTimeout(resolveWait, 2400));
@@ -687,6 +827,7 @@ async function main() {
 
     await chooseModelFile("beta.json", JSON.stringify(uploadBeta));
     await wait(`document.querySelector('#status')?.dataset.modelId === 'upload-beta' && document.querySelector('#status')?.dataset.state === 'ready'`);
+    await new Promise((resolveWait) => setTimeout(resolveWait, 350));
     assert.deepEqual(await visibleModuleIds(), ["beta-producer", "beta-consumer"]);
     assert.equal(
       modelRequests.length,
@@ -694,6 +835,38 @@ async function main() {
       "local uploads and switches never request the server",
     );
     await screenshot("native-upload-beta");
+
+    await chooseModelFile("new-ems.json", emsModels.new);
+    await wait(`document.querySelector('#status')?.dataset.modelSource === 'local' && document.querySelector('#status')?.dataset.modelId === 'ems-trip-application-viewer' && document.querySelector('#status')?.dataset.state === 'ready'`);
+    await new Promise((resolveWait) => setTimeout(resolveWait, 300));
+    const newEmsModules = await visibleModuleIds();
+    const newEmsDrag = await dragModuleAndCheckHighlight("shared-master-data");
+    await screenshot("merged-upload-new-ems");
+
+    await chooseModelFile("old-ems.json", emsModels.old);
+    await wait(`document.querySelector('#status')?.dataset.modelSource === 'local' && document.querySelector('#status')?.dataset.modelId === 'ems-old-trip-application-viewer' && document.querySelector('#status')?.dataset.state === 'ready'`);
+    await new Promise((resolveWait) => setTimeout(resolveWait, 300));
+    const oldEmsModules = await visibleModuleIds();
+    const oldEmsDrag = await dragModuleAndCheckHighlight("shared-master-data");
+    await screenshot("merged-upload-old-ems");
+
+    await chooseModelFile("merged-system.json", mergedDefaultModel);
+    await wait(`document.querySelector('#status')?.dataset.modelSource === 'local' && document.querySelector('#status')?.dataset.modelId === 'trip-cash-advance' && document.querySelector('#status')?.dataset.state === 'ready'`);
+    await new Promise((resolveWait) => setTimeout(resolveWait, 300));
+    const mergedDefaultModules = await visibleModuleIds();
+    const mergedDefaultDrag = await dragModuleAndCheckHighlight(
+      "shared-master-data",
+    );
+    await screenshot("merged-default-model");
+
+    await chooseModelFile("merged-invalid.json", "{ invalid merged json");
+    await wait(`document.querySelector('#status')?.dataset.state === 'error' && document.querySelector('#status')?.dataset.uploading === 'false'`);
+    assert.deepEqual(
+      await visibleModuleIds(),
+      mergedDefaultModules,
+      "invalid merged upload keeps the previous default model",
+    );
+    await screenshot("merged-upload-invalid");
 
     await click("#restore-default");
     await wait(`document.querySelector('#status')?.dataset.modelSource === 'server' && document.querySelector('#status')?.dataset.modelId === 'system-model-viewer' && document.querySelector('#status')?.dataset.state === 'ready'`);
@@ -832,9 +1005,16 @@ async function main() {
       [],
       "the viewer only issues GET requests",
     );
+    const viewerMethodsBeforeProbe = Object.fromEntries(methods);
     assert.deepEqual(errors, [], "no console errors or uncaught exceptions");
+    const post = await evaluate(
+      `fetch("/model",{method:"POST"}).then((response)=>({status:response.status,allow:response.headers.get("allow")}))`,
+    );
+    assert.equal(post.status, 405, "the model endpoint rejects non-GET writes");
+    assert.equal(post.allow, "GET", "the model endpoint advertises GET only");
 
     const summary = {
+      browser: browserVersion,
       status: shape.status,
       edgesSvg: shape.edgesSvg,
       modules: shape.modules,
@@ -851,6 +1031,29 @@ async function main() {
       errorLayout,
       narrowError,
       narrow,
+      firstScreen,
+      wheelZoom,
+      post,
+      upload: {
+        alphaModules,
+        localPausedRequests: localRequestStart - requestsBeforeUpload,
+        pollingResumedRequests:
+          modelRequests.length - pollingResumeStart,
+        restoreModelId: "system-model-viewer",
+        newEms: {
+          modules: newEmsModules,
+          drag: newEmsDrag,
+        },
+        oldEms: {
+          modules: oldEmsModules,
+          drag: oldEmsDrag,
+        },
+        defaultModel: {
+          modules: mergedDefaultModules,
+          drag: mergedDefaultDrag,
+        },
+      },
+      viewerMethodsBeforeProbe,
       requests: Object.fromEntries(methods),
     };
     await writeFile(
@@ -859,8 +1062,7 @@ async function main() {
     );
     process.stdout.write(`${JSON.stringify(summary, null, 2)}\n`);
   } finally {
-    if (cdp) cdp.close();
-    if (browser) await stopBrowser(browser, true);
+    if (cdp) await cdp.close();
     if (server) await new Promise<void>((done) => server!.close(() => done()));
     await rm(temp, { recursive: true, force: true });
   }

@@ -27,6 +27,20 @@ interface Line {
   value: string;
 }
 
+const flowKindLabels: Record<string, string> = {
+  "external-input": "外部触发输入",
+  "internal-transfer": "内部产生与传递",
+  "external-output": "外部响应",
+  "side-effect": "副作用",
+};
+
+const flowDirectionLabels: Record<string, string> = {
+  request: "请求",
+  response: "响应",
+  internal: "内部传递",
+  effect: "副作用",
+};
+
 function lines(
   scene: Scene,
   model: AuthoredModel,
@@ -57,6 +71,41 @@ function lines(
       label: "明确范围",
       value: `${dataPath(index, selection.id)} (${selection.id})`,
     });
+  }
+  if (selection.kind === "data" && selection.flowId) {
+    const step = index.flows.get(selection.flowId);
+    if (step) {
+      const producer = index.modules.get(step.flow.producer);
+      const consumer = index.modules.get(step.flow.consumer);
+      result.push({
+        label: "流向类型",
+        value: `${flowKindLabels[step.flow.kind] ?? step.flow.kind} · ${flowDirectionLabels[step.flow.direction] ?? step.flow.direction}`,
+      });
+      result.push({
+        label: "生产者",
+        value: producer ? `${producer.name} (${producer.id})` : step.flow.producer,
+      });
+      result.push({
+        label: "消费者",
+        value: consumer ? `${consumer.name} (${consumer.id})` : step.flow.consumer,
+      });
+      result.push({
+        label: "载荷",
+        value: dataPath(index, step.flow.payload),
+      });
+      result.push({
+        label: "链路",
+        value: step.flow.chains
+          .map((membership) => `${membership.id} · 第 ${membership.step} 步`)
+          .join("；"),
+      });
+      if (step.flow.trigger) {
+        result.push({ label: "触发", value: step.flow.trigger });
+      }
+      if (step.flow.postcondition) {
+        result.push({ label: "后置", value: step.flow.postcondition });
+      }
+    }
   }
   if (selection.kind === "module") {
     const module = index.modules.get(selection.id);

@@ -25,7 +25,9 @@ const ModuleSchema = z.object({
 
 const DataElementSchema = z.object({
   id: Id,
-  name: z.string().min(1),
+  // A data identity may be authored without a display name. Rendering keeps the
+  // edge and omits its label; identity comes from the stable id.
+  name: z.string(),
   description: z.string().optional(),
   get components() { return z.array(DataElementSchema).optional(); },
 }).strict();
@@ -34,28 +36,49 @@ const ConnectionSchema = z.object({
   data: Id,
   from: Endpoint,
   to: z.array(Endpoint).min(1),
-  flow: z.object({
-    id: Id,
-    chains: z.array(z.object({ id: Id, step: z.number().int().positive() }).strict()).min(1),
-    kind: z.enum(["external-input", "internal-transfer", "external-output", "side-effect"]),
-    direction: z.enum(["request", "response", "internal", "effect"]),
-    producer: Id,
-    consumer: Id,
-    payload: Id,
-    trigger: z.string().min(1).optional(),
-    postcondition: z.string().min(1).optional(),
-  }).strict().refine((flow) => flow.trigger !== undefined || flow.postcondition !== undefined, {
-    message: "A flow needs an explicit trigger or postcondition",
-    path: ["trigger"],
-  }).optional(),
+  flow: z
+    .object({
+      id: Id,
+      chains: z
+        .array(
+          z
+            .object({
+              id: Id,
+              step: z.number().int().positive(),
+            })
+            .strict(),
+        )
+        .min(1),
+      kind: z.enum([
+        "external-input",
+        "internal-transfer",
+        "external-output",
+        "side-effect",
+      ]),
+      direction: z.enum(["request", "response", "internal", "effect"]),
+      producer: Id,
+      consumer: Id,
+      payload: Id,
+      trigger: z.string().min(1).optional(),
+      postcondition: z.string().min(1).optional(),
+    })
+    .strict()
+    .refine((flow) => Boolean(flow.trigger || flow.postcondition), {
+      message: "A flow needs an explicit trigger or postcondition",
+    })
+    .optional(),
 }).strict();
 
-const FlowChainSchema = z.object({
-  id: Id,
-  name: z.string().min(1),
-  description: z.string().optional(),
-  data: Id.optional(),
-}).strict();
+const FlowChainSchema = z
+  .object({
+    id: Id,
+    name: z.string().min(1),
+    description: z.string().optional(),
+    // Optional single data identity for chains that must not change dataId at
+    // any layer boundary (for example the AuthoredModel payload pipeline).
+    data: Id.optional(),
+  })
+  .strict();
 
 const AuthoredModelSchema = z.object({
   id: Id,
@@ -68,11 +91,31 @@ const AuthoredModelSchema = z.object({
 export type Module = z.infer<typeof ModuleSchema>;
 export type DataElement = z.infer<typeof DataElementSchema>;
 export type Connection = z.infer<typeof ConnectionSchema>;
+export type ConnectionFlow = NonNullable<Connection["flow"]>;
 export type FlowChain = z.infer<typeof FlowChainSchema>;
 export type AuthoredModel = z.infer<typeof AuthoredModelSchema>;
 export type Endpoint = z.infer<typeof Endpoint>;
 export type DataElementId = string;
 export type ModuleId = string;
+
+export interface FlowStep {
+  chainId: string;
+  step: number;
+  connectionIndex: number;
+  connection: Connection;
+  flow: ConnectionFlow;
+}
+
+export interface FlowDeclaration {
+  connectionIndex: number;
+  connection: Connection;
+  flow: ConnectionFlow;
+}
+
+export interface FlowChainIndex extends FlowChain {
+  steps: FlowStep[];
+  connected: boolean;
+}
 
 export interface ModelIssue {
   path: (string | number)[];
@@ -90,6 +133,8 @@ export interface ModelIndex {
   bindings: Map<string, Endpoint>;
   bindingPaths: Map<string, Endpoint[]>;
   moduleAccess: Map<ModuleId, { inputs: Set<DataElementId>; outputs: Set<DataElementId> }>;
+  flows: Map<string, FlowDeclaration>;
+  flowChains: Map<string, FlowChainIndex>;
 }
 
 export type ParseModelResult =
@@ -128,6 +173,16 @@ export function parseModel(text: string): ParseModelResult {
   const portPaths = new Map<string, (string | number)[]>();
   const bindings = new Map<string, Endpoint>();
   const modulePaths = new Map<ModuleId, (string | number)[]>();
+  const chainDefinitions = new Map<string, FlowChain>();
+  const flows = new Map<string, FlowDeclaration>();
+
+  for (const [index, chain] of (model.chains ?? []).entries()) {
+    if (chainDefinitions.has(chain.id)) {
+      addIssue(["chains", index, "id"], `Duplicate chain ID ${chain.id}`);
+    } else {
+      chainDefinitions.set(chain.id, chain);
+    }
+  }
 
   const visitModule = (module: Module, parentId: ModuleId | undefined, lineage: ModuleId[], path: (string | number)[]) => {
     if (modules.has(module.id)) addIssue([...path, "id"], `Duplicate module ID ${module.id}`);
@@ -189,6 +244,15 @@ export function parseModel(text: string): ParseModelResult {
     }
   }
 
+  const boundChildren = new Map<string, string[]>();
+  for (const [childKey, parent] of bindings) {
+    const parentKey = endpointKey(parent);
+    boundChildren.set(parentKey, [
+      ...(boundChildren.get(parentKey) ?? []),
+      childKey,
+    ]);
+  }
+
   const moduleAccess = new Map<ModuleId, { inputs: Set<DataElementId>; outputs: Set<DataElementId> }>();
   for (const moduleId of modules.keys()) moduleAccess.set(moduleId, { inputs: new Set(), outputs: new Set() });
   const receivedPorts = new Set<string>();
@@ -210,6 +274,123 @@ export function parseModel(text: string): ParseModelResult {
       else if (target.port.data !== connection.data) addIssue([...path, "to", targetIndex], "Connection data does not match target interface");
       else receivedPorts.add(targetKey);
       if (source && target && !pathToCommonAncestor(connection.from, endpoint, ancestors, bindings)) addIssue([...path, "to", targetIndex], "Cross-boundary connection is missing an explicit binding path");
+    }
+    if (connection.flow) {
+      const flowPath = [...path, "flow"];
+      const flow = connection.flow;
+      if (flows.has(flow.id)) {
+        addIssue([...flowPath, "id"], `Duplicate flow ID ${flow.id}`);
+      }
+      const seenChains = new Set<string>();
+      for (const [chainIndex, membership] of flow.chains.entries()) {
+        if (seenChains.has(membership.id)) {
+          addIssue(
+            [...flowPath, "chains", chainIndex, "id"],
+            `Duplicate chain membership ${membership.id}`,
+          );
+        }
+        seenChains.add(membership.id);
+        if (!chainDefinitions.has(membership.id)) {
+          addIssue(
+            [...flowPath, "chains", chainIndex, "id"],
+            `Unknown flow chain ${membership.id}; declare it in chains[]`,
+          );
+        }
+      }
+      if (flow.payload !== connection.data) {
+        addIssue(
+          [...flowPath, "payload"],
+          `Flow payload ${flow.payload} must equal connection data ${connection.data}`,
+        );
+      }
+      if (!modules.has(flow.producer)) {
+        addIssue([...flowPath, "producer"], `Unknown producer module ${flow.producer}`);
+      } else if (!isSelfOrDescendant(flow.producer, connection.from[0], parents)) {
+        addIssue(
+          [...flowPath, "producer"],
+          `Producer ${flow.producer} is outside source boundary ${connection.from[0]}`,
+        );
+      }
+      if (!modules.has(flow.consumer)) {
+        addIssue([...flowPath, "consumer"], `Unknown consumer module ${flow.consumer}`);
+      } else if (
+        !connection.to.some(([moduleId]) =>
+          isSelfOrDescendant(flow.consumer, moduleId, parents),
+        )
+      ) {
+        addIssue(
+          [...flowPath, "consumer"],
+          `Consumer ${flow.consumer} is outside every target boundary`,
+        );
+      }
+      if (!flows.has(flow.id)) {
+        flows.set(flow.id, { connectionIndex: index, connection, flow });
+      }
+    }
+  }
+
+  // Path-level identity validation. A module with internal children must
+  // expose a real flow from an internal producer to an external consumer, and
+  // the data identity must not change when the flow crosses the container
+  // boundary. A container-boundary edge is only accepted when an internal
+  // connection feeds the same boundary port with the same dataId.
+  const modulesWithChildren = [...modules.values()].filter(
+    (module) =>
+      module.id !== model.root.id && (module.children?.length ?? 0) > 0,
+  );
+  if (modulesWithChildren.length > 0) {
+    let modelHasInternalOrigin = false;
+    for (const parent of modulesWithChildren) {
+      const parentId = parent.id;
+      const external = model.connections.filter((connection) => {
+        const sourceInside =
+          connection.from[0] === parentId
+            ? true
+            : isSelfOrDescendant(connection.from[0], parentId, parents);
+        if (!sourceInside) return false;
+        return connection.to.some(
+          ([targetModule]) =>
+            !isSelfOrDescendant(targetModule, parentId, parents),
+        );
+      });
+      if (!external.length) continue;
+      for (const connection of external) {
+        const connectionIndex = model.connections.indexOf(connection);
+        if (connection.from[0] !== parentId) {
+          // The external edge is produced by a module inside the container.
+          modelHasInternalOrigin = true;
+          continue;
+        }
+        const boundaryKey = endpointKey(connection.from);
+        const internalSources = boundChildren.get(boundaryKey) ?? [];
+        if (!internalSources.length) {
+          addIssue(
+            ["connections", connectionIndex],
+            `Module ${parentId} exposes external flow ${connection.data} from its boundary without an internal producer of the same data identity`,
+          );
+          continue;
+        }
+        const mismatch = internalSources
+          .map((key) => ports.get(key))
+          .find(
+            (internal) =>
+              internal !== undefined && internal.port.data !== connection.data,
+          );
+        if (mismatch) {
+          addIssue(
+            ["connections", connectionIndex],
+            `External flow ${connection.data} from ${parentId} does not match internal source data ${mismatch.port.data}`,
+          );
+          continue;
+        }
+        modelHasInternalOrigin = true;
+      }
+    }
+    if (!modelHasInternalOrigin) {
+      addIssue(
+        ["connections"],
+        "Model with internal modules must declare at least one flow from an internal descendant to an external consumer",
+      );
     }
   }
 
@@ -250,35 +431,67 @@ export function parseModel(text: string): ParseModelResult {
     }
   }
 
-  const chains = new Map<string, FlowChain>();
-  for (const [index, chain] of (model.chains ?? []).entries()) {
-    const path = ["chains", index];
-    if (chains.has(chain.id)) addIssue([...path, "id"], `Duplicate chain ID ${chain.id}`);
-    else chains.set(chain.id, chain);
-  }
-  const moduleIsWithin = (moduleId: ModuleId, boundaryId: ModuleId) =>
-    moduleId === boundaryId || (ancestors.get(moduleId) ?? []).includes(boundaryId);
-  for (const [index, connection] of model.connections.entries()) {
-    const flow = connection.flow;
-    if (!flow) continue;
-    const path = ["connections", index, "flow"];
-    if (flow.payload !== connection.data) addIssue([...path, "payload"], `Flow payload ${flow.payload} does not match connection data ${connection.data}`);
-    if (!moduleIsWithin(flow.producer, connection.from[0])) addIssue([...path, "producer"], `Flow producer ${flow.producer} is outside the source module ${connection.from[0]}`);
-    if (!connection.to.some(([moduleId]) => moduleIsWithin(flow.consumer, moduleId))) {
-      addIssue([...path, "consumer"], `Flow consumer ${flow.consumer} is outside every target module`);
+  if (issues.length) return { ok: false, issues };
+  const flowChains = new Map<string, FlowChainIndex>();
+  for (const [chainId, definition] of chainDefinitions) {
+    const steps = [...flows.values()]
+      .flatMap((declaration) => {
+        const membership = declaration.flow.chains.find(
+          (candidate) => candidate.id === chainId,
+        );
+        return membership
+          ? [
+              {
+                ...declaration,
+                chainId,
+                step: membership.step,
+              },
+            ]
+          : [];
+      })
+      .sort(
+        (left, right) =>
+          left.step - right.step ||
+          left.connectionIndex - right.connectionIndex,
+      );
+    if (!steps.length) {
+      addIssue(
+        ["chains", definition.id],
+        `Flow chain ${definition.id} has no declared steps`,
+      );
+      continue;
     }
-    for (const [chainIndex, ref] of flow.chains.entries()) {
-      const chain = chains.get(ref.id);
-      if (!chain) {
-        addIssue([...path, "chains", chainIndex, "id"], `Unknown flow chain ${ref.id}`);
-        continue;
-      }
-      if (chain.data !== undefined && chain.data !== connection.data) {
-        addIssue([...path, "chains", chainIndex, "id"], `Chain ${ref.id} declares data ${chain.data} but the connection carries ${connection.data}`);
+    const byStep = new Map<number, FlowStep[]>();
+    for (const step of steps) {
+      byStep.set(step.step, [...(byStep.get(step.step) ?? []), step]);
+    }
+    const stepNumbers = [...byStep.keys()].sort((left, right) => left - right);
+    let connected = true;
+    for (let index = 1; index < stepNumbers.length; index++) {
+      const previous = byStep.get(stepNumbers[index - 1]!) ?? [];
+      const current = byStep.get(stepNumbers[index]!) ?? [];
+      for (const step of current) {
+        if (!previous.some((candidate) => candidate.flow.consumer === step.flow.producer)) {
+          connected = false;
+          addIssue(
+            ["connections", step.connectionIndex, "flow"],
+            `Flow ${step.flow.id} step ${step.step} is not joined to the previous step: producer ${step.flow.producer} is not a previous consumer`,
+          );
+        }
       }
     }
+    if (definition.data !== undefined) {
+      for (const step of steps) {
+        if (step.connection.data !== definition.data) {
+          addIssue(
+            ["connections", step.connectionIndex, "flow", "payload"],
+            `Flow chain ${definition.id} changes data identity: step ${step.step} carries ${step.connection.data} but the chain declares ${definition.data}`,
+          );
+        }
+      }
+    }
+    flowChains.set(chainId, { ...definition, steps, connected });
   }
-
   if (issues.length) return { ok: false, issues };
   const bindingPaths = new Map<string, Endpoint[]>();
   for (const key of ports.keys()) {
@@ -295,8 +508,21 @@ export function parseModel(text: string): ParseModelResult {
   return {
     ok: true,
     model,
-    index: { modules, parents, ancestors, dataElements, dataScopes, topLevelData, ports, bindings, bindingPaths, moduleAccess },
+    index: { modules, parents, ancestors, dataElements, dataScopes, topLevelData, ports, bindings, bindingPaths, moduleAccess, flows, flowChains },
   };
+}
+
+function isSelfOrDescendant(
+  candidate: ModuleId,
+  ancestor: ModuleId,
+  parents: Map<ModuleId, ModuleId>,
+) {
+  let current: ModuleId | undefined = candidate;
+  while (current !== undefined) {
+    if (current === ancestor) return true;
+    current = parents.get(current);
+  }
+  return false;
 }
 
 function isWithin(candidate: DataElementId, parent: DataElementId, elements: Map<DataElementId, { parentId?: DataElementId }>) {

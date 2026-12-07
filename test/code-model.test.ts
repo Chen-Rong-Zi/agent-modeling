@@ -3,7 +3,7 @@ import test from "node:test";
 import { readFileSync } from "node:fs";
 import { parseModel } from "../src/model.js";
 
-const parsed = parseModel(readFileSync("model/system.json", "utf8"));
+const parsed = parseModel(readFileSync("test/fixtures/viewer-system.json", "utf8"));
 if (!parsed.ok) throw new Error(JSON.stringify(parsed.issues));
 const { model, index } = parsed;
 const fields = (id: string) => index.dataElements.get(id)?.element.components?.map(field => field.id.slice(id.length + 1));
@@ -11,7 +11,7 @@ const fields = (id: string) => index.dataElements.get(id)?.element.components?.m
 test("default model traces distinct parser contracts and actual consumer boundaries", () => {
   assert.deepEqual(fields("parse-result"), ["ok", "model", "index", "issues"]);
   assert.deepEqual(fields("parse-result-issues"), ["path", "message"]);
-  assert.deepEqual(fields("authored-model"), ["id", "root", "data", "connections"]);
+  assert.deepEqual(fields("authored-model"), ["id", "root", "data", "connections", "chains"]);
   assert.deepEqual(fields("model-index"), Object.keys(index), "all actual runtime index members are represented");
   assert.deepEqual(fields("model-index-moduleAccess"), ["inputs", "outputs"]);
   assert.ok(index.moduleAccess.get("svg-shapes")?.inputs.has("model-index"));
