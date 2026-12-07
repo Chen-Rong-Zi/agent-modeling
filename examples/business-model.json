@@ -1,0 +1,221 @@
+{
+  "meta": {
+    "modelId": "order-payment-example-20261207",
+    "title": "订单支付示例模型",
+    "version": "1.0.0",
+    "generatedAt": "2026-12-07T12:00:00+08:00",
+    "sourceRepo": "example/order-service",
+    "sourceBranch": "main",
+    "sourceCommit": "0000000",
+    "scope": ["订单创建", "支付回调"],
+    "outOfScope": ["真实支付渠道联调"],
+    "evidencePolicy": "示例证据仅用于演示 CLI 校验。",
+    "notClaimed": ["未声明真实外部系统已联调"],
+    "apiCoverage": {"OrderController": "all routes"},
+    "unmodeledStateMachines": [],
+    "historicalStates": {}
+  },
+  "actors": [
+    {"id": "CUSTOMER", "name": "客户", "description": "发起订单支付的人。", "evidence": ["E001"]},
+    {"id": "SYSTEM", "name": "系统", "description": "接收支付回调。", "evidence": ["E001"]}
+  ],
+  "permissions": {
+    "order": {
+      "prefix": "order:",
+      "actions": ["create", "pay"],
+      "rules": ["所有动作先要求 query。"],
+      "evidence": ["E002"]
+    }
+  },
+  "entities": [
+    {
+      "id": "ORDER",
+      "table": "orders",
+      "purpose": "订单聚合根。",
+      "keyFields": ["id", "status"],
+      "constraints": ["status IN ('DRAFT','PAID')"],
+      "evidence": ["E002"]
+    },
+    {
+      "id": "PAYMENT",
+      "table": "order_payments",
+      "purpose": "支付记录。",
+      "keyFields": ["id", "order_id", "status"],
+      "constraints": [],
+      "evidence": ["E003"]
+    }
+  ],
+  "states": {
+    "order": {
+      "DRAFT": "草稿。",
+      "PAID": "已支付。"
+    }
+  },
+  "transitions": [
+    {
+      "id": "T-PAY",
+      "entity": "ORDER",
+      "from": "DRAFT",
+      "to": "PAID",
+      "event": "PAY",
+      "action": "POST /orders/pay",
+      "guard": "订单存在且未支付。",
+      "effects": ["写 orders", "写 order_payments"],
+      "evidence": ["E002", "E003"]
+    }
+  ],
+  "apis": [
+    {
+      "id": "API-PAY",
+      "method": "POST",
+      "path": "/orders/pay",
+      "permission": "order:pay",
+      "response": "command-result",
+      "evidence": ["E002"]
+    }
+  ],
+  "flows": [
+    {
+      "id": "FLOW-ORDER",
+      "name": "订单支付流程",
+      "steps": [
+        {
+          "order": 1,
+          "actor": "CUSTOMER",
+          "action": "提交支付",
+          "system": "OrderController",
+          "persistence": "无",
+          "evidence": ["E001"]
+        },
+        {
+          "order": 2,
+          "actor": "CUSTOMER",
+          "action": "执行支付",
+          "system": "OrderService.pay",
+          "persistence": "orders/order_payments",
+          "evidence": ["E002", "E003"]
+        },
+        {
+          "order": 3,
+          "actor": "SYSTEM",
+          "action": "写入支付记录",
+          "system": "OrderMapper",
+          "persistence": "orders/order_payments",
+          "evidence": ["E003"]
+        }
+      ]
+    }
+  ],
+  "integrations": [
+    {
+      "id": "INT-PAY-CALLBACK",
+      "name": "支付渠道回调",
+      "protocol": "HMAC-SHA256",
+      "endpoint": "POST /callbacks/pay",
+      "auth": "HMAC + timestamp",
+      "businessType": "ORDER",
+      "evidence": ["E004"]
+    }
+  ],
+  "dataFlows": [
+    {
+      "id": "DF-ORDER-CREATE",
+      "from": "OrderController",
+      "to": "OrderService.pay",
+      "data": "OrderCommand",
+      "evidence": ["E001", "E002"]
+    },
+    {
+      "id": "DF-ORDER-PERSIST",
+      "from": "OrderService.pay",
+      "to": "OrderMapper",
+      "data": "orders/order_payments",
+      "evidence": ["E002", "E003"]
+    }
+  ],
+  "crossApplication": [
+    {
+      "id": "X-CUSTOMER",
+      "shared": "customers",
+      "tripUsage": "不适用",
+      "cashUsage": "不适用",
+      "rule": "只使用启用客户。",
+      "evidence": ["E005"]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "E001",
+      "file": "evidence/sample.txt",
+      "symbol": "OrderController.pay",
+      "lineStart": 1,
+      "lineEnd": 3,
+      "kind": "controller",
+      "claim": "示例控制器入口。"
+    },
+    {
+      "id": "E002",
+      "file": "evidence/sample.txt",
+      "symbol": "OrderService.pay",
+      "lineStart": 4,
+      "lineEnd": 7,
+      "kind": "service",
+      "claim": "示例支付服务。"
+    },
+    {
+      "id": "E003",
+      "file": "evidence/sample.txt",
+      "symbol": "OrderMapper",
+      "lineStart": 8,
+      "lineEnd": 11,
+      "kind": "persistence",
+      "claim": "示例持久化。"
+    },
+    {
+      "id": "E004",
+      "file": "evidence/sample.txt",
+      "symbol": "PayCallback",
+      "lineStart": 12,
+      "lineEnd": 15,
+      "kind": "integration",
+      "claim": "示例回调边界。"
+    },
+    {
+      "id": "E005",
+      "file": "evidence/sample.txt",
+      "symbol": "CustomerMaster",
+      "lineStart": 16,
+      "lineEnd": 18,
+      "kind": "master-data",
+      "claim": "示例客户主数据。"
+    }
+  ],
+  "assumptions": [
+    {
+      "id": "A001",
+      "topic": "支付渠道幂等",
+      "statement": "示例假设支付渠道会按订单号幂等。",
+      "impact": "未验证。",
+      "evidence": ["E004"]
+    }
+  ],
+  "facts": [
+    {
+      "id": "FACT-001",
+      "statement": "支付成功后订单状态改为 PAID。",
+      "evidence": ["E002"]
+    }
+  ],
+  "coverage": [
+    {
+      "requirement": "订单支付",
+      "modelRefs": ["entities.ORDER", "transitions.T-PAY", "apis.API-PAY", "E002"],
+      "status": "covered"
+    },
+    {
+      "requirement": "支付回调",
+      "modelRefs": ["integrations.INT-PAY-CALLBACK", "E004"],
+      "status": "covered"
+    }
+  ]
+}

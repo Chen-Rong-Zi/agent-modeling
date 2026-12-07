@@ -1,0 +1,2351 @@
+{
+  "id": "system-model-viewer",
+  "root": {
+    "id": "viewer-system",
+    "name": "查看器实现模型",
+    "description": "直接人工溯源当前代码的实现模型；模块表示函数职责或同步处理阶段，不是服务拓扑。条件分支、闭包共享和递归类型限制见 docs/code-model-map.md。",
+    "children": [
+      {
+        "id": "refresh-loop",
+        "name": "读取与更新循环",
+        "description": "app.ts:15–71,148–220。回调与闭包组合；不是独立后台服务。",
+        "children": [
+          {
+            "id": "serve-model",
+            "name": "读取模型文件",
+            "description": "server.ts:11–46。Node GET /model readFile→response.end；当前 Docker 用 Nginx 替代此适配器，浏览器契约相同。",
+            "ports": [
+              {
+                "id": "body",
+                "direction": "out",
+                "data": "http-body"
+              }
+            ]
+          },
+          {
+            "id": "fetch-gate",
+            "name": "拉取与去重",
+            "description": "app.ts:24–51,214–219。fetchModel→text；pending/queued 防重入，previousText 去重，同内容失败恢复。",
+            "ports": [
+              {
+                "id": "model-text",
+                "direction": "out",
+                "data": "model-text"
+              },
+              {
+                "id": "body",
+                "direction": "in",
+                "data": "http-body"
+              }
+            ]
+          },
+          {
+            "id": "commit-model",
+            "name": "分流与提交",
+            "description": "app.ts:36–40,220–237。parsed.ok 失败抛错；成功解构 model/index；reconcile、paint、更新 current、persist。",
+            "ports": [
+              {
+                "id": "parse-result",
+                "direction": "in",
+                "data": "parse-result"
+              },
+              {
+                "id": "error",
+                "direction": "out",
+                "data": "error"
+              },
+              {
+                "id": "authored-model",
+                "direction": "out",
+                "data": "authored-model"
+              },
+              {
+                "id": "model-index",
+                "direction": "out",
+                "data": "model-index"
+              },
+              {
+                "id": "previous-model",
+                "direction": "out",
+                "data": "previous-model"
+              }
+            ]
+          },
+          {
+            "id": "refresh-error",
+            "name": "错误状态",
+            "description": "app.ts:42–44,238–244。onError 保留旧 current，onRecovered 清状态。",
+            "ports": [
+              {
+                "id": "error",
+                "direction": "in",
+                "data": "error"
+              }
+            ]
+          },
+          {
+            "id": "dom-actions",
+            "name": "交互转动作",
+            "description": "app.ts:251–349。选择、细化、抽象、面包屑、总览触发 navigate/reduceView；刷新按钮触发 loop。",
+            "ports": [
+              {
+                "id": "view-action",
+                "direction": "out",
+                "data": "view-action"
+              }
+            ]
+          }
+        ],
+        "ports": [
+          {
+            "id": "model-text",
+            "direction": "out",
+            "data": "model-text",
+            "bind": [
+              [
+                "fetch-gate",
+                "model-text"
+              ]
+            ]
+          },
+          {
+            "id": "parse-result",
+            "direction": "in",
+            "data": "parse-result",
+            "bind": [
+              [
+                "commit-model",
+                "parse-result"
+              ]
+            ]
+          },
+          {
+            "id": "authored-model",
+            "direction": "out",
+            "data": "authored-model",
+            "bind": [
+              [
+                "commit-model",
+                "authored-model"
+              ]
+            ]
+          },
+          {
+            "id": "model-index",
+            "direction": "out",
+            "data": "model-index",
+            "bind": [
+              [
+                "commit-model",
+                "model-index"
+              ]
+            ]
+          },
+          {
+            "id": "view-action",
+            "direction": "out",
+            "data": "view-action",
+            "bind": [
+              [
+                "dom-actions",
+                "view-action"
+              ]
+            ]
+          },
+          {
+            "id": "previous-model",
+            "direction": "out",
+            "data": "previous-model",
+            "bind": [
+              [
+                "commit-model",
+                "previous-model"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "parse-model",
+        "name": "parseModel 解析与索引",
+        "description": "model.ts:87–247。JSON/结构/语义检查与成功结果；三个错误出口由 ParseModelResult 描述。",
+        "children": [
+          {
+            "id": "json-decoder",
+            "name": "JSON 解码",
+            "description": "model.ts:88–95。JSON.parse；语法失败直接返回 {ok:false,issues}，不进入 schema。",
+            "ports": [
+              {
+                "id": "model-text",
+                "direction": "in",
+                "data": "model-text"
+              },
+              {
+                "id": "raw",
+                "direction": "out",
+                "data": "raw-json"
+              },
+              {
+                "id": "result",
+                "direction": "out",
+                "data": "parse-result"
+              }
+            ]
+          },
+          {
+            "id": "schema-check",
+            "name": "结构检查",
+            "description": "model.ts:96–100。AuthoredModelSchema.safeParse；失败返回 path/message，成功得到 shape.data。",
+            "ports": [
+              {
+                "id": "raw",
+                "direction": "in",
+                "data": "raw-json"
+              },
+              {
+                "id": "model",
+                "direction": "out",
+                "data": "authored-model"
+              },
+              {
+                "id": "result",
+                "direction": "out",
+                "data": "parse-result"
+              }
+            ]
+          },
+          {
+            "id": "semantic-index",
+            "name": "索引与语义校验",
+            "description": "model.ts:102–238。共享局部 maps、issues；以下阶段是同次调用，不是并行线程。",
+            "children": [
+              {
+                "id": "index-trees",
+                "name": "索引模块和数据树",
+                "description": "model.ts:111–143。visitModule/visitData，收集父祖先、端口与组件；重复ID报错。",
+                "ports": [
+                  {
+                    "id": "model",
+                    "direction": "in",
+                    "data": "authored-model"
+                  }
+                ]
+              },
+              {
+                "id": "validate-links",
+                "name": "校验端口与路线",
+                "description": "model.ts:145–193。逐层 bind、方向/范围、连接身份和公共祖先路径；receivedPorts 记录接收端。",
+                "ports": [
+                  {
+                    "id": "model",
+                    "direction": "in",
+                    "data": "authored-model"
+                  }
+                ]
+              },
+              {
+                "id": "derive-access",
+                "name": "派生访问和路径",
+                "description": "model.ts:195–245。传播输入，dataScope、moduleAccess，检查 changes/lineage，构建 bindingPaths/dataScopes。",
+                "ports": [
+                  {
+                    "id": "model",
+                    "direction": "in",
+                    "data": "authored-model"
+                  },
+                  {
+                    "id": "index",
+                    "direction": "out",
+                    "data": "model-index"
+                  },
+                  {
+                    "id": "issues",
+                    "direction": "out",
+                    "data": "parse-result-issues"
+                  }
+                ]
+              }
+            ],
+            "ports": [
+              {
+                "id": "model",
+                "direction": "in",
+                "data": "authored-model",
+                "bind": [
+                  [
+                    "index-trees",
+                    "model"
+                  ],
+                  [
+                    "validate-links",
+                    "model"
+                  ],
+                  [
+                    "derive-access",
+                    "model"
+                  ]
+                ]
+              },
+              {
+                "id": "index",
+                "direction": "out",
+                "data": "model-index",
+                "bind": [
+                  [
+                    "derive-access",
+                    "index"
+                  ]
+                ]
+              },
+              {
+                "id": "issues",
+                "direction": "out",
+                "data": "parse-result-issues",
+                "bind": [
+                  [
+                    "derive-access",
+                    "issues"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "parse-return",
+            "name": "封装联合结果",
+            "description": "model.ts:228–247。issues 非空返回失败；否则返回 {ok:true,model,index}。早期失败也直接返回同一联合类型。",
+            "ports": [
+              {
+                "id": "model",
+                "direction": "in",
+                "data": "authored-model"
+              },
+              {
+                "id": "index",
+                "direction": "in",
+                "data": "model-index"
+              },
+              {
+                "id": "result",
+                "direction": "out",
+                "data": "parse-result"
+              },
+              {
+                "id": "issues",
+                "direction": "in",
+                "data": "parse-result-issues"
+              }
+            ]
+          }
+        ],
+        "ports": [
+          {
+            "id": "model-text",
+            "direction": "in",
+            "data": "model-text",
+            "bind": [
+              [
+                "json-decoder",
+                "model-text"
+              ]
+            ]
+          },
+          {
+            "id": "result",
+            "direction": "out",
+            "data": "parse-result",
+            "bind": [
+              [
+                "json-decoder",
+                "result"
+              ],
+              [
+                "schema-check",
+                "result"
+              ],
+              [
+                "parse-return",
+                "result"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "view-pipeline",
+        "name": "状态与场景推导",
+        "description": "view.ts:86–422；app.ts:74–145。状态转换、布局与几何；不会调用业务操作。",
+        "children": [
+          {
+            "id": "view-state-stage",
+            "name": "恢复与状态归约",
+            "description": "app.ts:74–89；view.ts:90–208。下层为不同调用，不表示依次执行。",
+            "children": [
+              {
+                "id": "restore-state",
+                "name": "restoreView 恢复",
+                "description": "app.ts:74–85。读取 sessionStorage，过滤ID数组后转Set；异常/无记录返回 initialViewState。",
+                "ports": [
+                  {
+                    "id": "next",
+                    "direction": "out",
+                    "data": "view-state"
+                  },
+                  {
+                    "id": "initial",
+                    "direction": "out",
+                    "data": "view-state"
+                  },
+                  {
+                    "id": "saved",
+                    "direction": "in",
+                    "data": "session-record"
+                  }
+                ]
+              },
+              {
+                "id": "reduce-state",
+                "name": "reduceView 动作归约",
+                "description": "view.ts:90–112。输入 state/action/model?，输出 next；不消费 ModelIndex。",
+                "ports": [
+                  {
+                    "id": "model",
+                    "direction": "in",
+                    "data": "authored-model"
+                  },
+                  {
+                    "id": "action",
+                    "direction": "in",
+                    "data": "view-action"
+                  },
+                  {
+                    "id": "next",
+                    "direction": "out",
+                    "data": "view-state"
+                  },
+                  {
+                    "id": "state",
+                    "direction": "in",
+                    "data": "view-state"
+                  },
+                  {
+                    "id": "persist",
+                    "direction": "out",
+                    "data": "view-state"
+                  }
+                ]
+              },
+              {
+                "id": "reconcile-state",
+                "name": "reconcileViewState 重载",
+                "description": "view.ts:114–179。输入 state/previous/current 三个参数；旧模型用于删除祖先回退，新模型用于存在性和新祖先。",
+                "ports": [
+                  {
+                    "id": "current",
+                    "direction": "in",
+                    "data": "authored-model"
+                  },
+                  {
+                    "id": "next",
+                    "direction": "out",
+                    "data": "view-state"
+                  },
+                  {
+                    "id": "state",
+                    "direction": "in",
+                    "data": "view-state"
+                  },
+                  {
+                    "id": "persist",
+                    "direction": "out",
+                    "data": "view-state"
+                  },
+                  {
+                    "id": "previous",
+                    "direction": "in",
+                    "data": "previous-model"
+                  }
+                ]
+              },
+              {
+                "id": "persist-state",
+                "name": "persistViewState 序列化",
+                "description": "app.ts:88–89。state 的 Set 转数组写 sessionStorage；不写 notice、不写 scale、不写模型文件。",
+                "ports": [
+                  {
+                    "id": "state",
+                    "direction": "in",
+                    "data": "view-state"
+                  },
+                  {
+                    "id": "reconciled",
+                    "direction": "in",
+                    "data": "view-state"
+                  },
+                  {
+                    "id": "saved",
+                    "direction": "out",
+                    "data": "session-record"
+                  }
+                ]
+              }
+            ],
+            "ports": [
+              {
+                "id": "model",
+                "direction": "in",
+                "data": "authored-model",
+                "bind": [
+                  [
+                    "reduce-state",
+                    "model"
+                  ],
+                  [
+                    "reconcile-state",
+                    "current"
+                  ]
+                ]
+              },
+              {
+                "id": "view-action",
+                "direction": "in",
+                "data": "view-action",
+                "bind": [
+                  [
+                    "reduce-state",
+                    "action"
+                  ]
+                ]
+              },
+              {
+                "id": "state",
+                "direction": "out",
+                "data": "view-state",
+                "bind": [
+                  [
+                    "restore-state",
+                    "next"
+                  ],
+                  [
+                    "reduce-state",
+                    "next"
+                  ],
+                  [
+                    "reconcile-state",
+                    "next"
+                  ]
+                ]
+              },
+              {
+                "id": "previous-model",
+                "direction": "in",
+                "data": "previous-model",
+                "bind": [
+                  [
+                    "reconcile-state",
+                    "previous"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "derive-scene",
+            "name": "deriveScene 布局",
+            "description": "view.ts:236–422。实际阶段由下层表示，routeScene 在返回之前运行。",
+            "children": [
+              {
+                "id": "project-layout",
+                "name": "投影与嵌套布局",
+                "description": "view.ts:237–407。布局模块、明确端口/绑定投影、通道、定位与面包屑；React 生产路径关闭 dataBand 布局。",
+                "ports": [
+                  {
+                    "id": "model",
+                    "direction": "in",
+                    "data": "authored-model"
+                  },
+                  {
+                    "id": "state",
+                    "direction": "in",
+                    "data": "view-state"
+                  },
+                  {
+                    "id": "scene",
+                    "direction": "out",
+                    "data": "scene"
+                  },
+                  {
+                    "id": "route-input",
+                    "direction": "out",
+                    "data": "scene"
+                  },
+                  {
+                    "id": "geometry",
+                    "direction": "in",
+                    "data": "route-geometry"
+                  }
+                ]
+              },
+              {
+                "id": "route-scene",
+                "name": "routeScene 路由",
+                "description": "routing.ts:133–230。收集终端占用→正交路由→正规化→节点/交叉。",
+                "children": [
+                  {
+                    "id": "route-plan",
+                    "name": "避障生成 Stroke",
+                    "description": "routing.ts:134–211。收集全部箭头端口 envelope、任务；orthogonal 对卡片/带/终端避障。",
+                    "ports": [
+                      {
+                        "id": "model",
+                        "direction": "in",
+                        "data": "authored-model"
+                      },
+                      {
+                        "id": "scene",
+                        "direction": "in",
+                        "data": "scene"
+                      },
+                      {
+                        "id": "strokes",
+                        "direction": "out",
+                        "data": "strokes"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "route-normalize",
+                    "name": "拆段与精确共享",
+                    "description": "routing.ts:104–130,212。normalizeRoutes，独立 references 数组，仅同 flow/region/data 合并。",
+                    "ports": [
+                      {
+                        "id": "strokes",
+                        "direction": "in",
+                        "data": "strokes"
+                      },
+                      {
+                        "id": "edges",
+                        "direction": "out",
+                        "data": "route-geometry-edges"
+                      }
+                    ]
+                  },
+                  {
+                    "id": "route-crossings",
+                    "name": "节点与非连接交叉",
+                    "description": "routing.ts:213–229。计算 junctions/crossings 并返回 RouteGeometry。",
+                    "ports": [
+                      {
+                        "id": "edges",
+                        "direction": "in",
+                        "data": "route-geometry-edges"
+                      },
+                      {
+                        "id": "geometry",
+                        "direction": "out",
+                        "data": "route-geometry"
+                      }
+                    ]
+                  }
+                ],
+                "ports": [
+                  {
+                    "id": "model",
+                    "direction": "in",
+                    "data": "authored-model",
+                    "bind": [
+                      [
+                        "route-plan",
+                        "model"
+                      ]
+                    ]
+                  },
+                  {
+                    "id": "scene",
+                    "direction": "in",
+                    "data": "scene",
+                    "bind": [
+                      [
+                        "route-plan",
+                        "scene"
+                      ]
+                    ]
+                  },
+                  {
+                    "id": "geometry",
+                    "direction": "out",
+                    "data": "route-geometry",
+                    "bind": [
+                      [
+                        "route-crossings",
+                        "geometry"
+                      ]
+                    ]
+                  }
+                ]
+              }
+            ],
+            "ports": [
+              {
+                "id": "model",
+                "direction": "in",
+                "data": "authored-model",
+                "bind": [
+                  [
+                    "project-layout",
+                    "model"
+                  ],
+                  [
+                    "route-scene",
+                    "model"
+                  ]
+                ]
+              },
+              {
+                "id": "state",
+                "direction": "in",
+                "data": "view-state",
+                "bind": [
+                  [
+                    "project-layout",
+                    "state"
+                  ]
+                ]
+              },
+              {
+                "id": "scene",
+                "direction": "out",
+                "data": "scene",
+                "bind": [
+                  [
+                    "project-layout",
+                    "scene"
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "id": "camera-stage",
+            "name": "相机、平移与缩放",
+            "description": "app.ts:110–145,251–269。cameraFor；细化/抽象调整真实屏幕比例，缩放独立存储；pointer平移只改viewBox，不改模型/布局/倍率。",
+            "children": [
+              {
+                "id": "pan-gesture-stage",
+                "name": "阈值平移与点击抑制",
+                "description": "app.ts:281–304。仅空白区域起拖；移动超过6px才capture并平移，pointerup/cancel收尾，实体点击不被重定向。",
+                "ports": [
+                  {
+                    "id": "pan",
+                    "direction": "out",
+                    "data": "pan-gesture"
+                  }
+                ]
+              },
+              {
+                "id": "inspector-toggle-stage",
+                "name": "检查面板开关",
+                "description": "app.ts:342–349。独立UI状态，不持久化。"
+              }
+            ],
+            "ports": [
+              {
+                "id": "state",
+                "direction": "in",
+                "data": "view-state"
+              },
+              {
+                "id": "scene",
+                "direction": "in",
+                "data": "scene"
+              },
+              {
+                "id": "camera",
+                "direction": "out",
+                "data": "camera"
+              },
+              {
+                "id": "pan",
+                "direction": "in",
+                "data": "pan-gesture"
+              },
+              {
+                "id": "visibility",
+                "direction": "out",
+                "data": "inspector-visibility"
+              }
+            ]
+          }
+        ],
+        "ports": [
+          {
+            "id": "model",
+            "direction": "in",
+            "data": "authored-model",
+            "bind": [
+              [
+                "view-state-stage",
+                "model"
+              ],
+              [
+                "derive-scene",
+                "model"
+              ]
+            ]
+          },
+          {
+            "id": "view-action",
+            "direction": "in",
+            "data": "view-action",
+            "bind": [
+              [
+                "view-state-stage",
+                "view-action"
+              ]
+            ]
+          },
+          {
+            "id": "scene",
+            "direction": "out",
+            "data": "scene",
+            "bind": [
+              [
+                "derive-scene",
+                "scene"
+              ]
+            ]
+          },
+          {
+            "id": "camera",
+            "direction": "out",
+            "data": "camera",
+            "bind": [
+              [
+                "camera-stage",
+                "camera"
+              ]
+            ]
+          },
+          {
+            "id": "visibility",
+            "direction": "out",
+            "data": "inspector-visibility",
+            "bind": [
+              [
+                "camera-stage",
+                "visibility"
+              ]
+            ]
+          },
+          {
+            "id": "previous-model",
+            "direction": "in",
+            "data": "previous-model",
+            "bind": [
+              [
+                "view-state-stage",
+                "previous-model"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "svg-render",
+        "name": "React Flow 画布与面板更新",
+        "description": "src/react/App.tsx、nodes.tsx、mapping.ts、inspector.tsx。原生 React Flow 节点/Handle/Edge/Marker/Viewport/Controls/MiniMap/Background；服务端只读，刷新恢复与窄屏布局保留。旧 SVG 渲染源码保留为对照，不进入构建或部署路径。",
+        "children": [
+          {
+            "id": "svg-shapes",
+            "name": "旧 SVG 构建（仅保留源码）",
+            "description": "src/render.ts 旧实现仅保留用于对照；当前构建入口为 src/react/main.tsx，不再调用 renderScene。",
+            "ports": [
+              {
+                "id": "model",
+                "direction": "in",
+                "data": "authored-model"
+              },
+              {
+                "id": "index",
+                "direction": "in",
+                "data": "model-index"
+              },
+              {
+                "id": "scene",
+                "direction": "in",
+                "data": "scene"
+              },
+              {
+                "id": "camera",
+                "direction": "in",
+                "data": "camera"
+              }
+            ]
+          },
+          {
+            "id": "inspect-selection",
+            "name": "选择检查器",
+            "description": "render.ts:132–207。消费 model/index/scene.selection，展示明确输入输出、范围和稳定引用。",
+            "ports": [
+              {
+                "id": "model",
+                "direction": "in",
+                "data": "authored-model"
+              },
+              {
+                "id": "index",
+                "direction": "in",
+                "data": "model-index"
+              },
+              {
+                "id": "scene",
+                "direction": "in",
+                "data": "scene"
+              }
+            ]
+          },
+          {
+            "id": "parent-context",
+            "name": "父上下文与导航栏",
+            "description": "render.ts:224–271；app.ts:175–193。根据屏幕占用放置父名，必要时独立行；面包屑和细化按钮。",
+            "ports": [
+              {
+                "id": "scene",
+                "direction": "in",
+                "data": "scene"
+              }
+            ]
+          },
+          {
+            "id": "react-flow-viewport",
+            "name": "原生视口与拖拽缩放",
+            "description": "App.tsx 使用 ReactFlowProvider/useReactFlow；React Flow 独占平移、滚轮缩放和 fitView；节点不可拖拽。"
+          },
+          {
+            "id": "react-node-handles",
+            "name": "模块节点与边界 Handle",
+            "description": "React Flow 节点只表示模块；nodes.tsx 在模块节点内部渲染 source/target Handle，位置由 scene endpoint 投影到节点边界；不再使用数据带节点或独立 endpoint-overlay。"
+          },
+          {
+            "id": "react-flow-edges",
+            "name": "原生数据流 Edge 与 Marker",
+            "description": "mapping.ts 为每条声明路线生成模块到模块的 Edge，由 source/target handle ID 连接真实节点；edges.tsx 用官方 BaseEdge+EdgeText 渲染，数据名称放在 Edge label 上（labelShowBg 轻量背景），默认 bezier 路径，markerEnd 使用官方 ArrowClosed。"
+          },
+          {
+            "id": "react-edge-svg-size",
+            "name": "边容器尺寸契约",
+            "description": "react.css 显式设置 .react-flow__edges{width:100%;height:100%;overflow:visible}，修复边 SVG 0×0 导致路线像素不可见；浏览器检查同时验证容器尺寸、端点和截图像素。"
+          },
+          {
+            "id": "react-controls-minimap-background",
+            "name": "官方 Controls/MiniMap/Background",
+            "description": "App.tsx 挂载 React Flow 官方 Controls、MiniMap、Background；窄屏隐藏 MiniMap。"
+          },
+          {
+            "id": "react-refresh-error",
+            "name": "刷新错误恢复",
+            "description": "runtime.ts createRefreshLoop 保留串行轮询、previousText 去重、失败保留最后有效视图与同内容恢复。"
+          },
+          {
+            "id": "react-narrow-layout",
+            "name": "窄屏布局",
+            "description": "style.css 窄屏改为可滚动页面、静态工具栏、最小画布高度；浏览器检查 375×667 无横向溢出且检查器可滚达。"
+          }
+        ],
+        "ports": [
+          {
+            "id": "model",
+            "direction": "in",
+            "data": "authored-model",
+            "bind": [
+              [
+                "svg-shapes",
+                "model"
+              ],
+              [
+                "inspect-selection",
+                "model"
+              ]
+            ]
+          },
+          {
+            "id": "index",
+            "direction": "in",
+            "data": "model-index",
+            "bind": [
+              [
+                "svg-shapes",
+                "index"
+              ],
+              [
+                "inspect-selection",
+                "index"
+              ]
+            ]
+          },
+          {
+            "id": "scene",
+            "direction": "in",
+            "data": "scene",
+            "bind": [
+              [
+                "svg-shapes",
+                "scene"
+              ],
+              [
+                "inspect-selection",
+                "scene"
+              ],
+              [
+                "parent-context",
+                "scene"
+              ]
+            ]
+          },
+          {
+            "id": "camera",
+            "direction": "in",
+            "data": "camera",
+            "bind": [
+              [
+                "svg-shapes",
+                "camera"
+              ]
+            ]
+          },
+          {
+            "id": "visibility",
+            "direction": "in",
+            "data": "inspector-visibility"
+          }
+        ]
+      }
+    ]
+  },
+  "data": [
+    {
+      "id": "model-text",
+      "name": "text: string",
+      "description": "src/app.ts:30; server.ts:27。GET /model 的正文；传给 parseModel，不是已验证模型。"
+    },
+    {
+      "id": "raw-json",
+      "name": "raw: unknown",
+      "description": "src/model.ts:88–95。JSON.parse 成功值；不预设字段结构。"
+    },
+    {
+      "id": "authored-model",
+      "name": "AuthoredModel",
+      "description": "src/model.ts:39–49。safeParse 的 shape.data；只有语义检查通过后才经 parsed.model 发布。",
+      "components": [
+        {
+          "id": "authored-model-id",
+          "name": "id: string"
+        },
+        {
+          "id": "authored-model-root",
+          "name": "root: Module",
+          "components": [
+            {
+              "id": "authored-model-root-id",
+              "name": "id: string"
+            },
+            {
+              "id": "authored-model-root-name",
+              "name": "name: string"
+            },
+            {
+              "id": "authored-model-root-description",
+              "name": "description?: string"
+            },
+            {
+              "id": "authored-model-root-children",
+              "name": "children?: Module[]（递归）"
+            },
+            {
+              "id": "authored-model-root-ports",
+              "name": "ports?: Port[]",
+              "components": [
+                {
+                  "id": "authored-model-root-ports-id",
+                  "name": "id: string"
+                },
+                {
+                  "id": "authored-model-root-ports-direction",
+                  "name": "direction: in | out"
+                },
+                {
+                  "id": "authored-model-root-ports-data",
+                  "name": "data: DataElementId"
+                },
+                {
+                  "id": "authored-model-root-ports-bind",
+                  "name": "bind?: Endpoint[]",
+                  "components": [
+                    {
+                      "id": "authored-model-root-ports-bind-module",
+                      "name": "[0] moduleId: string"
+                    },
+                    {
+                      "id": "authored-model-root-ports-bind-port",
+                      "name": "[1] portId: string"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "authored-model-root-changes",
+              "name": "changes?: Change[]",
+              "components": [
+                {
+                  "id": "authored-model-root-changes-on",
+                  "name": "on: DataElementId"
+                },
+                {
+                  "id": "authored-model-root-changes-target",
+                  "name": "target: DataElementId"
+                },
+                {
+                  "id": "authored-model-root-changes-text",
+                  "name": "text: string"
+                }
+              ]
+            },
+            {
+              "id": "authored-model-root-lineage",
+              "name": "lineage?: Lineage[]",
+              "components": [
+                {
+                  "id": "authored-model-root-lineage-from",
+                  "name": "from: DataElementId"
+                },
+                {
+                  "id": "authored-model-root-lineage-to",
+                  "name": "to: DataElementId"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "authored-model-data",
+          "name": "data: DataElement[]",
+          "components": [
+            {
+              "id": "authored-model-data-id",
+              "name": "id: string"
+            },
+            {
+              "id": "authored-model-data-name",
+              "name": "name: string"
+            },
+            {
+              "id": "authored-model-data-description",
+              "name": "description?: string"
+            },
+            {
+              "id": "authored-model-data-components",
+              "name": "components?: DataElement[]（递归）"
+            }
+          ]
+        },
+        {
+          "id": "authored-model-connections",
+          "name": "connections: Connection[]",
+          "components": [
+            {
+              "id": "authored-model-connections-data",
+              "name": "data: DataElementId"
+            },
+            {
+              "id": "authored-model-connections-from",
+              "name": "from: Endpoint",
+              "components": [
+                {
+                  "id": "authored-model-connections-from-module",
+                  "name": "[0] moduleId: string"
+                },
+                {
+                  "id": "authored-model-connections-from-port",
+                  "name": "[1] portId: string"
+                }
+              ]
+            },
+            {
+              "id": "authored-model-connections-to",
+              "name": "to: Endpoint[]",
+              "components": [
+                {
+                  "id": "authored-model-connections-to-module",
+                  "name": "[0] moduleId: string"
+                },
+                {
+                  "id": "authored-model-connections-to-port",
+                  "name": "[1] portId: string"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "model-index",
+      "name": "ModelIndex",
+      "description": "src/model.ts:59–70,102–247。十张派生索引；不是 authored model 的附加业务字段。",
+      "components": [
+        {
+          "id": "model-index-modules",
+          "name": "modules: Map<ModuleId, Module>"
+        },
+        {
+          "id": "model-index-parents",
+          "name": "parents: Map<ModuleId, ModuleId>"
+        },
+        {
+          "id": "model-index-ancestors",
+          "name": "ancestors: Map<ModuleId, ModuleId[]>"
+        },
+        {
+          "id": "model-index-dataElements",
+          "name": "dataElements: Map<id, entry>",
+          "components": [
+            {
+              "id": "model-index-dataElements-element",
+              "name": "element: DataElement"
+            },
+            {
+              "id": "model-index-dataElements-parentId",
+              "name": "parentId?: DataElementId"
+            }
+          ]
+        },
+        {
+          "id": "model-index-dataScopes",
+          "name": "dataScopes: Map<id, Set<id>>"
+        },
+        {
+          "id": "model-index-topLevelData",
+          "name": "topLevelData: Map<id, DataElement>"
+        },
+        {
+          "id": "model-index-ports",
+          "name": "ports: Map<endpointKey, entry>",
+          "components": [
+            {
+              "id": "model-index-ports-moduleId",
+              "name": "moduleId: ModuleId"
+            },
+            {
+              "id": "model-index-ports-port",
+              "name": "port: Port"
+            }
+          ]
+        },
+        {
+          "id": "model-index-bindings",
+          "name": "bindings: Map<childKey, Endpoint>"
+        },
+        {
+          "id": "model-index-bindingPaths",
+          "name": "bindingPaths: Map<key, Endpoint[]>"
+        },
+        {
+          "id": "model-index-moduleAccess",
+          "name": "moduleAccess: Map<ModuleId, access>",
+          "components": [
+            {
+              "id": "model-index-moduleAccess-inputs",
+              "name": "inputs: Set<DataElementId>"
+            },
+            {
+              "id": "model-index-moduleAccess-outputs",
+              "name": "outputs: Set<DataElementId>"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parse-result",
+      "name": "ParseModelResult",
+      "description": "src/model.ts:72–74。互斥联合：ok=true 时仅 model/index，ok=false 时仅 issues。包含表示类型成员，不表示同时存在。",
+      "components": [
+        {
+          "id": "parse-result-ok",
+          "name": "ok: true | false（判别字段）"
+        },
+        {
+          "id": "parse-result-model",
+          "name": "model: AuthoredModel（仅成功）"
+        },
+        {
+          "id": "parse-result-index",
+          "name": "index: ModelIndex（仅成功）"
+        },
+        {
+          "id": "parse-result-issues",
+          "name": "issues: ModelIssue[]（仅失败）",
+          "components": [
+            {
+              "id": "parse-result-issues-path",
+              "name": "path: (string | number)[]"
+            },
+            {
+              "id": "parse-result-issues-message",
+              "name": "message: string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "view-action",
+      "name": "ViewAction",
+      "description": "src/view.ts:17–24。type 是 refine-module / abstract-module / refine-data / abstract-data / focus / overview / select；前五种带 id，select 带 selection?，overview 无其它字段。DOM事件先转 action。",
+      "components": [
+        {
+          "id": "view-action-type",
+          "name": "type: 动作判别字段"
+        },
+        {
+          "id": "view-action-id",
+          "name": "id: ModuleId | DataElementId（按 type）"
+        },
+        {
+          "id": "view-action-selection",
+          "name": "selection?: Selection（仅 select）",
+          "components": [
+            {
+              "id": "view-action-selection-kind",
+              "name": "kind: module | data"
+            },
+            {
+              "id": "view-action-selection-id",
+              "name": "id: string"
+            },
+            {
+              "id": "view-action-selection-endpoint",
+              "name": "endpoint?: Endpoint（仅 data）",
+              "components": [
+                {
+                  "id": "view-action-selection-endpoint-module",
+                  "name": "[0] moduleId: string"
+                },
+                {
+                  "id": "view-action-selection-endpoint-port",
+                  "name": "[1] portId: string"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "view-state",
+      "name": "ViewState",
+      "description": "src/view.ts:8–15。模块/数据展开与聚焦分别保存。cameraScale 是 app 闭包另存值，不属于 ViewState。",
+      "components": [
+        {
+          "id": "view-state-expandedModules",
+          "name": "expandedModules: Set<ModuleId>"
+        },
+        {
+          "id": "view-state-expandedData",
+          "name": "expandedData: Set<DataElementId>"
+        },
+        {
+          "id": "view-state-focus",
+          "name": "focus?: ModuleId"
+        },
+        {
+          "id": "view-state-dataFocus",
+          "name": "dataFocus?: DataElementId"
+        },
+        {
+          "id": "view-state-notice",
+          "name": "notice?: string"
+        },
+        {
+          "id": "view-state-selection",
+          "name": "selection?: Selection",
+          "components": [
+            {
+              "id": "view-state-selection-kind",
+              "name": "kind: module | data"
+            },
+            {
+              "id": "view-state-selection-id",
+              "name": "id: string"
+            },
+            {
+              "id": "view-state-selection-endpoint",
+              "name": "endpoint?: Endpoint",
+              "components": [
+                {
+                  "id": "view-state-selection-endpoint-module",
+                  "name": "[0] moduleId: string"
+                },
+                {
+                  "id": "view-state-selection-endpoint-port",
+                  "name": "[1] portId: string"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scene",
+      "name": "Scene",
+      "description": "src/view.ts:71–78,420–422。routeScene 接收尚无 geometry 的同一 scene；随后 scene.geometry 赋值并返回。边表示对象使用，不是复制或新业务身份。",
+      "components": [
+        {
+          "id": "scene-modules",
+          "name": "modules: SceneModule[]",
+          "components": [
+            {
+              "id": "scene-modules-id",
+              "name": "id: ModuleId"
+            },
+            {
+              "id": "scene-modules-name",
+              "name": "name: string"
+            },
+            {
+              "id": "scene-modules-x",
+              "name": "x: number"
+            },
+            {
+              "id": "scene-modules-y",
+              "name": "y: number"
+            },
+            {
+              "id": "scene-modules-width",
+              "name": "width: number"
+            },
+            {
+              "id": "scene-modules-height",
+              "name": "height: number"
+            },
+            {
+              "id": "scene-modules-children",
+              "name": "children: SceneModule[]（递归）"
+            }
+          ]
+        },
+        {
+          "id": "scene-data",
+          "name": "data: SceneDataBand[]",
+          "components": [
+            {
+              "id": "scene-data-occurrence",
+              "name": "occurrence: string"
+            },
+            {
+              "id": "scene-data-routeIndex",
+              "name": "routeIndex?: number"
+            },
+            {
+              "id": "scene-data-id",
+              "name": "id: DataElementId"
+            },
+            {
+              "id": "scene-data-name",
+              "name": "name: string"
+            },
+            {
+              "id": "scene-data-parentId",
+              "name": "parentId?: DataElementId"
+            },
+            {
+              "id": "scene-data-x",
+              "name": "x: number"
+            },
+            {
+              "id": "scene-data-y",
+              "name": "y: number"
+            },
+            {
+              "id": "scene-data-width",
+              "name": "width: number"
+            },
+            {
+              "id": "scene-data-height",
+              "name": "height: number"
+            },
+            {
+              "id": "scene-data-expanded",
+              "name": "expanded: boolean"
+            },
+            {
+              "id": "scene-data-children",
+              "name": "children: SceneDataBand[]（递归）"
+            }
+          ]
+        },
+        {
+          "id": "scene-routes",
+          "name": "routes: SceneRoute[]",
+          "components": [
+            {
+              "id": "scene-routes-flowId",
+              "name": "flowId: string"
+            },
+            {
+              "id": "scene-routes-regionId",
+              "name": "regionId: string"
+            },
+            {
+              "id": "scene-routes-dataId",
+              "name": "dataId: DataElementId"
+            },
+            {
+              "id": "scene-routes-from",
+              "name": "from: SceneEndpoint",
+              "components": [
+                {
+                  "id": "scene-routes-from-point",
+                  "name": "point?: positioned endpoint",
+                  "components": [
+                    {
+                      "id": "scene-routes-from-point-x",
+                      "name": "x: number"
+                    },
+                    {
+                      "id": "scene-routes-from-point-y",
+                      "name": "y: number"
+                    },
+                    {
+                      "id": "scene-routes-from-point-dockX",
+                      "name": "dockX: number"
+                    },
+                    {
+                      "id": "scene-routes-from-point-internalX",
+                      "name": "internalX: number"
+                    },
+                    {
+                      "id": "scene-routes-from-point-output",
+                      "name": "output: boolean"
+                    }
+                  ]
+                },
+                {
+                  "id": "scene-routes-from-moduleId",
+                  "name": "moduleId: ModuleId"
+                },
+                {
+                  "id": "scene-routes-from-portId",
+                  "name": "portId?: string"
+                },
+                {
+                  "id": "scene-routes-from-scopeId",
+                  "name": "scopeId: DataElementId"
+                },
+                {
+                  "id": "scene-routes-from-original",
+                  "name": "original: Endpoint",
+                  "components": [
+                    {
+                      "id": "scene-routes-from-original-module",
+                      "name": "[0] moduleId: string"
+                    },
+                    {
+                      "id": "scene-routes-from-original-port",
+                      "name": "[1] portId: string"
+                    }
+                  ]
+                },
+                {
+                  "id": "scene-routes-from-unresolved",
+                  "name": "unresolved?: boolean"
+                },
+                {
+                  "id": "scene-routes-from-branches",
+                  "name": "branches: SceneEndpoint[]（递归）"
+                }
+              ]
+            },
+            {
+              "id": "scene-routes-to",
+              "name": "to: SceneEndpoint[]"
+            },
+            {
+              "id": "scene-routes-fromChain",
+              "name": "fromChain: SceneEndpoint[]"
+            },
+            {
+              "id": "scene-routes-toChains",
+              "name": "toChains: SceneEndpoint[][]"
+            },
+            {
+              "id": "scene-routes-band",
+              "name": "band?: SceneDataBand"
+            }
+          ]
+        },
+        {
+          "id": "scene-geometry",
+          "name": "geometry?: RouteGeometry（路由后赋值）",
+          "components": [
+            {
+              "id": "scene-geometry-edges",
+              "name": "edges: RouteEdge[]",
+              "components": [
+                {
+                  "id": "scene-geometry-edges-a",
+                  "name": "a: Point",
+                  "components": [
+                    {
+                      "id": "scene-geometry-edges-a-x",
+                      "name": "x: number"
+                    },
+                    {
+                      "id": "scene-geometry-edges-a-y",
+                      "name": "y: number"
+                    }
+                  ]
+                },
+                {
+                  "id": "scene-geometry-edges-b",
+                  "name": "b: Point",
+                  "components": [
+                    {
+                      "id": "scene-geometry-edges-b-x",
+                      "name": "x: number"
+                    },
+                    {
+                      "id": "scene-geometry-edges-b-y",
+                      "name": "y: number"
+                    }
+                  ]
+                },
+                {
+                  "id": "scene-geometry-edges-dataId",
+                  "name": "dataId: string"
+                },
+                {
+                  "id": "scene-geometry-edges-flowId",
+                  "name": "flowId: string"
+                },
+                {
+                  "id": "scene-geometry-edges-regionId",
+                  "name": "regionId: string"
+                },
+                {
+                  "id": "scene-geometry-edges-references",
+                  "name": "references: RouteReference[]",
+                  "components": [
+                    {
+                      "id": "scene-geometry-edges-references-routeIndex",
+                      "name": "routeIndex: number"
+                    },
+                    {
+                      "id": "scene-geometry-edges-references-endpoint",
+                      "name": "endpoint: Endpoint",
+                      "components": [
+                        {
+                          "id": "scene-geometry-edges-references-endpoint-module",
+                          "name": "[0] moduleId: string"
+                        },
+                        {
+                          "id": "scene-geometry-edges-references-endpoint-port",
+                          "name": "[1] portId: string"
+                        }
+                      ]
+                    },
+                    {
+                      "id": "scene-geometry-edges-references-scopeId",
+                      "name": "scopeId: string"
+                    },
+                    {
+                      "id": "scene-geometry-edges-references-target",
+                      "name": "target?: string"
+                    },
+                    {
+                      "id": "scene-geometry-edges-references-kind",
+                      "name": "kind: binding | connection"
+                    }
+                  ]
+                },
+                {
+                  "id": "scene-geometry-edges-arrow",
+                  "name": "arrow: boolean"
+                }
+              ]
+            },
+            {
+              "id": "scene-geometry-junctions",
+              "name": "junctions: Point[]",
+              "components": [
+                {
+                  "id": "scene-geometry-junctions-x",
+                  "name": "x: number"
+                },
+                {
+                  "id": "scene-geometry-junctions-y",
+                  "name": "y: number"
+                }
+              ]
+            },
+            {
+              "id": "scene-geometry-crossings",
+              "name": "crossings: Crossing[]",
+              "components": [
+                {
+                  "id": "scene-geometry-crossings-x",
+                  "name": "x: number"
+                },
+                {
+                  "id": "scene-geometry-crossings-y",
+                  "name": "y: number"
+                },
+                {
+                  "id": "scene-geometry-crossings-underFlow",
+                  "name": "underFlow: string"
+                },
+                {
+                  "id": "scene-geometry-crossings-overFlow",
+                  "name": "overFlow: string"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "scene-breadcrumbs",
+          "name": "breadcrumbs: { id, name, kind? }[]"
+        },
+        {
+          "id": "scene-selection",
+          "name": "selection?: Selection"
+        }
+      ]
+    },
+    {
+      "id": "route-geometry",
+      "name": "RouteGeometry",
+      "description": "src/routing.ts:5–9,212–229。正规化几何、真实共享节点及非连接交叉，不包含 DOM。",
+      "components": [
+        {
+          "id": "route-geometry-edges",
+          "name": "edges: RouteEdge[]",
+          "components": [
+            {
+              "id": "route-geometry-edges-a",
+              "name": "a: Point",
+              "components": [
+                {
+                  "id": "route-geometry-edges-a-x",
+                  "name": "x: number"
+                },
+                {
+                  "id": "route-geometry-edges-a-y",
+                  "name": "y: number"
+                }
+              ]
+            },
+            {
+              "id": "route-geometry-edges-b",
+              "name": "b: Point",
+              "components": [
+                {
+                  "id": "route-geometry-edges-b-x",
+                  "name": "x: number"
+                },
+                {
+                  "id": "route-geometry-edges-b-y",
+                  "name": "y: number"
+                }
+              ]
+            },
+            {
+              "id": "route-geometry-edges-dataId",
+              "name": "dataId: string"
+            },
+            {
+              "id": "route-geometry-edges-flowId",
+              "name": "flowId: string"
+            },
+            {
+              "id": "route-geometry-edges-regionId",
+              "name": "regionId: string"
+            },
+            {
+              "id": "route-geometry-edges-references",
+              "name": "references: RouteReference[]",
+              "components": [
+                {
+                  "id": "route-geometry-edges-references-routeIndex",
+                  "name": "routeIndex: number"
+                },
+                {
+                  "id": "route-geometry-edges-references-endpoint",
+                  "name": "endpoint: Endpoint",
+                  "components": [
+                    {
+                      "id": "route-geometry-edges-references-endpoint-module",
+                      "name": "[0] moduleId: string"
+                    },
+                    {
+                      "id": "route-geometry-edges-references-endpoint-port",
+                      "name": "[1] portId: string"
+                    }
+                  ]
+                },
+                {
+                  "id": "route-geometry-edges-references-scopeId",
+                  "name": "scopeId: string"
+                },
+                {
+                  "id": "route-geometry-edges-references-target",
+                  "name": "target?: string"
+                },
+                {
+                  "id": "route-geometry-edges-references-kind",
+                  "name": "kind: binding | connection"
+                }
+              ]
+            },
+            {
+              "id": "route-geometry-edges-arrow",
+              "name": "arrow: boolean"
+            }
+          ]
+        },
+        {
+          "id": "route-geometry-junctions",
+          "name": "junctions: Point[]",
+          "components": [
+            {
+              "id": "route-geometry-junctions-x",
+              "name": "x: number"
+            },
+            {
+              "id": "route-geometry-junctions-y",
+              "name": "y: number"
+            }
+          ]
+        },
+        {
+          "id": "route-geometry-crossings",
+          "name": "crossings: Crossing[]",
+          "components": [
+            {
+              "id": "route-geometry-crossings-x",
+              "name": "x: number"
+            },
+            {
+              "id": "route-geometry-crossings-y",
+              "name": "y: number"
+            },
+            {
+              "id": "route-geometry-crossings-underFlow",
+              "name": "underFlow: string"
+            },
+            {
+              "id": "route-geometry-crossings-overFlow",
+              "name": "overFlow: string"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "strokes",
+      "name": "Stroke[]",
+      "description": "src/routing.ts:11,175–176。待正规化有向折线；每条只有一个原始贡献引用。",
+      "components": [
+        {
+          "id": "strokes-points",
+          "name": "points: Point[]",
+          "components": [
+            {
+              "id": "strokes-points-x",
+              "name": "x: number"
+            },
+            {
+              "id": "strokes-points-y",
+              "name": "y: number"
+            }
+          ]
+        },
+        {
+          "id": "strokes-dataId",
+          "name": "dataId: string"
+        },
+        {
+          "id": "strokes-flowId",
+          "name": "flowId: string"
+        },
+        {
+          "id": "strokes-regionId",
+          "name": "regionId: string"
+        },
+        {
+          "id": "strokes-reference",
+          "name": "reference: RouteReference"
+        },
+        {
+          "id": "strokes-arrow",
+          "name": "arrow: boolean"
+        }
+      ]
+    },
+    {
+      "id": "camera",
+      "name": "camera: string | undefined",
+      "description": "src/app.ts:110–145，render.ts:14,120–122。SVG viewBox 字符串；scale 为 app 单独闭包变量，不是 Scene 字段。"
+    },
+    {
+      "id": "error",
+      "name": "error: unknown",
+      "description": "src/app.ts:37–44,242–244。失败结果格式化为 Error；网络/绘制错误也进入 onError，保留上次有效 current。"
+    },
+    {
+      "id": "http-body",
+      "name": "HTTP 模型正文（字节）",
+      "description": "server.ts:27–28 的 Buffer，经 HTTP 传输；app.ts:216–218 response.text() 解码为 text。Response 包装与状态检查在 fetchModel 闭包中，不把 Buffer 当 string。"
+    },
+    {
+      "id": "previous-model",
+      "name": "previous: AuthoredModel",
+      "description": "app.ts:221。重载前 current.model 的保留值，reconcileViewState 的 previous 参数；与新 model 是同一类型的不同时间版本，不声称由新模型转换产生。"
+    },
+    {
+      "id": "session-record",
+      "name": "会话导航记录",
+      "description": "app.ts:88–89。JSON.stringify 写入 sessionStorage；不是 ViewState 内存对象，不保存 notice。",
+      "components": [
+        {
+          "id": "session-record-expandedModules",
+          "name": "expandedModules: string[]"
+        },
+        {
+          "id": "session-record-expandedData",
+          "name": "expandedData: string[]"
+        },
+        {
+          "id": "session-record-focus",
+          "name": "focus?: string"
+        },
+        {
+          "id": "session-record-dataFocus",
+          "name": "dataFocus?: string"
+        },
+        {
+          "id": "session-record-selection",
+          "name": "selection?: Selection"
+        }
+      ]
+    },
+    {
+      "id": "pan-gesture",
+      "name": "平移手势运行态",
+      "description": "src/app.ts:281–304。业务实体不启动拖拽；空白画布移动超过6px才capture；pointerup/cancel收尾，只改变viewBox平移。",
+      "components": [
+        {
+          "id": "pan-gesture-start",
+          "name": "start: clientX/clientY + pan"
+        },
+        {
+          "id": "pan-gesture-dragging",
+          "name": "dragging: boolean"
+        },
+        {
+          "id": "pan-gesture-suppressClick",
+          "name": "suppressClick: boolean"
+        }
+      ]
+    },
+    {
+      "id": "inspector-visibility",
+      "name": "检查面板可见性",
+      "description": "src/app.ts:342–349。toggle-inspector只切换面板CSS状态，不进入ViewState或模型。",
+      "components": [
+        {
+          "id": "inspector-visibility-collapsed",
+          "name": "collapsed: boolean"
+        }
+      ]
+    },
+    {
+      "id": "camera-runtime",
+      "name": "相机运行态（闭包摘录）",
+      "description": "app.ts:157–161,251–269。不是传输协议或单一现有类型；三个独立局部变量摘录。scale 独立保存在 :scale 键。",
+      "components": [
+        {
+          "id": "camera-runtime-cameraReset",
+          "name": "cameraReset: boolean"
+        },
+        {
+          "id": "camera-runtime-cameraDataId",
+          "name": "cameraDataId: string | undefined"
+        },
+        {
+          "id": "camera-runtime-cameraScale",
+          "name": "cameraScale: number | undefined"
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "data": "model-text",
+      "from": [
+        "refresh-loop",
+        "model-text"
+      ],
+      "to": [
+        [
+          "parse-model",
+          "model-text"
+        ]
+      ]
+    },
+    {
+      "data": "http-body",
+      "from": [
+        "serve-model",
+        "body"
+      ],
+      "to": [
+        [
+          "fetch-gate",
+          "body"
+        ]
+      ]
+    },
+    {
+      "data": "raw-json",
+      "from": [
+        "json-decoder",
+        "raw"
+      ],
+      "to": [
+        [
+          "schema-check",
+          "raw"
+        ]
+      ]
+    },
+    {
+      "data": "authored-model",
+      "from": [
+        "schema-check",
+        "model"
+      ],
+      "to": [
+        [
+          "semantic-index",
+          "model"
+        ],
+        [
+          "parse-return",
+          "model"
+        ]
+      ]
+    },
+    {
+      "data": "model-index",
+      "from": [
+        "semantic-index",
+        "index"
+      ],
+      "to": [
+        [
+          "parse-return",
+          "index"
+        ]
+      ]
+    },
+    {
+      "data": "parse-result",
+      "from": [
+        "parse-model",
+        "result"
+      ],
+      "to": [
+        [
+          "refresh-loop",
+          "parse-result"
+        ]
+      ]
+    },
+    {
+      "data": "error",
+      "from": [
+        "commit-model",
+        "error"
+      ],
+      "to": [
+        [
+          "refresh-error",
+          "error"
+        ]
+      ]
+    },
+    {
+      "data": "authored-model",
+      "from": [
+        "refresh-loop",
+        "authored-model"
+      ],
+      "to": [
+        [
+          "view-pipeline",
+          "model"
+        ],
+        [
+          "svg-render",
+          "model"
+        ]
+      ]
+    },
+    {
+      "data": "model-index",
+      "from": [
+        "refresh-loop",
+        "model-index"
+      ],
+      "to": [
+        [
+          "svg-render",
+          "index"
+        ]
+      ]
+    },
+    {
+      "data": "view-action",
+      "from": [
+        "refresh-loop",
+        "view-action"
+      ],
+      "to": [
+        [
+          "view-pipeline",
+          "view-action"
+        ]
+      ]
+    },
+    {
+      "data": "view-state",
+      "from": [
+        "view-state-stage",
+        "state"
+      ],
+      "to": [
+        [
+          "derive-scene",
+          "state"
+        ],
+        [
+          "camera-stage",
+          "state"
+        ]
+      ]
+    },
+    {
+      "data": "scene",
+      "from": [
+        "derive-scene",
+        "scene"
+      ],
+      "to": [
+        [
+          "camera-stage",
+          "scene"
+        ]
+      ]
+    },
+    {
+      "data": "scene",
+      "from": [
+        "project-layout",
+        "route-input"
+      ],
+      "to": [
+        [
+          "route-scene",
+          "scene"
+        ]
+      ]
+    },
+    {
+      "data": "strokes",
+      "from": [
+        "route-plan",
+        "strokes"
+      ],
+      "to": [
+        [
+          "route-normalize",
+          "strokes"
+        ]
+      ]
+    },
+    {
+      "data": "route-geometry-edges",
+      "from": [
+        "route-normalize",
+        "edges"
+      ],
+      "to": [
+        [
+          "route-crossings",
+          "edges"
+        ]
+      ]
+    },
+    {
+      "data": "parse-result-issues",
+      "from": [
+        "semantic-index",
+        "issues"
+      ],
+      "to": [
+        [
+          "parse-return",
+          "issues"
+        ]
+      ]
+    },
+    {
+      "data": "route-geometry",
+      "from": [
+        "route-scene",
+        "geometry"
+      ],
+      "to": [
+        [
+          "project-layout",
+          "geometry"
+        ]
+      ]
+    },
+    {
+      "data": "scene",
+      "from": [
+        "view-pipeline",
+        "scene"
+      ],
+      "to": [
+        [
+          "svg-render",
+          "scene"
+        ]
+      ]
+    },
+    {
+      "data": "camera",
+      "from": [
+        "view-pipeline",
+        "camera"
+      ],
+      "to": [
+        [
+          "svg-render",
+          "camera"
+        ]
+      ]
+    },
+    {
+      "data": "pan-gesture",
+      "from": [
+        "pan-gesture-stage",
+        "pan"
+      ],
+      "to": [
+        [
+          "camera-stage",
+          "pan"
+        ]
+      ]
+    },
+    {
+      "data": "inspector-visibility",
+      "from": [
+        "view-pipeline",
+        "visibility"
+      ],
+      "to": [
+        [
+          "svg-render",
+          "visibility"
+        ]
+      ]
+    },
+    {
+      "data": "view-state",
+      "from": [
+        "restore-state",
+        "initial"
+      ],
+      "to": [
+        [
+          "reduce-state",
+          "state"
+        ],
+        [
+          "reconcile-state",
+          "state"
+        ]
+      ]
+    },
+    {
+      "data": "view-state",
+      "from": [
+        "reduce-state",
+        "persist"
+      ],
+      "to": [
+        [
+          "persist-state",
+          "state"
+        ]
+      ]
+    },
+    {
+      "data": "view-state",
+      "from": [
+        "reconcile-state",
+        "persist"
+      ],
+      "to": [
+        [
+          "persist-state",
+          "reconciled"
+        ]
+      ]
+    },
+    {
+      "data": "session-record",
+      "from": [
+        "persist-state",
+        "saved"
+      ],
+      "to": [
+        [
+          "restore-state",
+          "saved"
+        ]
+      ]
+    },
+    {
+      "data": "previous-model",
+      "from": [
+        "refresh-loop",
+        "previous-model"
+      ],
+      "to": [
+        [
+          "view-pipeline",
+          "previous-model"
+        ]
+      ]
+    }
+  ]
+}

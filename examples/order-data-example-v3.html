@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>订单数据关系</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23176d86'/%3E%3Cpath d='M6 16H26M11 10V22M21 10V22' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* A wide relationship canvas above a quiet, precise field inspector. */
+:root{--bg:#f3f6f8;--paper:#ffffff;--ink:#233442;--muted:#657682;--rule:#d4dfe5;--accent:#176d86;--soft:#e8f3f7;--result:#86622c;--display:"PingFang SC","Microsoft YaHei",sans-serif;--body:system-ui,"Noto Sans CJK SC",sans-serif;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#172129;--paper:#202e38;--ink:#e0eaf0;--muted:#a4b7c3;--rule:#465d6b;--accent:#7ccde3;--soft:#233f4b;--result:#e0bb7e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#172129;--paper:#202e38;--ink:#e0eaf0;--muted:#a4b7c3;--rule:#465d6b;--accent:#7ccde3;--soft:#233f4b;--result:#e0bb7e;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.65 var(--body);padding-block:30px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}main{max-width:1760px;margin:auto;display:grid;gap:18px}header{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap}h1,h2,p,figure{margin:0}h1{font:600 29px/1.4 var(--display);letter-spacing:.03em;text-wrap:balance}header p{margin-top:6px;color:var(--muted)}.stamp{font-size:13px;color:var(--accent);border:1px solid var(--rule);padding:6px 12px;white-space:nowrap}.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.toolbar span{margin-left:auto;font-size:13px;color:var(--muted)}button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--rule);border-radius:5px;background:var(--paper);color:var(--ink);padding:8px 14px}button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--soft)}button:disabled{cursor:default;opacity:.45}button:focus-visible,[role="button"]:focus-visible{outline:3px solid var(--accent);outline-offset:3px}.canvas{background:var(--paper);border:1px solid var(--rule);border-radius:8px;overflow:hidden}.scroll{overflow-x:auto}svg{display:block;width:100%;min-width:1100px;height:clamp(440px,45vw,640px);font-family:var(--body)}svg text{fill:var(--ink);font-size:19px}svg .small{font-size:16px;fill:var(--muted)}svg .title{font-size:25px;font-weight:600;font-family:var(--display)}svg .data-label{font-size:21px;font-weight:600}svg .module{fill:var(--paper);stroke:var(--rule);stroke-width:2}svg .boundary{fill:var(--soft);stroke:var(--rule);stroke-width:2}svg .tag{fill:var(--paper);stroke:var(--accent);stroke-width:1.5}svg .wire{fill:none;stroke:var(--accent);stroke-width:3}svg .return{stroke:var(--result)}svg .structure{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:5 5}svg .hit{fill:none;stroke:transparent;stroke-width:22}svg .selectable{cursor:pointer}svg .selectable:hover .module,svg .selectable:hover .tag{stroke:var(--accent);stroke-width:2.5}svg .selected .tag,svg .selected .module{stroke:var(--accent);stroke-width:3}svg .selected .wire{stroke-width:5}.legend{display:flex;align-items:center;gap:24px;flex-wrap:wrap;padding:14px 20px;border-top:1px solid var(--rule);color:var(--muted);font-size:13px}.legend span{display:flex;align-items:center;gap:9px}.sample{width:28px;border-top:2px solid var(--accent)}.sample.dashed{border-top:1.5px dashed var(--muted)}.sample.box{height:15px;border:1px solid var(--rule);background:var(--soft)}.inspector{border-top:2px solid var(--accent);padding:20px 4px;display:grid;grid-template-columns:minmax(200px,.8fr) minmax(0,1.2fr) minmax(0,1fr);gap:32px}.inspector>*{min-width:0}.eyebrow{color:var(--muted);font-size:12px;letter-spacing:.06em;margin-bottom:6px}.inspector h2{font:600 22px/1.5 var(--display);margin-bottom:6px}.inspector code{font:12px/1.5 var(--mono);color:var(--accent);overflow-wrap:anywhere;user-select:all}.inspector p{font-size:14px}.inspector strong{font-weight:600}.detail{display:grid;gap:12px}.footnote{font-size:12px;color:var(--muted);border-top:1px solid var(--rule);padding-top:12px}@media(max-width:700px){body{padding-block:20px}h1{font-size:24px}.toolbar span{margin-left:0;width:100%}.inspector{grid-template-columns:1fr;gap:18px}.stamp{font-size:12px}.legend{gap:12px}.scroll{scrollbar-width:thin}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1>订单、支付与数据的边界</h1><p>点击 + 精化：线变成包含子数据的宽带，视角随之放大；点击 − 抽象：收起这一层，退回上一级视角。</p></div><div class="stamp">讨论草图 · 非运行仿真</div></header>
+<nav class="toolbar" aria-label="视图控制">
+<button id="expand-payment" type="button" aria-pressed="false">展开支付处理</button>
+<button id="expand-request" type="button" aria-pressed="false">展开支付请求</button>
+<button id="expand-amount" type="button" aria-pressed="false" disabled>展开金额</button>
+<button id="abstract-view" type="button" disabled>抽象到上一级</button>
+<button id="reset-view" type="button">重置视图</button>
+<span id="view-path" aria-live="polite">总览 · 仅浏览</span>
+</nav>
+<figure class="canvas">
+<div class="scroll"><svg id="diagram" viewBox="0 0 1640 640" role="img" aria-label="订单保持同一身份；请求和结果分别连接支付处理与支付渠道。可独立展开模块和数据。"></svg></div>
+<figcaption class="legend"><span><i class="sample"></i>实线箭头：向模块提供数据 / 字段</span><span>有色数据带：原来的线展开，子数据包含在带内</span><span><i class="sample box"></i>外框：模块边界</span><span>订单状态变化只在说明中表达，不增加数据线</span></figcaption>
+</figure>
+<section id="inspector" class="inspector" aria-live="polite" aria-label="所选对象详情"></section>
+<p class="footnote">静态设计示例，无真实订单、金额或支付行为。展开只改变观察粒度，不授予额外字段访问；未说明的结构保留为“尚未精化”。</p>
+</main>
+<script>
+const state={payment:false,request:false,amount:false,selected:'order',view:'overview'};
+const details={
+order:['订单','data.order','来源与连接','订单管理提供；同一条订单线连接支付处理。','精确字段范围','请求组装仅接收 Order.订单号、Order.应付金额；结果处理仅接收 Order.状态。','可能的影响','支付成功时，结果处理可将 Order.状态 从待支付改为已支付。订单身份不变，不生成另一条“已支付订单”线。'],
+management:['订单管理','module.order-management','职责','提供订单数据。','连接范围','本例只画出其向支付处理提供订单的关系；不推断其他输入、输出或访问权限。','身份','订单数据引用始终为 data.order；这里没有真实订单实例。'],
+payment:['支付处理','module.payment-processing','内部结构','可展开为请求组装、结果处理。','显式访问','请求组装接收订单号、应付金额；结果处理接收状态及支付结果。折叠后这些字段边界仍然有效。','可能的影响','支付成功时更新同一订单的状态。只描述可能效果，不播放执行过程。'],
+assembly:['请求组装','module.payment-processing.assembly','接收','Order.订单号、Order.应付金额。','产生','支付请求；订单号映射到支付请求.订单号，应付金额映射到支付请求.金额。','访问边界','不接收 Order.状态，也不隐含访问订单的其他字段或兄弟模块的数据。'],
+handler:['结果处理','module.payment-processing.result-handler','接收','支付结果，以及 Order.状态。','可能的影响','支付成功时，将同一订单的状态从待支付改为已支付。该效果不是另一条订单输出线。','访问边界','不接收 Order.订单号、Order.应付金额。支付结果的内部细节尚未精化。'],
+request:['支付请求','data.payment-request','来源 → 接收者','请求组装 → 支付渠道；支付处理折叠时显示在模块边界。','精确传输范围','支付请求由订单号、金额组成；金额可继续精化为数值、币种。','线的精化','原来的请求线展开为更宽的数据带，保留支付请求的边界和身份；订单号、金额包含在带内。外框是父数据容器，不是额外一条传输线；折叠回原来的细线。'],
+requestOrder:['订单号','data.payment-request.order-number','所属数据','支付请求.订单号。','来源 → 接收者','请求组装 → 支付渠道；字段由 Order.订单号 映射而来。','边界','这条线显示支付请求中的订单号传输，不表示接收者能访问整个订单；不是向不同接收者分发。'],
+amount:['金额','data.payment-request.amount','所属数据','支付请求.金额。','来源 → 接收者','请求组装 → 支付渠道；字段由 Order.应付金额 映射而来。','线的精化','金额线展开为请求带内的金额子带，数值和币种包含在金额边界内；订单号仍是金额的兄弟数据。父级请求带同时增高以容纳内容，不增加接收者或访问权限。'],
+value:['数值','data.payment-request.amount.value','所属数据','支付请求.金额.数值。','传输范围','作为支付请求金额的一部分到达支付渠道。','精化状态','本例止于字段名称，不补充类型、精度或真实金额。'],
+currency:['币种','data.payment-request.amount.currency','所属数据','支付请求.金额.币种。','传输范围','作为支付请求金额的一部分到达支付渠道。','精化状态','本例止于字段名称，不补充枚举、默认值或真实币种。'],
+result:['支付结果','data.payment-result','来源 → 接收者','支付渠道 → 结果处理；支付处理折叠时显示在模块边界。','精确传输范围','支付结果数据，内部结构尚未精化；不虚构字段，没有可用的展开操作。','可能的影响','结果表示支付成功时，结果处理可更新同一订单的状态。支付凭证的细节同样尚未精化，本例不另造凭证数据线。'],
+channel:['支付渠道','module.payment-channel','接收 / 提供','接收支付请求，提供支付结果；两者是不同数据，分别走不同的线。','访问边界','只接收支付请求明确携带的字段，不直接访问订单。','精化状态','内部结构尚未精化，不提供展开操作。'],
+assemblyAccess:['订单字段 → 请求组装','access.order.assembly','来源 → 接收者','同一订单 data.order → 请求组装。','精确传输字段','Order.订单号、Order.应付金额。','边界','不包含 Order.状态，不暗示对订单其他字段的访问。该分支表示接收者不同，不是订单结构展开。'],
+handlerAccess:['订单状态 → 结果处理','access.order.result-handler','来源 → 接收者','同一订单 data.order → 结果处理。','精确传输字段','Order.状态。','可能的影响','接收支付结果后，如支付成功，将状态从待支付改为已支付。身份仍为 data.order。']
+};
+function selectable(id,content,label){const expandable=id==='request'||id==='amount';return `<g class="selectable ${state.selected===id?'selected':''}" data-select="${id}" role="button" tabindex="0" ${expandable?`aria-expanded="${state[id]}"`:''} aria-label="${expandable?(state[id]?'折叠':'展开'):'查看'}${label||details[id][0]}${expandable?'':'详情'}">${content}</g>`}
+function text(x,y,label,cls='',anchor='start'){return `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${label}</text>`}
+function wire(id,d,kind=''){return selectable(id,`<path class="hit" d="${d}"/><path class="wire ${kind}" d="${d}" marker-end="url(#${kind==='return'?'arrow-result':'arrow'})"/>`)}
+function tag(id,x,y,w,label){return selectable(id,`<rect class="tag" x="${x}" y="${y}" width="${w}" height="44" rx="5"/>${text(x+w/2,y+29,label,'','middle')}`)}
+function moduleBox(id,x,y,w,h,title,subtitle){return selectable(id,`<rect class="module" x="${x}" y="${y}" width="${w}" height="${h}" rx="8"/>${text(x+w/2,y+h/2-5,title,'title','middle')}${text(x+w/2,y+h/2+28,subtitle,'small','middle')}`)}
+function inspect(){const d=details[state.selected];document.getElementById('inspector').innerHTML=`<div><div class="eyebrow">当前选择 · 稳定引用</div><h2>${d[0]}</h2><code>${d[1]}</code></div><div class="detail"><p><strong>${d[2]}</strong><br>${d[3]}</p><p><strong>${d[4]}</strong><br>${d[5]}</p></div><div><p><strong>${d[6]}</strong><br>${d[7]}</p></div>`}
+function render(){
+const end=state.payment?865:900;
+let s=`<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--accent)"/></marker><marker id="arrow-result" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="var(--result)"/></marker></defs>`;
+s+=text(40,55,'模块与数据关系','small');s+=text(1595,55,'设计视图 · 可独立细化','small','end');
+if(state.payment){
+s+=`<rect class="boundary" x="530" y="105" width="370" height="495" rx="10"/>`;
+s+=selectable('payment',text(552,145,'支付处理','title')+text(878,145,'已展开','small','end'));
+s+=wire('assemblyAccess','M 550 350 V 230 H 680');
+s+=wire('handlerAccess','M 550 350 V 510 H 680');
+s+=text(565,196,'订单号','small')+text(565,217,'应付金额','small')+text(584,494,'状态','small');
+s+=moduleBox('assembly',680,180,185,state.request?(state.amount?270:220):100,'请求组装','仅接收 2 个字段');
+s+=moduleBox('handler',680,460,185,100,'结果处理','状态 + 支付结果');
+}else{
+s+=moduleBox('payment',530,180,370,390,'支付处理','选择上方按钮查看内部模块');
+s+=text(715,445,'订单仅部分字段可见','small','middle');
+}
+s+=moduleBox('management',40,275,170,150,'订单管理','提供订单');
+s+=moduleBox('channel',1430,180,170,390,'支付渠道','尚未精化');
+s+=state.payment?selectable('order','<path class="hit" d="M 210 350 H 550"/><path class="wire" d="M 210 350 H 550"/><circle cx="550" cy="350" r="5" fill="var(--accent)"/>'):wire('order','M 210 350 H 530');
+s+=selectable('order',`<rect class="tag" x="287" y="325" width="140" height="50" rx="5"/>${text(357,357,'订单','data-label','middle')}`);
+s+=text(357,302,'同一条数据 · 身份不变','small','middle');
+s+=text(357,408,'部分字段访问','small','middle');
+s+=text(357,435,'订单号 / 应付金额 / 状态','small','middle');
+if(state.request){
+const bottom=state.amount?450:400;
+s+=`<g data-container="request"><path data-band="request" d="M ${end} 180 H 1405 L 1430 ${(180+bottom)/2} L 1405 ${bottom} H ${end} Z" fill="var(--soft)" stroke="var(--accent)" stroke-width="2"/>`;
+s+=tag('request',end+20,192,190,'− 支付请求');
+s+=text(1380,220,'同一条数据 · 展开内部','small','end');
+s+=wire('requestOrder',`M ${end+30} 270 H 1380`)+tag('requestOrder',1120,248,160,'订单号');
+if(state.amount){
+s+=`<g data-container="amount"><rect data-band="amount" x="${end+20}" y="300" width="${1390-end-20}" height="135" rx="8" fill="var(--paper)" stroke="var(--accent)" stroke-width="1.5"/>`;
+s+=tag('amount',end+35,345,140,'− 金额');
+for(const [id,y,label] of [['value',340,'数值'],['currency',400,'币种']])s+=wire(id,`M ${end+200} ${y} H 1370`)+tag(id,1120,y-22,160,label);
+s+='</g>';
+}else{s+=wire('amount',`M ${end+30} 345 H 1380`)+tag('amount',1120,323,160,'+ 金额')}
+s+='</g>';
+}else{
+s+=wire('request',`M ${end} 230 H 1430`);
+s+=tag('request',1040,208,170,'+ 支付请求');
+s+=text(1125,182,'产生 → 传输','small','middle');
+s+=text(1125,294,'点击这条线，变宽后查看带内子数据','small','middle');
+}
+s+=wire('result',`M 1430 510 H ${end}`,'return');
+s+=selectable('result',`<rect class="tag" x="1040" y="485" width="170" height="50" rx="5"/>${text(1125,517,'支付结果','data-label','middle')}`);
+s+=text(1125,565,'← 返回 · 结构尚未精化','small','middle');
+s+=text(40,603,'没有第二条“已支付订单”线；状态影响见下方详情。','small');
+document.getElementById('diagram').innerHTML=s;
+const views={overview:['0 0 1640 640','总览 · 仅浏览'],payment:['450 80 520 540','总览 › 支付处理 · 订单字段进入，支付请求发出'],request:['510 150 1130 440','总览 › 支付请求 · 请求组装 → 支付渠道'],amount:['840 165 610 300','总览 › 支付请求 › 金额 · 请求组装 → 支付渠道']};
+document.getElementById('diagram').setAttribute('viewBox',views[state.view][0]);
+document.getElementById('view-path').textContent=views[state.view][1];
+document.getElementById('abstract-view').disabled=state.view==='overview';
+for(const [key,id,name] of [['payment','expand-payment','支付处理'],['request','expand-request','支付请求'],['amount','expand-amount','金额']]){const b=document.getElementById(id);b.textContent=(state[key]?'折叠':'展开')+name;b.setAttribute('aria-pressed',String(state[key]))}
+document.getElementById('expand-amount').disabled=!state.request;
+inspect();
+}
+for(const [key,id] of [['payment','expand-payment'],['request','expand-request'],['amount','expand-amount']]){document.getElementById(id).addEventListener('click',()=>{state[key]=!state[key];state.view=state[key]?key:(key==='amount'?'request':'overview');if(key==='request'&&!state.request){state.amount=false;if(['requestOrder','amount','value','currency'].includes(state.selected))state.selected='request'}if(key==='payment'&&!state.payment&&['assembly','handler','assemblyAccess','handlerAccess'].includes(state.selected))state.selected='payment';if(key==='amount'&&!state.amount&&['value','currency'].includes(state.selected))state.selected='amount';render()})}
+document.getElementById('abstract-view').addEventListener('click',()=>{if(state.view!=='overview')document.getElementById('expand-'+state.view).click()});
+document.getElementById('reset-view').addEventListener('click',()=>{Object.assign(state,{payment:false,request:false,amount:false,selected:'order',view:'overview'});render()});
+const diagram=document.getElementById('diagram');
+function select(event){const target=event.target.closest('[data-select]');if(target){state.selected=target.dataset.select;if(state.selected==='request'||state.selected==='amount'){document.getElementById('expand-'+state.selected).click();return}diagram.querySelectorAll('[data-select]').forEach(el=>el.classList.toggle('selected',el.dataset.select===state.selected));inspect()}}
+diagram.addEventListener('click',select);diagram.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();select(event)}});
+render();
+</script>
+</body>
+</html>

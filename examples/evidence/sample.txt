@@ -1,0 +1,18 @@
+// Example evidence for the CLI self-test.
+// It is intentionally small and does not describe a real repository.
+class OrderController {
+  pay(orderId) { return orderService.pay(orderId); }
+}
+class OrderService {
+  pay(orderId) { return orderMapper.insert(orderId); }
+}
+class OrderMapper {
+  insert(orderId) { return db.orders.insert(orderId); }
+}
+class PayCallback {
+  receive(payload) { return orderService.markPaid(payload); }
+}
+class CustomerMaster {
+  find(customerId) { return db.customers.find(customerId); }
+}
+// End of example evidence.

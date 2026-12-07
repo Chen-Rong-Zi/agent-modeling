@@ -1,0 +1,330 @@
+{
+  "id": "order-demo",
+  "root": {
+    "id": "system",
+    "name": "交易系统",
+    "children": [
+      {
+        "id": "a",
+        "name": "入口",
+        "ports": [
+          {
+            "id": "order",
+            "direction": "out",
+            "data": "order",
+            "bind": [
+              [
+                "source-one",
+                "order"
+              ],
+              [
+                "source-two",
+                "order"
+              ]
+            ]
+          },
+          {
+            "id": "id",
+            "direction": "out",
+            "data": "order-id"
+          }
+        ],
+        "children": [
+          {
+            "id": "source-one",
+            "name": "订单来源1",
+            "ports": [
+              {
+                "id": "order",
+                "direction": "out",
+                "data": "order"
+              }
+            ]
+          },
+          {
+            "id": "source-two",
+            "name": "订单来源2",
+            "ports": [
+              {
+                "id": "order",
+                "direction": "out",
+                "data": "order"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "b",
+        "name": "订单模块",
+        "ports": [
+          {
+            "id": "order",
+            "direction": "in",
+            "data": "order",
+            "bind": [
+              [
+                "record",
+                "order"
+              ],
+              [
+                "observer",
+                "id"
+              ]
+            ]
+          },
+          {
+            "id": "request",
+            "direction": "out",
+            "data": "request",
+            "bind": [
+              [
+                "record",
+                "request"
+              ]
+            ]
+          },
+          {
+            "id": "result",
+            "direction": "in",
+            "data": "result",
+            "bind": [
+              [
+                "record",
+                "result"
+              ]
+            ]
+          }
+        ],
+        "children": [
+          {
+            "id": "record",
+            "name": "订单数据",
+            "ports": [
+              {
+                "id": "order",
+                "direction": "in",
+                "data": "order"
+              },
+              {
+                "id": "request",
+                "direction": "out",
+                "data": "request"
+              },
+              {
+                "id": "result",
+                "direction": "in",
+                "data": "result"
+              }
+            ],
+            "changes": [
+              {
+                "on": "result",
+                "target": "order",
+                "text": "支付成功：待支付变为已支付；失败：保持待支付"
+              }
+            ],
+            "lineage": [
+              {
+                "from": "order-amount",
+                "to": "request-amount"
+              },
+              {
+                "from": "order-id",
+                "to": "request-number"
+              }
+            ]
+          },
+          {
+            "id": "observer",
+            "name": "订单号观察",
+            "ports": [
+              {
+                "id": "id",
+                "direction": "in",
+                "data": "order-id",
+                "bind": [
+                  [
+                    "deep",
+                    "id"
+                  ],
+                  [
+                    "deep-other",
+                    "id"
+                  ]
+                ]
+              }
+            ],
+            "children": [
+              {
+                "id": "deep",
+                "name": "深层观察1",
+                "ports": [
+                  {
+                    "id": "id",
+                    "direction": "in",
+                    "data": "order-id"
+                  }
+                ]
+              },
+              {
+                "id": "deep-other",
+                "name": "深层观察2",
+                "ports": [
+                  {
+                    "id": "id",
+                    "direction": "in",
+                    "data": "order-id"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "audit",
+            "name": "请求审计",
+            "ports": [
+              {
+                "id": "request",
+                "direction": "in",
+                "data": "request"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c",
+        "name": "支付渠道",
+        "ports": [
+          {
+            "id": "request",
+            "direction": "in",
+            "data": "request"
+          },
+          {
+            "id": "result",
+            "direction": "out",
+            "data": "result"
+          }
+        ]
+      }
+    ]
+  },
+  "data": [
+    {
+      "id": "order",
+      "name": "订单",
+      "components": [
+        {
+          "id": "order-id",
+          "name": "订单号"
+        },
+        {
+          "id": "order-amount",
+          "name": "金额"
+        },
+        {
+          "id": "order-status",
+          "name": "状态",
+          "description": "待支付 / 已支付"
+        }
+      ]
+    },
+    {
+      "id": "request",
+      "name": "支付请求",
+      "components": [
+        {
+          "id": "request-number",
+          "name": "请求订单号"
+        },
+        {
+          "id": "request-amount",
+          "name": "请求金额",
+          "components": [
+            {
+              "id": "amount-value",
+              "name": "数值"
+            },
+            {
+              "id": "amount-currency",
+              "name": "币种"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "result",
+      "name": "支付结果"
+    }
+  ],
+  "connections": [
+    {
+      "data": "order",
+      "from": [
+        "a",
+        "order"
+      ],
+      "to": [
+        [
+          "b",
+          "order"
+        ]
+      ]
+    },
+    {
+      "data": "request",
+      "from": [
+        "b",
+        "request"
+      ],
+      "to": [
+        [
+          "c",
+          "request"
+        ]
+      ]
+    },
+    {
+      "data": "result",
+      "from": [
+        "c",
+        "result"
+      ],
+      "to": [
+        [
+          "b",
+          "result"
+        ]
+      ]
+    },
+    {
+      "data": "order-id",
+      "from": [
+        "a",
+        "id"
+      ],
+      "to": [
+        [
+          "deep",
+          "id"
+        ]
+      ]
+    },
+    {
+      "data": "request",
+      "from": [
+        "record",
+        "request"
+      ],
+      "to": [
+        [
+          "audit",
+          "request"
+        ]
+      ]
+    }
+  ]
+}

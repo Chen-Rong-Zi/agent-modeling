@@ -1,0 +1,57 @@
+{
+  "name": "system-model-viewer",
+  "version": "1.0.0",
+  "private": false,
+  "description": "Read-only local viewer and CLI for business models and viewer AuthoredModels.",
+  "type": "module",
+  "bin": {
+    "system-model-viewer": "bin/system-model-viewer.js",
+    "smv": "bin/system-model-viewer.js"
+  },
+  "files": [
+    "dist/cli.js",
+    "dist/public",
+    "public/index.html",
+    "bin",
+    "examples/README.md",
+    "examples/business-model.json",
+    "examples/system.json",
+    "examples/evidence/sample.txt",
+    "LICENSE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Chen-Rong-Zi/agent-modeling"
+  },
+  "homepage": "https://github.com/Chen-Rong-Zi/agent-modeling",
+  "bugs": {
+    "url": "https://github.com/Chen-Rong-Zi/agent-modeling/issues"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/build.mjs",
+    "test": "npm run build && node --test dist/test/*.test.js dist/test/cli/*.test.js",
+    "test:viewer": "npm run build && node --test dist/test/*.test.js",
+    "test:cli": "npm run build && node --test dist/test/cli/*.test.js",
+    "start": "node dist/cli.js serve model/system.json",
+    "browser": "npm run build && node dist/test/native-browser-check.js",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@xyflow/react": "^13.0.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2"
+  }
+}

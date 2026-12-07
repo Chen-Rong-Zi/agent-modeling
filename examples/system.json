@@ -1,0 +1,73 @@
+{
+  "id": "order-payment-example",
+  "root": {
+    "id": "root",
+    "name": "订单支付示例",
+    "children": [
+      {
+        "id": "controller",
+        "name": "OrderController",
+        "ports": [
+          {"id": "out", "direction": "out", "data": "command"}
+        ]
+      },
+      {
+        "id": "service",
+        "name": "OrderService",
+        "ports": [
+          {"id": "in", "direction": "in", "data": "command"},
+          {"id": "out", "direction": "out", "data": "record"}
+        ]
+      },
+      {
+        "id": "mapper",
+        "name": "OrderMapper",
+        "ports": [
+          {"id": "in", "direction": "in", "data": "record"}
+        ]
+      }
+    ]
+  },
+  "data": [
+    {"id": "command", "name": "订单命令"},
+    {"id": "record", "name": "订单持久化记录"}
+  ],
+  "connections": [
+    {
+      "data": "command",
+      "from": ["controller", "out"],
+      "to": [["service", "in"]],
+      "flow": {
+        "id": "F-command",
+        "chains": [{"id": "chain-command", "step": 1}],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "controller",
+        "consumer": "service",
+        "payload": "command",
+        "trigger": "提交支付",
+        "postcondition": "service 接收 command"
+      }
+    },
+    {
+      "data": "record",
+      "from": ["service", "out"],
+      "to": [["mapper", "in"]],
+      "flow": {
+        "id": "F-record",
+        "chains": [{"id": "chain-record", "step": 1}],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "service",
+        "consumer": "mapper",
+        "payload": "record",
+        "trigger": "生成记录",
+        "postcondition": "mapper 接收 record"
+      }
+    }
+  ],
+  "chains": [
+    {"id": "chain-command", "name": "命令链"},
+    {"id": "chain-record", "name": "持久化链"}
+  ]
+}
