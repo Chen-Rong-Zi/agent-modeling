@@ -912,24 +912,46 @@ async function main() {
       "invalid refresh is traced",
     );
     const errorLayout = await evaluate(`(()=>{
-      const s=document.querySelector('#status').getBoundingClientRect();
-      const t=document.querySelector('.toolbar').getBoundingClientRect();
-      const overlap=!(s.right<=t.left||s.left>=t.right||s.bottom<=t.top||s.top>=t.bottom);
-      const el=document.querySelector('#status');
-      return {status:s.toJSON(),toolbar:t.toJSON(),overlap,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,innerW:innerWidth,innerH:innerHeight};
+      const status=document.querySelector('#status');
+      const toast=document.querySelector('.viewer-toast');
+      const toolbar=document.querySelector('.toolbar');
+      const s=status.getBoundingClientRect();
+      const t=toolbar.getBoundingClientRect();
+      const toastBox=toast?toast.getBoundingClientRect():null;
+      const style=getComputedStyle(toolbar);
+      return {
+        statusHidden:s.width<=1&&s.height<=1,
+        statusRole:status.getAttribute('role'),
+        statusLive:status.getAttribute('aria-live'),
+        statusText:status.textContent,
+        toastText:toast?.textContent??null,
+        toastState:toast?.dataset.state??null,
+        toast:toastBox?toastBox.toJSON():null,
+        toastToolbarOverlap:toastBox?!(toastBox.right<=t.left||toastBox.left>=t.right||toastBox.bottom<=t.top||toastBox.top>=t.bottom):null,
+        toolbar:{left:t.left,right:t.right,top:t.top,bottom:t.bottom,background:style.backgroundColor,border:style.borderTopWidth,shadow:style.boxShadow,position:style.position},
+        headerPresent:!!document.querySelector('header,.eyebrow,.intro,.status-block,.model-mode-note,.selection-note'),
+        innerW:innerWidth,innerH:innerHeight
+      };
     })()`);
-    assert.equal(errorLayout.overlap, false, "error status is not covered by the toolbar");
+    assert.equal(errorLayout.statusHidden, true, "live status is visually hidden");
+    assert.equal(errorLayout.statusRole, "status", "live status keeps role=status");
+    assert.equal(errorLayout.statusLive, "polite", "live status keeps aria-live");
+    assert.match(errorLayout.statusText, /保留上次有效视图/, "live status retains the error text");
+    assert.match(errorLayout.toastText, /保留上次有效视图/, "error toast exposes the failure");
+    assert.equal(errorLayout.toastState, "error", "error toast carries the error state");
+    assert.equal(errorLayout.toastToolbarOverlap, false, "error toast is not covered by the toolbar");
     assert.ok(
-      errorLayout.status.top >= 0 &&
-        errorLayout.status.bottom <= errorLayout.innerH &&
-        errorLayout.status.left >= 0 &&
-        errorLayout.status.right <= errorLayout.innerW,
-      "error status is fully inside the viewport",
+      errorLayout.toast.top >= 0 &&
+        errorLayout.toast.bottom <= errorLayout.innerH &&
+        errorLayout.toast.left >= 0 &&
+        errorLayout.toast.right <= errorLayout.innerW,
+      "error toast is fully inside the viewport",
     );
-    assert.ok(
-      errorLayout.scrollHeight <= errorLayout.clientHeight + 1,
-      "error status text is not clipped",
-    );
+    assert.equal(errorLayout.headerPresent, false, "page header markup is removed");
+    assert.equal(errorLayout.toolbar.background, "rgba(0, 0, 0, 0)", "toolbar has no card background");
+    assert.equal(errorLayout.toolbar.border, "0px", "toolbar has no border");
+    assert.equal(errorLayout.toolbar.shadow, "none", "toolbar has no shadow");
+    assert.equal(errorLayout.toolbar.position, "absolute", "toolbar floats above the canvas");
     await screenshot("native-invalid-retained");
     const recoveryStart = await evaluate(`window.__viewerTrace.length`);
     await writeFile(modelPath, originalModel);
@@ -950,20 +972,160 @@ async function main() {
     const narrow = JSON.parse(
       String(
         await evaluate(`JSON.stringify((()=>{
-          const se=document.scrollingElement; const canvas=document.querySelector('.canvas-panel').getBoundingClientRect(); const toolbar=document.querySelector('.toolbar').getBoundingClientRect(); const mini=document.querySelector('.react-flow__minimap');
-          return {docW:se.scrollWidth, innerW:innerWidth, docH:se.scrollHeight, innerH:innerHeight, canvas:{w:canvas.width,h:canvas.height}, toolbarPos:getComputedStyle(document.querySelector('.toolbar')).position, toolbar:{left:toolbar.left,right:toolbar.right}, mini:mini?getComputedStyle(mini).display:null, bodyOverflow:getComputedStyle(document.body).overflow};
+          const se=document.scrollingElement;
+          const canvas=document.querySelector('.canvas-panel').getBoundingClientRect();
+          const toolbarEl=document.querySelector('.toolbar');
+          const toolbar=toolbarEl.getBoundingClientRect();
+          const guide=document.querySelector('.flow-guide')?.getBoundingClientRect();
+          const controls=document.querySelector('.react-flow__controls')?.getBoundingClientRect();
+          const mini=document.querySelector('.react-flow__minimap');
+          const overlap=(a,b)=>!!a&&!!b&&!(a.right<=b.left||a.left>=b.right||a.bottom<=b.top||a.top>=b.bottom);
+          const style=getComputedStyle(toolbarEl);
+          const queryButton=document.querySelector('#query-toggle').getBoundingClientRect();
+          const hit=document.elementFromPoint(queryButton.x+queryButton.width/2,queryButton.y+queryButton.height/2);
+          return {
+            docW:se.scrollWidth, innerW:innerWidth, docH:se.scrollHeight, innerH:innerHeight,
+            canvas:{w:canvas.width,h:canvas.height,top:canvas.top,bottom:canvas.bottom},
+            toolbarPos:style.position, toolbarBackground:style.backgroundColor, toolbarBorder:style.borderTopWidth, toolbarShadow:style.boxShadow,
+            toolbar:{left:toolbar.left,right:toolbar.right,top:toolbar.top,bottom:toolbar.bottom,height:toolbar.height},
+            guide:guide?{top:guide.top,bottom:guide.bottom}:null,
+            toolbarGuideOverlap:overlap(toolbar,guide),
+            controlsToolbarOverlap:overlap(toolbar,controls),
+            queryButtonHit:hit===document.querySelector('#query-toggle')||document.querySelector('#query-toggle').contains(hit),
+            mini:mini?getComputedStyle(mini).display:null,
+            bodyOverflow:getComputedStyle(document.body).overflow,
+            headerPresent:!!document.querySelector('header,.eyebrow,.intro,.status-block,.model-mode-note,.selection-note')
+          };
         })())`),
       ),
     );
     assert.ok(narrow.docW <= narrow.innerW + 1, "narrow layout has no horizontal overflow");
     assert.ok(narrow.canvas.h >= 260, "narrow canvas keeps usable height");
-    assert.ok(
-      ["static", "relative"].includes(narrow.toolbarPos),
-      "narrow toolbar stays in normal flow",
-    );
+    assert.equal(narrow.toolbarPos, "absolute", "narrow toolbar floats above the canvas");
+    assert.equal(narrow.toolbarBackground, "rgba(0, 0, 0, 0)", "narrow toolbar background is transparent");
+    assert.equal(narrow.toolbarBorder, "0px", "narrow toolbar has no border");
+    assert.equal(narrow.toolbarShadow, "none", "narrow toolbar has no shadow");
     assert.ok(narrow.toolbar.left >= 0 && narrow.toolbar.right <= narrow.innerW, "narrow toolbar stays in viewport");
+    assert.equal(narrow.toolbarGuideOverlap, false, "narrow toolbar does not cover the flow guide");
+    assert.equal(narrow.controlsToolbarOverlap, false, "narrow toolbar does not cover React Flow controls");
+    assert.ok(narrow.toolbar.height <= narrow.canvas.h * 0.5, "narrow toolbar leaves most of the canvas usable");
+    assert.equal(narrow.queryButtonHit, true, "narrow toolbar buttons stay clickable");
+    assert.equal(narrow.headerPresent, false, "narrow page header markup is removed");
     assert.equal(narrow.mini, "none", "minimap is hidden on narrow screens");
     assert.equal(narrow.bodyOverflow, "auto", "narrow page can scroll instead of clipping");
+    const crumbStrip = JSON.parse(
+      String(
+        await evaluate(`JSON.stringify((()=>{
+          const crumbs=document.querySelector('#breadcrumbs');
+          const box=crumbs.getBoundingClientRect();
+          const buttons=[...crumbs.querySelectorAll('button')];
+          const last=buttons.length?buttons[buttons.length-1].getBoundingClientRect():null;
+          const x=last?Math.min(box.right-12,last.right+40):box.left+box.width/2;
+          const y=box.top+box.height/2;
+          const hit=document.elementFromPoint(x,y);
+          return {
+            box:{left:box.left,right:box.right,top:box.top,bottom:box.bottom},
+            button:last?{left:last.left,right:last.right,top:last.top,bottom:last.bottom,cx:last.left+last.width/2,cy:last.top+last.height/2}:null,
+            point:{x,y},
+            hitPane:!!hit?.closest('.react-flow__pane'),
+            pointer:getComputedStyle(crumbs).pointerEvents,
+            buttonPointer:last?getComputedStyle(crumbs.querySelector('button')).pointerEvents:null
+          };
+        })())`),
+      ),
+    );
+    assert.equal(crumbStrip.pointer, "none", "breadcrumb container does not capture blank strip gestures");
+    assert.equal(crumbStrip.buttonPointer, "auto", "breadcrumb buttons remain clickable");
+    assert.equal(crumbStrip.hitPane, true, "breadcrumb blank strip hit-tests to the canvas pane");
+    assert.ok(
+      crumbStrip.point.x > crumbStrip.button.right,
+      "gesture point is inside the blank breadcrumb strip",
+    );
+    const crumbPanBefore = await transform();
+    await cdp!.call("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      button: "left",
+      clickCount: 1,
+      x: crumbStrip.point.x,
+      y: crumbStrip.point.y,
+    });
+    for (let step = 1; step <= 4; step++) {
+      await cdp!.call("Input.dispatchMouseEvent", {
+        type: "mouseMoved",
+        buttons: 1,
+        x: crumbStrip.point.x - (18 * step) / 4,
+        y: crumbStrip.point.y - (11 * step) / 4,
+      });
+      await new Promise((resolveWait) => setTimeout(resolveWait, 30));
+    }
+    await cdp!.call("Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      button: "left",
+      clickCount: 1,
+      x: crumbStrip.point.x - 18,
+      y: crumbStrip.point.y - 11,
+    });
+    await new Promise((resolveWait) => setTimeout(resolveWait, 300));
+    const crumbPanAfter = await transform();
+    assert.notEqual(
+      crumbPanAfter,
+      crumbPanBefore,
+      "drag inside the breadcrumb blank strip pans the canvas",
+    );
+    const crumbZoomBefore = await zoomOf();
+    await cdp!.call("Input.dispatchMouseEvent", {
+      type: "mouseWheel",
+      x: crumbStrip.point.x,
+      y: crumbStrip.point.y,
+      deltaX: 0,
+      deltaY: 120,
+    });
+    await new Promise((resolveWait) => setTimeout(resolveWait, 300));
+    const crumbZoomAfter = await zoomOf();
+    assert.notEqual(
+      crumbZoomAfter,
+      crumbZoomBefore,
+      "wheel inside the breadcrumb blank strip zooms the canvas",
+    );
+    await screenshot("native-narrow-crumb-strip-gesture");
+    const crumbClickBefore = await transform();
+    await cdp!.call("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      button: "left",
+      clickCount: 1,
+      x: crumbStrip.button.cx,
+      y: crumbStrip.button.cy,
+    });
+    await cdp!.call("Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      button: "left",
+      clickCount: 1,
+      x: crumbStrip.button.cx,
+      y: crumbStrip.button.cy,
+    });
+    await new Promise((resolveWait) => setTimeout(resolveWait, 500));
+    const crumbClickAfter = await transform();
+    assert.notEqual(
+      crumbClickAfter,
+      crumbClickBefore,
+      "breadcrumb button still navigates the canvas",
+    );
+    console.log(
+      `CRUMB_STRIP_METRICS=${JSON.stringify({
+        pointer: crumbStrip.pointer,
+        buttonPointer: crumbStrip.buttonPointer,
+        blankStripWidth: Math.round(
+          crumbStrip.box.right - crumbStrip.button.right,
+        ),
+        hitPane: crumbStrip.hitPane,
+        panBefore: crumbPanBefore,
+        panAfter: crumbPanAfter,
+        zoomBefore: crumbZoomBefore,
+        zoomAfter: crumbZoomAfter,
+        clickBefore: crumbClickBefore,
+        clickAfter: crumbClickAfter,
+      })}`,
+    );
     await evaluate(`window.scrollTo(0, document.scrollingElement.scrollHeight)`);
     await new Promise((resolveWait) => setTimeout(resolveWait, 200));
     const bottom = await evaluate(`(()=>{const r=document.querySelector('.inspector').getBoundingClientRect();return {bottom:r.bottom+scrollY,doc:document.scrollingElement.scrollHeight,scrollY,innerH:innerHeight};})()`);
@@ -978,23 +1140,32 @@ async function main() {
     await clickElement("#refresh");
     await wait(`document.querySelector('#status')?.dataset.state === 'error'`);
     const narrowError = await evaluate(`(()=>{
-      const s=document.querySelector('#status').getBoundingClientRect();
-      const t=document.querySelector('.toolbar').getBoundingClientRect();
-      const el=document.querySelector('#status');
-      const overlap=!(s.right<=t.left||s.left>=t.right||s.bottom<=t.top||s.top>=t.bottom);
-      return {status:s.toJSON(),toolbar:t.toJSON(),overlap,scrollHeight:el.scrollHeight,clientHeight:el.clientHeight,innerW:innerWidth,innerH:innerHeight};
+      const status=document.querySelector('#status');
+      const toast=document.querySelector('.viewer-toast');
+      const toolbar=document.querySelector('.toolbar').getBoundingClientRect();
+      const s=status.getBoundingClientRect();
+      const toastBox=toast?toast.getBoundingClientRect():null;
+      return {
+        statusHidden:s.width<=1&&s.height<=1,
+        statusText:status.textContent,
+        toastText:toast?.textContent??null,
+        toastState:toast?.dataset.state??null,
+        toast:toastBox?toastBox.toJSON():null,
+        toastToolbarOverlap:toastBox?!(toastBox.right<=toolbar.left||toastBox.left>=toolbar.right||toastBox.bottom<=toolbar.top||toastBox.top>=toolbar.bottom):null,
+        innerW:innerWidth,innerH:innerHeight
+      };
     })()`);
-    assert.equal(narrowError.overlap, false, "narrow error status is not covered by the toolbar");
+    assert.equal(narrowError.statusHidden, true, "narrow live status is visually hidden");
+    assert.match(narrowError.statusText, /保留上次有效视图/, "narrow live status retains the error text");
+    assert.match(narrowError.toastText, /保留上次有效视图/, "narrow error toast exposes the failure");
+    assert.equal(narrowError.toastState, "error", "narrow error toast carries the error state");
+    assert.equal(narrowError.toastToolbarOverlap, false, "narrow error toast is not covered by the toolbar");
     assert.ok(
-      narrowError.status.top >= 0 &&
-        narrowError.status.bottom <= narrowError.innerH &&
-        narrowError.status.left >= 0 &&
-        narrowError.status.right <= narrowError.innerW,
-      "narrow error status is fully inside the viewport",
-    );
-    assert.ok(
-      narrowError.scrollHeight <= narrowError.clientHeight + 1,
-      "narrow error status text is not clipped",
+      narrowError.toast.top >= 0 &&
+        narrowError.toast.bottom <= narrowError.innerH &&
+        narrowError.toast.left >= 0 &&
+        narrowError.toast.right <= narrowError.innerW,
+      "narrow error toast is fully inside the viewport",
     );
     await writeFile(modelPath, originalModel);
     await clickElement("#refresh");

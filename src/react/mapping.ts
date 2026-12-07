@@ -1502,6 +1502,7 @@ export function viewportForBox(
   width: number,
   height: number,
   minZoom = 0,
+  topInset = 0,
 ): Viewport | undefined {
   const [x, y, boxWidth, boxHeight] = box.split(" ").map(Number);
   if (
@@ -1511,7 +1512,9 @@ export function viewportForBox(
   ) {
     return undefined;
   }
-  const fitZoom = Math.min(width / boxWidth, height / boxHeight);
+  const inset = Math.min(Math.max(0, topInset), Math.max(0, height - 1));
+  const usableHeight = Math.max(1, height - inset);
+  const fitZoom = Math.min(width / boxWidth, usableHeight / boxHeight);
   const zoom = Math.max(minZoom, fitZoom);
   if (zoom > fitZoom) {
     // The focused region cannot fit at the readable minimum. Anchor its
@@ -1520,13 +1523,13 @@ export function viewportForBox(
     const padding = Math.min(24, Math.max(8, Math.min(width, height) * 0.06));
     return {
       x: padding - x * zoom,
-      y: padding - y * zoom,
+      y: inset + padding - y * zoom,
       zoom,
     };
   }
   return {
     x: width / 2 - (x + boxWidth / 2) * zoom,
-    y: height / 2 - (y + boxHeight / 2) * zoom,
+    y: inset + usableHeight / 2 - (y + boxHeight / 2) * zoom,
     zoom,
   };
 }

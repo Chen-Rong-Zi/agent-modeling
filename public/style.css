@@ -42,43 +42,44 @@ button:focus-visible,[tabindex="0"]:focus-visible{outline:3px solid var(--accent
   position:relative;
   overflow:hidden;
 }
-.app-shell>header{
-  display:flex;
-  justify-content:space-between;
-  align-items:flex-start;
-  gap:24px;
-  flex-wrap:wrap;
-  position:relative;
-  z-index:6;
-  flex:none;
+.status-sr{
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:-1px;
+  overflow:hidden;
+  clip:rect(0,0,0,0);
+  clip-path:inset(50%);
+  white-space:nowrap;
+  border:0;
 }
-.eyebrow{font-size:11px;letter-spacing:.12em;color:var(--accent);margin:0 0 6px}
-h1{font-size:clamp(24px,3vw,34px);line-height:1.25;margin:0;letter-spacing:.02em}
-.intro{color:var(--muted);margin:8px 0 0;max-width:60ch}
-.status-block{display:grid;gap:4px;justify-items:end;max-width:min(580px,100%)}
-.status{margin:0;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
-.status[data-state="error"]{color:var(--focus);font-weight:600}
-.model-mode-note{margin:0;color:var(--muted);font-size:11px}
-.selection-note{margin:0;color:var(--accent);font-size:12px}
 .toolbar{
-  position:relative;
-  z-index:9;
-  align-self:center;
+  position:absolute;
+  top:8px;
+  left:8px;
+  right:8px;
+  z-index:20;
   display:flex;
   align-items:center;
   gap:8px;
   flex-wrap:wrap;
-  max-width:calc(100% - 32px);
-  background:color-mix(in srgb,var(--paper) 94%,transparent);
-  padding:6px;
-  border:1px solid var(--rule);
-  border-radius:8px;
-  box-shadow:0 3px 14px #0002;
+  justify-content:flex-start;
+  max-width:none;
+  padding:0;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+  pointer-events:none;
 }
+.toolbar>*{pointer-events:auto}
 .breadcrumbs{list-style:none;display:flex;gap:6px;align-items:center;padding:0;margin:0 0 0 4px;color:var(--muted);font-size:13px;flex-wrap:wrap}
 .breadcrumbs li{display:flex;align-items:center;gap:6px}
 .breadcrumbs li+li::before{content:"›";color:var(--accent)}
+.breadcrumbs,.breadcrumbs li{pointer-events:none}
 .breadcrumbs button{font-size:12px;padding:3px 7px;background:var(--soft)}
+.breadcrumbs button{pointer-events:auto}
 .file-input{
   position:absolute;
   width:1px;
@@ -171,6 +172,7 @@ h1{font-size:clamp(24px,3vw,34px);line-height:1.25;margin:0;letter-spacing:.02em
   min-height:0;
   display:flex;
   flex-direction:column;
+  position:relative;
   margin:0;
   background:var(--paper);
   border:1px solid var(--rule);
@@ -207,15 +209,41 @@ figcaption{
 .inspector p{margin:0;display:grid;gap:3px;align-content:start;overflow-wrap:anywhere}
 .inspector strong{font-size:12px;letter-spacing:.04em;color:var(--muted);font-weight:600}
 .inspector p:first-child strong{color:var(--accent)}
+.viewer-toast{
+  position:fixed;
+  left:50%;
+  bottom:14px;
+  transform:translateX(-50%);
+  z-index:40;
+  width:max-content;
+  max-width:min(680px,calc(100vw - 20px));
+  padding:7px 12px;
+  border:1px solid var(--rule);
+  border-radius:7px;
+  background:color-mix(in srgb,var(--paper) 94%,transparent);
+  color:var(--muted);
+  font-size:12px;
+  box-shadow:0 3px 14px #0003;
+  overflow-wrap:anywhere;
+  pointer-events:none;
+}
+.viewer-toast[data-state="error"]{
+  border-color:color-mix(in srgb,var(--focus) 65%,var(--rule));
+  background:color-mix(in srgb,var(--paper) 90%,#f7d9bd);
+  color:var(--focus);
+  font-weight:600;
+}
 .trace-panel{display:none}
 @media(max-width:760px){
   body{overflow:auto}
   .app-shell{height:auto;min-height:100dvh;overflow:visible;padding:8px 10px;gap:6px}
-  .app-shell>header{flex-direction:column;gap:6px}
-  h1{font-size:22px;line-height:1.25;overflow-wrap:anywhere}
-  .status-block{justify-items:start;max-width:100%}
-  .status{font-size:12px}
-  .toolbar{position:relative;align-self:stretch;width:100%;justify-content:flex-start;max-width:none;box-shadow:none}
+  .toolbar{top:6px;left:6px;right:6px;align-self:auto;width:auto;max-width:none;gap:5px;padding:0;background:transparent;border:0;box-shadow:none}
+  .toolbar button,.toolbar .edge-style select,.toolbar .breadcrumbs{font-size:11px}
+  .toolbar button{padding:4px 7px}
+  .toolbar .edge-style{gap:3px;font-size:11px}
+  .toolbar .edge-style select{padding:4px 5px}
+  .toolbar .breadcrumbs{gap:3px;margin-left:0}
+  .toolbar .breadcrumbs button{padding:2px 5px;font-size:11px}
   .query-panel{max-height:none;padding:10px}
   .query-flow-controls{grid-template-columns:1fr}
   .query-results,.query-flow-results{max-height:none;grid-template-columns:1fr}

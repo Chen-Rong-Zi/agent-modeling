@@ -223,6 +223,10 @@ function Viewer() {
   const [queryHighlight, setQueryHighlight] = useState<QueryHighlight>();
   const [modelSource, setModelSource] = useState<ModelSource>("server");
   const [uploading, setUploading] = useState(false);
+  const [toast, setToast] = useState<
+    { text: string; state: StatusState; id: number } | undefined
+  >();
+  const toastIdRef = useRef(0);
   const [traceRows, setTraceRows] = useState<TraceEvent[]>([]);
   const [nodeOffsets, setNodeOffsets] = useState<NodeOffsets>(
     readSavedNodeOffsets,
@@ -283,6 +287,17 @@ function Viewer() {
   );
 
   useEffect(() => {
+    if (!status.text) return;
+    const id = ++toastIdRef.current;
+    setToast({ text: status.text, state: status.state, id });
+    if (status.state === "error") return;
+    const timer = window.setTimeout(() => {
+      setToast((visible) => (visible?.id === id ? undefined : visible));
+    }, 3200);
+    return () => window.clearTimeout(timer);
+  }, [status]);
+
+  useEffect(() => {
     if (queryOpen) setInspectorCollapsed(true);
   }, [queryOpen]);
 
@@ -299,6 +314,25 @@ function Viewer() {
     // rounding in the viewport transform can never land at 11.9999px.
     return Math.min(1, Math.max(0.5, 12.05 / base));
   }, []);
+
+  const toolbarInset = useCallback(() => {
+    const toolbar =
+      containerRef.current?.parentElement?.querySelector<HTMLElement>(
+        ".toolbar",
+      );
+    const height = toolbar?.getBoundingClientRect().height ?? 0;
+    return Math.ceil(height) + 10;
+  }, []);
+
+  const fitPadding = useCallback(
+    () => ({
+      top: toolbarInset(),
+      right: 0,
+      bottom: 0,
+      left: 0,
+    }),
+    [toolbarInset],
+  );
 
   useEffect(() => {
     const syncChainStepsToViewport = () => {
@@ -547,7 +581,7 @@ function Viewer() {
       cameraRef.current = undefined;
       if (request.kind === "fit") {
         void flow.fitView({
-          padding: 0.08,
+          padding: fitPadding(),
           duration: 0,
           minZoom: 0.08,
         });
@@ -557,13 +591,14 @@ function Viewer() {
           element.clientWidth,
           element.clientHeight,
           readableMinZoom(),
+          toolbarInset(),
         );
         if (viewport) void flow.setViewport(viewport, { duration: 0 });
       }
       initializedRef.current = true;
     }, 60);
     return () => window.clearTimeout(timer);
-  }, [scene, flow, readableMinZoom]);
+  }, [scene, fitPadding, flow, readableMinZoom, toolbarInset]);
 
   useEffect(() => {
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
@@ -588,7 +623,7 @@ function Viewer() {
       ) {
         cameraRef.current = { kind: "fit" };
         void flow.fitView({
-          padding: 0.08,
+          padding: fitPadding(),
           duration: 0,
           minZoom: 0.08,
         });
@@ -596,7 +631,7 @@ function Viewer() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [commitView, flow, queryHighlight]);
+  }, [commitView, fitPadding, flow, queryHighlight]);
 
   const select = useCallback(
     (selection?: Selection) => {
@@ -749,7 +784,7 @@ function Viewer() {
           // viewport, so rapid step clicks can focus the wrong pair.
           void flow.fitView({
             nodes: [...wanted].map((id) => ({ id })),
-            padding: 0.1,
+            padding: fitPadding(),
             minZoom: 0.08,
             maxZoom: 1,
             duration: 0,
@@ -757,7 +792,7 @@ function Viewer() {
         });
       });
     },
-    [flow, readableMinZoom],
+    [fitPadding, flow, readableMinZoom],
   );
   const fitChain = useCallback(
     (chainId: string) => {
@@ -776,13 +811,13 @@ function Viewer() {
       if (!ids.length) return;
       void flow.fitView({
         nodes: ids.map((id) => ({ id })),
-        padding: 0.24,
+        padding: fitPadding(),
         minZoom: 0.08,
         maxZoom: 1.2,
         duration: 220,
       });
     },
-    [flow, readableMinZoom],
+    [fitPadding, flow, readableMinZoom],
   );
   useEffect(() => {
     const element = containerRef.current;
@@ -826,7 +861,7 @@ function Viewer() {
         window.requestAnimationFrame(() => {
           window.requestAnimationFrame(() => {
             void flow.fitView({
-              padding: 0.08,
+              padding: fitPadding(),
               duration: 220,
               minZoom: 0.08,
             });
@@ -838,7 +873,7 @@ function Viewer() {
         fitChain(chain.id);
       });
     },
-    [flow, fitChain],
+    [fitPadding, flow, fitChain],
   );
   const toggleChainSteps = useCallback(() => {
     const next = !chainStepsOpen;
@@ -1263,189 +1298,23 @@ function Viewer() {
 
   const actions = useMemo(() => ({ select }), [select]);
   const breadcrumbs = scene?.breadcrumbs ?? [];
-  const dataName =
-    selection?.kind === "data"
-      ? current?.index.dataElements.get(selection.id)?.element.name
-      : undefined;
 
   return (
     <ViewerContext.Provider value={actions}>
       <div className="app-shell">
-        <header>
-          <div>
-            <p className="eyebrow">CURATED SYSTEM MODEL · READ ONLY · REACT FLOW</p>
-            <h1>系统模型查看器</h1>
-            <p className="intro">
-              浏览模块边界、明确的数据访问与当前数据流。细化只改变观察粒度，不模拟执行。
-            </p>
-          </div>
-          <div className="status-block">
-            <p
-              id="status"
-              className="status"
-              data-state={status.state}
-              data-model-source={modelSource}
-              data-model-id={current?.model.id}
-              data-uploading={uploading ? "true" : "false"}
-              role="status"
-              aria-live="polite"
-            >
-              {status.text}
-            </p>
-            <p className="model-mode-note">
-              {modelSource === "local"
-                ? "本地模型 · 服务端轮询已暂停"
-                : "服务端模型 · 每 2 秒检查更新"}
-            </p>
-            {dataName ? <p className="selection-note">已选数据：{dataName}</p> : null}
-          </div>
-        </header>
-
-        <nav className="toolbar" aria-label="浏览控制">
-          <button
-            id="query-toggle"
-            type="button"
-            className={queryOpen ? "active" : undefined}
-            aria-expanded={queryOpen}
-            aria-controls="query-panel"
-            disabled={!current}
-            onClick={() => setQueryOpen((value) => !value)}
-          >
-            {queryOpen ? "关闭查询" : "查询"}
-          </button>
-          <button
-            id="upload-model"
-            type="button"
-            disabled={uploading}
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {uploading ? "正在读取…" : "上传模型"}
-          </button>
-          <input
-            ref={fileInputRef}
-            id="model-file"
-            className="file-input"
-            type="file"
-            accept=".json,application/json"
-            aria-label="选择模型 JSON 文件"
-            tabIndex={-1}
-            disabled={uploading}
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              event.currentTarget.value = "";
-              if (file) void handleModelFile(file);
-            }}
-          />
-          {modelSource === "local" ? (
-            <button
-              id="restore-default"
-              type="button"
-              disabled={uploading}
-              onClick={restoreDefaultModel}
-            >
-              恢复默认模型
-            </button>
-          ) : null}
-          <button
-            id="refine"
-            type="button"
-            disabled={!canRefine}
-            onClick={() => {
-              if (!selection) return;
-              navigate(
-                selection.kind === "module"
-                  ? { type: "refine-module", id: selection.id }
-                  : { type: "refine-data", id: selection.id },
-              );
-            }}
-          >
-            ＋ 细化所选
-          </button>
-          <button
-            id="abstract"
-            type="button"
-            disabled={!canAbstract}
-            onClick={() => {
-              if (!selection) return;
-              navigate(
-                selection.kind === "module"
-                  ? { type: "abstract-module", id: selection.id }
-                  : { type: "abstract-data", id: selection.id },
-              );
-            }}
-          >
-            − 抽象所选
-          </button>
-          <button
-            id="overview"
-            type="button"
-            onClick={() => navigate({ type: "overview" })}
-          >
-            总览
-          </button>
-          <button id="expand-all" type="button" onClick={expandAll}>
-            展开全部
-          </button>
-          <button
-            id="refresh"
-            type="button"
-            disabled={modelSource === "local"}
-            title={
-              modelSource === "local"
-                ? "本地模型模式下暂停服务端刷新"
-                : "从服务端重新读取模型"
-            }
-            onClick={() => {
-              loopRef.current?.refresh();
-            }}
-          >
-            刷新
-          </button>
-          <button id="copy-reference" type="button" onClick={() => void copyReference()}>
-            复制引用
-          </button>
-          <button
-            id="toggle-labels"
-            type="button"
-            aria-pressed={!labelsVisible}
-            onClick={() => setLabelsVisible((value) => !value)}
-          >
-            {labelsVisible ? "隐藏名称" : "显示名称"}
-          </button>
-          <label className="edge-style">
-            <span>连线</span>
-            <select
-              id="edge-variant"
-              value={edgeVariant}
-              onChange={(event) =>
-                setEdgeVariant(event.target.value as EdgeVariant)
-              }
-            >
-              <option value="straight">直线</option>
-              <option value="bezier">曲线</option>
-              <option value="smoothstep">折线</option>
-            </select>
-          </label>
-          <ol id="breadcrumbs" className="breadcrumbs" aria-label="当前位置">
-            {breadcrumbs.map((crumb, index) => (
-              <li key={`${crumb.kind ?? "module"}:${crumb.id}:${index}`}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (crumb.kind === "data") {
-                      select({ kind: "data", id: crumb.id });
-                    } else {
-                      select({ kind: "module", id: crumb.id });
-                      navigate({ type: "focus", id: crumb.id });
-                    }
-                  }}
-                >
-                  {crumb.name}
-                </button>
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <p
+          id="status"
+          className="status-sr"
+          data-state={status.state}
+          data-model-source={modelSource}
+          data-model-id={current?.model.id}
+          data-uploading={uploading ? "true" : "false"}
+          data-visually-hidden="true"
+          role="status"
+          aria-live="polite"
+        >
+          {status.text}
+        </p>
 
         {flowChains.length ? (
           <section
@@ -1573,6 +1442,155 @@ function Viewer() {
         ) : null}
 
         <figure className="canvas-panel">
+          <nav className="toolbar" aria-label="浏览控制">
+            <button
+              id="query-toggle"
+              type="button"
+              className={queryOpen ? "active" : undefined}
+              aria-expanded={queryOpen}
+              aria-controls="query-panel"
+              disabled={!current}
+              onClick={() => setQueryOpen((value) => !value)}
+            >
+              {queryOpen ? "关闭查询" : "查询"}
+            </button>
+            <button
+              id="upload-model"
+              type="button"
+              disabled={uploading}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {uploading ? "正在读取…" : "上传模型"}
+            </button>
+            <input
+              ref={fileInputRef}
+              id="model-file"
+              className="file-input"
+              type="file"
+              accept=".json,application/json"
+              aria-label="选择模型 JSON 文件"
+              tabIndex={-1}
+              disabled={uploading}
+              onChange={(event) => {
+                const file = event.currentTarget.files?.[0];
+                event.currentTarget.value = "";
+                if (file) void handleModelFile(file);
+              }}
+            />
+            {modelSource === "local" ? (
+              <button
+                id="restore-default"
+                type="button"
+                disabled={uploading}
+                onClick={restoreDefaultModel}
+              >
+                恢复默认模型
+              </button>
+            ) : null}
+            <button
+              id="refine"
+              type="button"
+              disabled={!canRefine}
+              onClick={() => {
+                if (!selection) return;
+                navigate(
+                  selection.kind === "module"
+                    ? { type: "refine-module", id: selection.id }
+                    : { type: "refine-data", id: selection.id },
+                );
+              }}
+            >
+              ＋ 细化所选
+            </button>
+            <button
+              id="abstract"
+              type="button"
+              disabled={!canAbstract}
+              onClick={() => {
+                if (!selection) return;
+                navigate(
+                  selection.kind === "module"
+                    ? { type: "abstract-module", id: selection.id }
+                    : { type: "abstract-data", id: selection.id },
+                );
+              }}
+            >
+              − 抽象所选
+            </button>
+            <button
+              id="overview"
+              type="button"
+              onClick={() => navigate({ type: "overview" })}
+            >
+              总览
+            </button>
+            <button id="expand-all" type="button" onClick={expandAll}>
+              展开全部
+            </button>
+            <button
+              id="refresh"
+              type="button"
+              disabled={modelSource === "local"}
+              title={
+                modelSource === "local"
+                  ? "本地模型模式下暂停服务端刷新"
+                  : "从服务端重新读取模型"
+              }
+              onClick={() => {
+                loopRef.current?.refresh();
+              }}
+            >
+              刷新
+            </button>
+            <button
+              id="copy-reference"
+              type="button"
+              onClick={() => void copyReference()}
+            >
+              复制引用
+            </button>
+            <button
+              id="toggle-labels"
+              type="button"
+              aria-pressed={!labelsVisible}
+              onClick={() => setLabelsVisible((value) => !value)}
+            >
+              {labelsVisible ? "隐藏名称" : "显示名称"}
+            </button>
+            <label className="edge-style">
+              <span>连线</span>
+              <select
+                id="edge-variant"
+                value={edgeVariant}
+                onChange={(event) =>
+                  setEdgeVariant(event.target.value as EdgeVariant)
+                }
+              >
+                <option value="straight">直线</option>
+                <option value="bezier">曲线</option>
+                <option value="smoothstep">折线</option>
+              </select>
+            </label>
+            <ol id="breadcrumbs" className="breadcrumbs" aria-label="当前位置">
+              {breadcrumbs.map((crumb, index) => (
+                <li key={`${crumb.kind ?? "module"}:${crumb.id}:${index}`}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (crumb.kind === "data") {
+                        select({ kind: "data", id: crumb.id });
+                      } else {
+                        select({ kind: "module", id: crumb.id });
+                        navigate({ type: "focus", id: crumb.id });
+                      }
+                    }}
+                  >
+                    {crumb.name}
+                  </button>
+                </li>
+              ))}
+            </ol>
+          </nav>
           <div
             className="react-flow-canvas"
             ref={containerRef}
@@ -1667,6 +1685,17 @@ function Viewer() {
             </section>
           )}
         </section>
+
+        {toast ? (
+          <div
+            className="viewer-toast"
+            data-state={toast.state}
+            role="presentation"
+            aria-hidden="true"
+          >
+            {toast.text}
+          </div>
+        ) : null}
 
         <div id="refresh-trace" className="trace-panel" aria-hidden="true">
           <ol id="refresh-trace-list">

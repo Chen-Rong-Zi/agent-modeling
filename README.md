@@ -13,9 +13,8 @@ This candidate integrates three lines of work:
 - **Bidirectional query** — a read-only query panel in normal document flow that
   locates explicit flows from modules/data and modules from flows.
 
-Status: **integration candidate, not deployed**. No Nginx change, container
-change, or GitHub push is included. See `INTEGRATION-REPORT.md` for the conflict
-decisions and evidence index.
+Status: **v1.1.1**. See `INTEGRATION-REPORT.md` for the integration decisions
+and evidence index.
 
 ## Quick start
 
