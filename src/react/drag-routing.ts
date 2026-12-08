@@ -1,9 +1,10 @@
 import {
   collisionCount,
+  routeEdge,
   type RoutePoint,
   type RouteRect,
 } from "./edge-routing.js";
-import type { FlowEdge } from "./types.js";
+import type { FlowEdge, HandleSide } from "./types.js";
 
 export interface DragDelta {
   x: number;
@@ -216,6 +217,8 @@ export function routeDraggedEdge(options: {
   movedModuleIds: Set<string>;
   sourceRect?: RouteRect;
   targetRect?: RouteRect;
+  sourceSide?: HandleSide;
+  targetSide?: HandleSide;
 }): DragRoute | undefined {
   const {
     base,
@@ -251,6 +254,7 @@ export function routeDraggedEdge(options: {
       __dragRouteStats?: {
         ok: number;
         fail: number;
+        exact?: number;
         best?: number;
         bestScore?: number;
         rejections: {
@@ -329,6 +333,39 @@ export function routeDraggedEdge(options: {
         base: base.length,
       });
     }
+  }
+  if (best && best.score === 0) {
+    if (stats) {
+      stats.best = (stats.best ?? 0) + 1;
+      stats.bestScore = Math.min(stats.bestScore ?? best.score, best.score);
+    }
+    return best.route;
+  }
+  const sourcePoint = sourceMoved
+    ? translatePoint(base[0]!, delta)
+    : base[0]!;
+  const targetPoint = targetMoved
+    ? translatePoint(base[last]!, delta)
+    : base[last]!;
+  const exact = routeEdge({
+    source: sourcePoint,
+    target: targetPoint,
+    sourceSide: options.sourceSide ?? "right",
+    targetSide: options.targetSide ?? "left",
+    obstacles,
+    ...(liveSource ? { sourceRect: liveSource } : {}),
+    ...(liveTarget ? { targetRect: liveTarget } : {}),
+  });
+  if (exact.collisions === 0 && exact.endpointIntrusions === 0) {
+    if (stats) {
+      stats.ok++;
+      stats.exact = (stats.exact ?? 0) + 1;
+    }
+    return {
+      path: exact.path,
+      labelX: exact.labelX,
+      labelY: exact.labelY,
+    };
   }
   if (best) {
     if (stats) {
@@ -446,6 +483,8 @@ export function buildDragEdges(options: {
           movedModuleIds,
           sourceRect: data.sourceRect,
           targetRect: data.targetRect,
+          sourceSide: data.sourceSide,
+          targetSide: data.targetSide,
         })
       : undefined;
     if (!route) {

@@ -243,7 +243,9 @@ figcaption{
   .toolbar .edge-style{gap:3px;font-size:11px}
   .toolbar .edge-style select{padding:4px 5px}
   .toolbar .breadcrumbs{gap:3px;margin-left:0}
+  .toolbar .breadcrumbs{padding-right:68px}
   .toolbar .breadcrumbs button{padding:2px 5px;font-size:11px}
+  #toggle-top-guide{position:absolute;right:0;bottom:0}
   .query-panel{max-height:none;padding:10px}
   .query-flow-controls{grid-template-columns:1fr}
   .query-results,.query-flow-results{max-height:none;grid-template-columns:1fr}
@@ -257,6 +259,7 @@ figcaption{
   .breadcrumbs{width:100%;margin:0;gap:4px}
   .breadcrumbs button{white-space:normal}
   .canvas-panel{flex:0 0 auto;height:52vh;min-height:280px}
+  .app-shell[data-top-guide="hidden"] .canvas-panel{height:calc(52vh + var(--flow-guide-height,0px) + 6px)}
   .inspector{grid-template-columns:1fr;max-height:38vh}
   .inspector-toggle{top:-34px}
 }
@@ -1107,6 +1110,7 @@ svg.react-flow__connectionline {
   overscroll-behavior:contain;
   scrollbar-width:thin;
 }
+.flow-guide[hidden]{display:none}
 .flow-legend,.flow-chains{
   display:flex;
   align-items:center;

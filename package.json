@@ -1,6 +1,6 @@
 {
   "name": "system-model-viewer",
-  "version": "1.1.2",
+  "version": "1.1.3",
   "private": false,
   "description": "Read-only local viewer and CLI for business models and viewer AuthoredModels.",
   "type": "module",

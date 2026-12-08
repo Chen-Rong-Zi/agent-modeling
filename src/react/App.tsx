@@ -76,6 +76,7 @@ import { ViewerContext } from "./viewer-context.js";
 
 const viewportKey = "system-model-viewer:reactflow-viewport";
 const nodeOffsetsKey = "system-model-viewer:node-offsets:v1";
+const topGuideKey = "system-model-viewer:top-guide:v1";
 const initialSettleEdgeChunk = 4;
 const initialSettleNodeChunk = 2;
 
@@ -248,6 +249,17 @@ function readSavedNodeOffsets(): NodeOffsets {
   }
 }
 
+function readTopGuideVisible(): boolean {
+  const requested = new URLSearchParams(window.location.search).get("top");
+  if (requested === "hidden") return false;
+  if (requested === "shown") return true;
+  try {
+    return sessionStorage.getItem(topGuideKey) !== "hidden";
+  } catch {
+    return true;
+  }
+}
+
 function Viewer() {
   const [view, setViewState] = useState<ViewState>(() =>
     restoreView(sessionStorage),
@@ -260,6 +272,8 @@ function Viewer() {
   const [inspectorCollapsed, setInspectorCollapsed] = useState(false);
   const [queryOpen, setQueryOpen] = useState(false);
   const [queryHighlight, setQueryHighlight] = useState<QueryHighlight>();
+  const [topGuideVisible, setTopGuideVisible] = useState(readTopGuideVisible);
+  const topGuideRef = useRef<HTMLElement>(null);
   const [modelSource, setModelSource] = useState<ModelSource>("server");
   const [uploading, setUploading] = useState(false);
   const [toast, setToast] = useState<
@@ -563,6 +577,21 @@ function Viewer() {
     () => [...(current?.index.flowChains.values() ?? [])],
     [current],
   );
+
+  useEffect(() => {
+    const guide = topGuideRef.current;
+    const shell = guide?.parentElement;
+    if (!guide || !shell || !topGuideVisible) return;
+    const syncHeight = () => {
+      const height = Math.ceil(guide.getBoundingClientRect().height);
+      shell.style.setProperty("--flow-guide-height", `${height}px`);
+    };
+    syncHeight();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(guide);
+    return () => observer.disconnect();
+  }, [flowChains.length, topGuideVisible]);
 
   useEffect(() => {
     if (
@@ -958,6 +987,74 @@ function Viewer() {
     },
     [fitPadding, flow, readableMinZoom],
   );
+  const refitAfterTopGuideToggle = useCallback(() => {
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const padding = fitPadding();
+        const visible = new Set(flow.getNodes().map((node) => node.id));
+        const pair = lastFocusPairRef.current;
+        const pairIds = pair
+          ? [`module:${pair.producer}`, `module:${pair.consumer}`].filter(
+              (id) => visible.has(id),
+            )
+          : [];
+        if (pairIds.length === 2) {
+          void flow.fitView({
+            nodes: pairIds.map((id) => ({ id })),
+            padding,
+            minZoom: 0.08,
+            maxZoom: 1,
+            duration: 0,
+          });
+          return;
+        }
+        const chain = activeChainId
+          ? currentRef.current?.index.flowChains.get(activeChainId)
+          : undefined;
+        const chainIds = chain
+          ? [
+              ...new Set(
+                chain.steps.flatMap((step) => [
+                  `module:${step.flow.producer}`,
+                  `module:${step.flow.consumer}`,
+                ]),
+              ),
+            ].filter((id) => visible.has(id))
+          : [];
+        if (chainIds.length) {
+          void flow.fitView({
+            nodes: chainIds.map((id) => ({ id })),
+            padding,
+            minZoom: 0.08,
+            maxZoom: 1.2,
+            duration: 0,
+          });
+          return;
+        }
+        void flow.fitView({
+          padding,
+          duration: 0,
+          minZoom: 0.08,
+        });
+      });
+    });
+  }, [activeChainId, fitPadding, flow]);
+  const initialTopGuideFitRef = useRef(true);
+  useEffect(() => {
+    if (!current || !initialTopGuideFitRef.current) return;
+    initialTopGuideFitRef.current = false;
+    if (!topGuideVisible) refitAfterTopGuideToggle();
+  }, [current, refitAfterTopGuideToggle, topGuideVisible]);
+  const toggleTopGuide = useCallback(() => {
+    const next = !topGuideVisible;
+    setTopGuideVisible(next);
+    try {
+      sessionStorage.setItem(topGuideKey, next ? "shown" : "hidden");
+    } catch {
+      // The toggle still works when session storage is unavailable.
+    }
+    refitAfterTopGuideToggle();
+  }, [refitAfterTopGuideToggle, topGuideVisible]);
   useEffect(() => {
     const element = containerRef.current;
     if (!element || typeof ResizeObserver === "undefined") return;
@@ -1753,7 +1850,10 @@ function Viewer() {
 
   return (
     <ViewerContext.Provider value={actions}>
-      <div className="app-shell">
+      <div
+        className="app-shell"
+        data-top-guide={topGuideVisible ? "shown" : "hidden"}
+      >
         <p
           id="status"
           className="status-sr"
@@ -1770,10 +1870,13 @@ function Viewer() {
 
         {flowChains.length ? (
           <section
+            id="flow-guide"
+            ref={topGuideRef}
             className="flow-guide"
             aria-label="流向语义与可追踪链路"
             data-active-chain={activeChainId ?? ""}
             data-steps-open={chainStepsOpen ? "true" : "false"}
+            hidden={!topGuideVisible}
           >
             <div className="flow-legend" aria-label="流类别图例">
               <span className="flow-guide-title">流向图例</span>
@@ -2052,6 +2155,16 @@ function Viewer() {
                 </li>
               ))}
             </ol>
+            <button
+              id="toggle-top-guide"
+              type="button"
+              aria-expanded={topGuideVisible}
+              aria-controls="flow-guide"
+              disabled={!flowChains.length}
+              onClick={toggleTopGuide}
+            >
+              {topGuideVisible ? "隐藏顶部" : "显示顶部"}
+            </button>
           </nav>
           <div
             className="react-flow-canvas"
