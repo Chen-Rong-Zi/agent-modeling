@@ -1,6 +1,5 @@
 import {
   collisionCount,
-  routeEdge,
   type RoutePoint,
   type RouteRect,
 } from "./edge-routing.js";
@@ -25,6 +24,12 @@ const modulePrefix = "module:";
 const validationStep = 6;
 const endpointInset = 2;
 const collisionMargin = 4;
+const normals: Record<HandleSide, RoutePoint> = {
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+  top: { x: 0, y: -1 },
+  bottom: { x: 0, y: 1 },
+};
 
 export function moduleIdForNode(nodeId: string) {
   return nodeId.startsWith(modulePrefix)
@@ -88,13 +93,192 @@ function intrudesEndpoint(
   return false;
 }
 
-function containsRect(outer: RouteRect, inner: RouteRect) {
+function containsCenter(outer: RouteRect, inner: RouteRect) {
+  const x = inner.x + inner.width / 2;
+  const y = inner.y + inner.height / 2;
   return (
-    inner.x >= outer.x - 1 &&
-    inner.y >= outer.y - 1 &&
-    inner.x + inner.width <= outer.x + outer.width + 1 &&
-    inner.y + inner.height <= outer.y + outer.height + 1
+    x >= outer.x &&
+    x <= outer.x + outer.width &&
+    y >= outer.y &&
+    y <= outer.y + outer.height
   );
+}
+
+function nestedEndpoint(outer: RouteRect, inner: RouteRect) {
+  return (
+    outer.width * outer.height > inner.width * inner.height &&
+    containsCenter(outer, inner)
+  );
+}
+
+function strictlyInsideRect(point: RoutePoint, rect: RouteRect) {
+  return (
+    point.x > rect.x + endpointInset &&
+    point.x < rect.x + rect.width - endpointInset &&
+    point.y > rect.y + endpointInset &&
+    point.y < rect.y + rect.height - endpointInset
+  );
+}
+
+function addEndpointStub(
+  points: RoutePoint[],
+  rect: RouteRect,
+  side: HandleSide,
+  atStart: boolean,
+  length: number,
+) {
+  const normal = normals[side];
+  const withConnector = (
+    stub: RoutePoint,
+    prefix: RoutePoint[],
+    endpoint: RoutePoint,
+  ) => {
+    return atStart
+      ? [endpoint, stub, ...prefix]
+      : [...prefix, stub, endpoint];
+  };
+  if (atStart) {
+    const endpoint = points[0]!;
+    const stub = {
+      x: endpoint.x + normal.x * length,
+      y: endpoint.y + normal.y * length,
+    };
+    let index = 1;
+    while (
+      index < points.length - 1 &&
+      strictlyInsideRect(points[index]!, rect)
+    ) {
+      index++;
+    }
+    return withConnector(stub, points.slice(index), endpoint);
+  }
+  const endpoint = points.at(-1)!;
+  const stub = {
+    x: endpoint.x + normal.x * length,
+    y: endpoint.y + normal.y * length,
+  };
+  let index = points.length - 2;
+  while (index > 0 && strictlyInsideRect(points[index]!, rect)) {
+    index--;
+  }
+  return withConnector(stub, points.slice(0, index + 1), endpoint);
+}
+
+function orthogonalGridPath(
+  start: RoutePoint,
+  end: RoutePoint,
+  rects: RouteRect[],
+) {
+  const margin = collisionMargin + 2;
+  const inflated = rects.map((rect) => ({
+    x: rect.x - margin,
+    y: rect.y - margin,
+    width: rect.width + margin * 2,
+    height: rect.height + margin * 2,
+  }));
+  const unique = (values: number[]) =>
+    [...new Set(values)].sort((left, right) => left - right);
+  const xs = unique([
+    start.x,
+    end.x,
+    ...inflated.flatMap((rect) => [rect.x, rect.x + rect.width]),
+  ]);
+  const ys = unique([
+    start.y,
+    end.y,
+    ...inflated.flatMap((rect) => [rect.y, rect.y + rect.height]),
+  ]);
+  const free = (x: number, y: number) =>
+    !inflated.some(
+      (rect) =>
+        x > rect.x &&
+        x < rect.x + rect.width &&
+        y > rect.y &&
+        y < rect.y + rect.height,
+    );
+  const index = (xi: number, yi: number) => xi * ys.length + yi;
+  const points = new Map<number, RoutePoint>();
+  for (let xi = 0; xi < xs.length; xi++) {
+    for (let yi = 0; yi < ys.length; yi++) {
+      if (free(xs[xi]!, ys[yi]!)) {
+        points.set(index(xi, yi), { x: xs[xi]!, y: ys[yi]! });
+      }
+    }
+  }
+  const startIndex =
+    xs.indexOf(start.x) * ys.length + ys.indexOf(start.y);
+  const endIndex = xs.indexOf(end.x) * ys.length + ys.indexOf(end.y);
+  if (!points.has(startIndex) || !points.has(endIndex)) return undefined;
+  const distances = new Float64Array(xs.length * ys.length).fill(
+    Number.POSITIVE_INFINITY,
+  );
+  const previous = new Int32Array(xs.length * ys.length).fill(-1);
+  const visited = new Uint8Array(xs.length * ys.length);
+  distances[startIndex] = 0;
+  for (;;) {
+    let current = -1;
+    let cost = Number.POSITIVE_INFINITY;
+    for (const candidate of points.keys()) {
+      if (!visited[candidate] && distances[candidate]! < cost) {
+        current = candidate;
+        cost = distances[candidate]!;
+      }
+    }
+    if (current < 0 || current === endIndex) break;
+    visited[current] = 1;
+    const xi = Math.floor(current / ys.length);
+    const yi = current % ys.length;
+    for (const [nextXi, nextYi] of [
+      [xi - 1, yi],
+      [xi + 1, yi],
+      [xi, yi - 1],
+      [xi, yi + 1],
+    ] as const) {
+      if (nextXi < 0 || nextXi >= xs.length) continue;
+      if (nextYi < 0 || nextYi >= ys.length) continue;
+      const next = index(nextXi, nextYi);
+      if (!points.has(next)) continue;
+      const point = points.get(next)!;
+      const currentPoint = points.get(current)!;
+      const crosses = inflated.some((rect) =>
+        nextXi === xi
+          ? currentPoint.x > rect.x &&
+            currentPoint.x < rect.x + rect.width &&
+            Math.max(currentPoint.y, point.y) > rect.y + 0.01 &&
+            Math.min(currentPoint.y, point.y) <
+              rect.y + rect.height - 0.01
+          : currentPoint.y > rect.y &&
+            currentPoint.y < rect.y + rect.height &&
+            Math.max(currentPoint.x, point.x) > rect.x + 0.01 &&
+            Math.min(currentPoint.x, point.x) <
+              rect.x + rect.width - 0.01,
+      );
+      if (crosses) continue;
+      const value =
+        cost +
+        Math.abs(point.x - currentPoint.x) +
+        Math.abs(point.y - currentPoint.y);
+      if (value < distances[next]!) {
+        distances[next] = value;
+        previous[next] = current;
+      }
+    }
+  }
+  if (!Number.isFinite(distances[endIndex]!)) return undefined;
+  const result: RoutePoint[] = [];
+  for (let current = endIndex; current >= 0; current = previous[current]!) {
+    result.push(points.get(current)!);
+    if (current === startIndex) break;
+  }
+  result.reverse();
+  const simplified: RoutePoint[] = [];
+  for (const point of result) {
+    const last = simplified.at(-1);
+    if (!last || last.x !== point.x || last.y !== point.y) {
+      simplified.push(point);
+    }
+  }
+  return simplified;
 }
 
 function pathFromPoints(points: RoutePoint[]) {
@@ -242,11 +426,11 @@ export function routeDraggedEdge(options: {
     ? translateRect(targetRect, delta)
     : targetRect;
   const checkedSource =
-    liveSource && liveTarget && containsRect(liveSource, liveTarget)
+    liveSource && liveTarget && nestedEndpoint(liveSource, liveTarget)
       ? undefined
       : liveSource;
   const checkedTarget =
-    liveSource && liveTarget && containsRect(liveTarget, liveSource)
+    liveSource && liveTarget && nestedEndpoint(liveTarget, liveSource)
       ? undefined
       : liveTarget;
   const stats = (
@@ -254,20 +438,11 @@ export function routeDraggedEdge(options: {
       __dragRouteStats?: {
         ok: number;
         fail: number;
-        exact?: number;
+        direct?: number;
+        repaired?: number;
         best?: number;
         bestScore?: number;
-        rejections: {
-          id?: string;
-          collisions: number;
-          sourceIntrusion: boolean;
-          targetIntrusion: boolean;
-          sourceMoved: boolean;
-          targetMoved: boolean;
-          points: number;
-          obstacles: number;
-          base: number;
-        }[];
+        intrusionFallbacks?: number;
       };
     }
   ).__dragRouteStats;
@@ -295,12 +470,35 @@ export function routeDraggedEdge(options: {
           : translated(base, delta, -1, reach),
       );
     }
-    // Keep the whole path rigid as a last resort. It preserves the avoided
-    // corridor while the fixed endpoint catches up on the next drag frame.
-    candidates.push(base.map((point) => translatePoint(point, delta)));
+  }
+  if (sourceMoved !== targetMoved) {
+    const sourcePoint = sourceMoved
+      ? translatePoint(base[0]!, delta)
+      : base[0]!;
+    const targetPoint = targetMoved
+      ? translatePoint(base[last]!, delta)
+      : base[last]!;
+    const sourceNormal = normals[options.sourceSide ?? "right"];
+    const targetNormal = normals[options.targetSide ?? "left"];
+    const stub = 26;
+    const sourceStub = {
+      x: sourcePoint.x + sourceNormal.x * stub,
+      y: sourcePoint.y + sourceNormal.y * stub,
+    };
+    const targetStub = {
+      x: targetPoint.x + targetNormal.x * stub,
+      y: targetPoint.y + targetNormal.y * stub,
+    };
+    const avoid = [checkedSource, checkedTarget].filter(
+      (rect): rect is RouteRect => rect !== undefined,
+    );
+    const middle = avoid.length
+      ? orthogonalGridPath(sourceStub, targetStub, avoid)
+      : [sourceStub, targetStub];
+    if (middle) candidates.push([sourcePoint, ...(middle ?? []), targetPoint]);
   }
   let best: { route: DragRoute; score: number } | undefined;
-  for (const candidate of candidates) {
+  const assess = (candidate: RoutePoint[]) => {
     const samples = densify(candidate);
     const collisions = collisionCount(samples, obstacles, collisionMargin);
     const sourceIntrusion = intrudesEndpoint(samples, checkedSource);
@@ -310,10 +508,6 @@ export function routeDraggedEdge(options: {
       labelX: dragLabel.x,
       labelY: dragLabel.y,
     };
-    if (collisions === 0 && !sourceIntrusion && !targetIntrusion) {
-      if (stats) stats.ok++;
-      return route;
-    }
     const score =
       collisions +
       (sourceIntrusion ? 1000 : 0) +
@@ -321,17 +515,86 @@ export function routeDraggedEdge(options: {
     if (!best || score < best.score) {
       best = { route, score };
     }
-    if (stats && stats.rejections.length < 40) {
-      stats.rejections.push({
-        collisions,
-        sourceIntrusion,
-        targetIntrusion,
-        sourceMoved,
-        targetMoved,
-        points: samples.length,
-        obstacles: obstacles.length,
-        base: base.length,
-      });
+    return {
+      route:
+        collisions === 0 && !sourceIntrusion && !targetIntrusion
+          ? route
+          : undefined,
+      collisions,
+      sourceIntrusion,
+      targetIntrusion,
+    };
+  };
+  for (const candidate of candidates) {
+    const assessed = assess(candidate);
+    if (assessed.route) {
+      if (stats) {
+        stats.ok++;
+        stats.direct = (stats.direct ?? 0) + 1;
+      }
+      return assessed.route;
+    }
+    const lengths = [18, 30, 44];
+    const variants: RoutePoint[][] = [];
+    if ((assessed.sourceIntrusion || assessed.collisions > 0) && liveSource) {
+      for (const length of lengths) {
+        variants.push(
+          addEndpointStub(
+            candidate,
+            liveSource,
+            options.sourceSide ?? "right",
+            true,
+            length,
+          ),
+        );
+      }
+    }
+    if ((assessed.targetIntrusion || assessed.collisions > 0) && liveTarget) {
+      for (const length of lengths) {
+        variants.push(
+          addEndpointStub(
+            candidate,
+            liveTarget,
+            options.targetSide ?? "left",
+            false,
+            length,
+          ),
+        );
+      }
+    }
+    if (
+      (assessed.sourceIntrusion || assessed.targetIntrusion) &&
+      liveSource &&
+      liveTarget
+    ) {
+      for (const length of lengths) {
+        const sourceStub = addEndpointStub(
+          candidate,
+          liveSource,
+          options.sourceSide ?? "right",
+          true,
+          length,
+        );
+        variants.push(
+          addEndpointStub(
+            sourceStub,
+            liveTarget,
+            options.targetSide ?? "left",
+            false,
+            length,
+          ),
+        );
+      }
+    }
+    for (const variant of variants) {
+      const repaired = assess(variant);
+      if (repaired.route) {
+        if (stats) {
+          stats.ok++;
+          stats.repaired = (stats.repaired ?? 0) + 1;
+        }
+        return repaired.route;
+      }
     }
   }
   if (best && best.score === 0) {
@@ -341,36 +604,13 @@ export function routeDraggedEdge(options: {
     }
     return best.route;
   }
-  const sourcePoint = sourceMoved
-    ? translatePoint(base[0]!, delta)
-    : base[0]!;
-  const targetPoint = targetMoved
-    ? translatePoint(base[last]!, delta)
-    : base[last]!;
-  const exact = routeEdge({
-    source: sourcePoint,
-    target: targetPoint,
-    sourceSide: options.sourceSide ?? "right",
-    targetSide: options.targetSide ?? "left",
-    obstacles,
-    ...(liveSource ? { sourceRect: liveSource } : {}),
-    ...(liveTarget ? { targetRect: liveTarget } : {}),
-  });
-  if (exact.collisions === 0 && exact.endpointIntrusions === 0) {
-    if (stats) {
-      stats.ok++;
-      stats.exact = (stats.exact ?? 0) + 1;
-    }
-    return {
-      path: exact.path,
-      labelX: exact.labelX,
-      labelY: exact.labelY,
-    };
-  }
   if (best) {
     if (stats) {
       stats.best = (stats.best ?? 0) + 1;
       stats.bestScore = Math.min(stats.bestScore ?? best.score, best.score);
+      if (best.score >= 1000) {
+        stats.intrusionFallbacks = (stats.intrusionFallbacks ?? 0) + 1;
+      }
     }
     return best.route;
   }

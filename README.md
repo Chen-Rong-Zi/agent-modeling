@@ -13,7 +13,7 @@ This candidate integrates three lines of work:
 - **Bidirectional query** — a read-only query panel in normal document flow that
   locates explicit flows from modules/data and modules from flows.
 
-Status: **v1.1.3**. See `INTEGRATION-REPORT.md` for the integration decisions
+Status: **v1.1.4**. See `INTEGRATION-REPORT.md` for the integration decisions
 and evidence index.
 
 ## Quick start

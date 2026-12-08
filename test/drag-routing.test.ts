@@ -100,3 +100,42 @@ test("drag edge building leaves unaffected edges and object identities intact", 
   assert.ok(result[0]!.data?.dragPath);
   assert.equal(result[1], untouched);
 });
+
+test("a nested endpoint that overflows its ancestor is not checked as an obstacle edge", () => {
+  const stats = {
+    ok: 0,
+    fail: 0,
+    best: 0,
+    bestScore: Number.POSITIVE_INFINITY,
+    rejections: [] as unknown[],
+  };
+  (
+    globalThis as unknown as { __dragRouteStats: typeof stats }
+  ).__dragRouteStats = stats;
+  try {
+    const route = routeDraggedEdge({
+      base: [
+        { x: 20, y: 80 },
+        { x: 70, y: 80 },
+        { x: 90, y: 80 },
+      ],
+      sourceMoved: false,
+      targetMoved: true,
+      delta: { x: 10, y: 0 },
+      obstacles: [],
+      movedModuleIds: new Set(["target"]),
+      sourceRect: { x: 0, y: 0, width: 200, height: 200 },
+      targetRect: { x: 90, y: 40, width: 120, height: 80 },
+      sourceSide: "right",
+      targetSide: "left",
+    });
+    assert.ok(route);
+    assert.equal(stats.best, 0);
+    const values = numbers(route!.path);
+    assert.deepEqual(values.slice(-2), [100, 80]);
+  } finally {
+    delete (
+      globalThis as unknown as { __dragRouteStats?: typeof stats }
+    ).__dragRouteStats;
+  }
+});
