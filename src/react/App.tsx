@@ -16,6 +16,7 @@ import {
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -578,14 +579,22 @@ function Viewer() {
     [current],
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const guide = topGuideRef.current;
     const shell = guide?.parentElement;
-    if (!guide || !shell || !topGuideVisible) return;
+    if (!guide || !shell) return;
     const syncHeight = () => {
       const height = Math.ceil(guide.getBoundingClientRect().height);
-      shell.style.setProperty("--flow-guide-height", `${height}px`);
+      if (height > 0) {
+        shell.style.setProperty("--flow-guide-height", `${height}px`);
+      }
     };
+    if (!topGuideVisible) {
+      guide.hidden = false;
+      syncHeight();
+      guide.hidden = true;
+      return;
+    }
     syncHeight();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(syncHeight);

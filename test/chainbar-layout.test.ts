@@ -275,6 +275,68 @@ test("78-chain bar keeps a usable canvas at desktop and narrow viewports", async
       `375x667 chain bar height ${narrow.guide.height} <= 240`,
     );
     assert.equal(narrow.horizontalOverflow, 0, "375x667 no horizontal overflow");
+    await evaluate(cdp, `document.querySelector('#toggle-top-guide').click()`);
+    await sleep(400);
+    const narrowHidden = await layout(cdp);
+    assert.equal(
+      await evaluate(
+        cdp,
+        `document.querySelector('.flow-guide').hidden`,
+      ),
+      true,
+      "375x667 top guide hides",
+    );
+    assert.ok(
+      narrowHidden.canvas.height >=
+        narrow.canvas.height + narrow.guide.height - 4,
+      `375x667 hidden canvas ${narrowHidden.canvas.height} reclaims ${narrow.guide.height}px guide`,
+    );
+    await cdp.call("Page.navigate", { url });
+    await waitFor(
+      cdp,
+      `document.querySelector('#status')?.dataset.state === 'ready'`,
+      "model ready after hidden reload",
+    );
+    await sleep(400);
+    const narrowReloaded = await layout(cdp);
+    assert.equal(
+      await evaluate(
+        cdp,
+        `document.querySelector('.flow-guide').hidden`,
+      ),
+      true,
+      "375x667 hidden state survives reload",
+    );
+    assert.ok(
+      narrowReloaded.canvas.height >=
+        narrow.canvas.height + narrow.guide.height - 4,
+      `375x667 hidden reload canvas ${narrowReloaded.canvas.height} keeps reclaimed height`,
+    );
+    await evaluate(
+      cdp,
+      `sessionStorage.removeItem('system-model-viewer:top-guide:v1')`,
+    );
+    await cdp.call("Page.navigate", { url: `${url}?top=hidden` });
+    await waitFor(
+      cdp,
+      `document.querySelector('#status')?.dataset.state === 'ready'`,
+      "model ready for hidden URL",
+    );
+    await sleep(400);
+    const narrowUrlHidden = await layout(cdp);
+    assert.equal(
+      await evaluate(
+        cdp,
+        `document.querySelector('.flow-guide').hidden`,
+      ),
+      true,
+      "375x667 ?top=hidden starts hidden",
+    );
+    assert.ok(
+      narrowUrlHidden.canvas.height >=
+        narrow.canvas.height + narrow.guide.height - 4,
+      `375x667 ?top=hidden canvas ${narrowUrlHidden.canvas.height} keeps reclaimed height`,
+    );
     const scrolled = JSON.parse(String(await scrollCanvasIntoView(cdp)));
     assert.ok(scrolled.top >= 0, "narrow canvas starts inside the viewport");
     assert.ok(
