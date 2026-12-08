@@ -49,8 +49,32 @@ route 与 source/target Handle，不依赖 label；`?labels=hidden|empty` 或“
 在渲染后对官方 EdgeText 做屏幕空间避让，避免标签互相覆盖、压住子模块内容或
 Handle；候选偏移包含 1px 级细位移与沿边法线细步进，短边标签可以落在两个
 子模块之间的窄缝里，而不是被推到容器边缘。拖拽更新 node position 后 Edge
-端点、避障路径与 EdgeText 同步重算。
-模块与子模块节点保持可拖拽；拖拽时按 route 端点集合高亮关联 Edge、淡化其余 Edge。旧
+在松手后由分块 settle 切回精确路由，EdgeText 再统一避让一次。标签避让由
+`createLabelLayoutJob` 按 12 ms 时间片推进（初始化、测量、放置、应用、统计
+逐项分帧），拖动/收敛期间不启动，空闲后收敛一次；单次同步调用保持在
+一个 vsync 内。标签位置写在 `.flow-edge-label-anchor` 的 `translate` 上，
+`EdgeText` 本身固定在局部原点，避免每帧触发 `getBBox`。
+
+拖拽中不再对全部 Edge 调用 `makeEdges`。`App.tsx:onNodeDragStart` 用
+`descendantModuleIds` 求出移动子树，只收集端点命中该子树的 affected Edge，
+并用 `captureEdgeGeometry` 从现有 SVG path 采样一次基础几何；
+`flushDragPositions` 每帧调用 `drag-routing.ts:buildDragEdges`。后者逐条更新
+affected Edge：移动端端点平移，固定端保持原锚点，
+候选折线经过 `collisionCount` 与端点侵入检查后才使用；若没有无碰撞候选，
+则选碰撞最少的候选以保证端点跟随 Handle，精确路由留到松手后的 settle。
+未受影响 Edge 对象保持原引用，`DataFlowEdge` 经
+`memo` 跳过重渲染。本次优化后的可见性图/碰撞热路径仍在
+`edge-routing.ts`：`visibilityGraph` 用二分索引与 `Uint8Array` 标记 blocked
+点，`connect` 用合并区间判断横纵线段，`shortestOrthogonalPath` 用稳定最小堆
+替代每轮 `sort+shift`。
+
+松手后 `startSettle` 先按时间片换回精确节点，再把 Edge 替换为
+`makeEdges` 的精确结果：每批从 4 条 Edge / 2 个节点起步，按实际帧间隔
+自适应放大到 8 条 / 3 个节点，遇到一次昂贵路由就回落到 1 条，保证单个
+长任务远低于 200 ms。全部批次完成后才触发一次标签布局并恢复最终
+highlight/dim 类。settle 结果以 sticky 数组继续渲染，下一次拖动直接复用
+已路由的 Edge，避免二次拖动起点全量重路由。模块与子模块节点保持可拖拽；
+拖动期间 affected Edge 高亮、其余淡化，链路/查询高亮类保留。旧
 `endpoint-overlay`、`__route_anchor__` 与逐段自绘 route path 不再进入生产路径；
 `src/render.ts`、`src/routing.ts` 的几何计算仅保留为语义/回归对照。
 

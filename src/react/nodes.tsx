@@ -1,5 +1,5 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
-import type { CSSProperties, KeyboardEvent, MouseEvent } from "react";
+import { memo, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 import type { HandleSpec, ModuleFlowNode } from "./types.js";
 import { useViewerActions } from "./viewer-context.js";
 
@@ -66,7 +66,9 @@ function Handles({ handles }: { handles: HandleSpec[] }) {
   );
 }
 
-export function ModuleNode({ data }: NodeProps<ModuleFlowNode>) {
+export const ModuleNode = memo(function ModuleNode({
+  data,
+}: NodeProps<ModuleFlowNode>) {
   const actions = useViewerActions();
   const { module, parentId, selected, unresolved, depth, highlighted } = data;
   const select = (event: MouseEvent | KeyboardEvent) => {
@@ -110,4 +112,4 @@ export function ModuleNode({ data }: NodeProps<ModuleFlowNode>) {
       <Handles handles={data.handles} />
     </div>
   );
-}
+});

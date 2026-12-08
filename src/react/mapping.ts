@@ -1212,6 +1212,7 @@ function obstaclesForEdge(
         !(target && containsRect(rect, target)),
     )
     .map((rect) => ({
+      id: rect.id,
       x: rect.x,
       y: rect.y,
       width: rect.width,

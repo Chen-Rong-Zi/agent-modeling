@@ -64,7 +64,13 @@ export type FlowEdgeData = {
   labelOffset: { x: number; y: number };
   sourceSide: HandleSide;
   targetSide: HandleSide;
-  obstacles: { x: number; y: number; width: number; height: number }[];
+  obstacles: {
+    id?: string;
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+  }[];
   sourceRect?: { x: number; y: number; width: number; height: number };
   targetRect?: { x: number; y: number; width: number; height: number };
   highlighted: boolean;
@@ -82,6 +88,9 @@ export type FlowEdgeData = {
   connectionIndex?: number;
   targetIndex?: number;
   queryHighlighted?: boolean;
+  dragPath?: string;
+  dragLabelX?: number;
+  dragLabelY?: number;
 } & Record<string, unknown>;
 
 export type ModuleFlowNode = Node<ModuleNodeData, "module">;

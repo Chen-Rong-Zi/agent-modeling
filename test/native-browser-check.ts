@@ -392,6 +392,10 @@ async function main() {
     );
     await evaluate(`document.querySelector('.react-flow__pane').dispatchEvent(new MouseEvent('click', { bubbles: true }))`);
     await new Promise((resolveWait) => setTimeout(resolveWait, 100));
+    // Edge label placement runs as a time-sliced job; wait for the current
+    // pass to land before measuring collisions.
+    await new Promise((resolveWait) => setTimeout(resolveWait, 80));
+    await wait("window.__viewerPerf?.labelPending !== 1");
 
     const labels = JSON.parse(
       String(

@@ -16,8 +16,11 @@ export interface LabelPlacementRequest {
   base: LabelBox;
   anchor: { x: number; y: number };
   obstacles: LabelBox[];
+  obstacleIndex?: BoxIndex;
   handles: LabelBox[];
+  handleIndex?: BoxIndex;
   placed: LabelBox[];
+  placedIndex?: BoxIndex;
   edgePoints?: LabelPoint[];
   viewport?: LabelBox;
 }
@@ -34,6 +37,50 @@ export interface LabelLayoutResult {
   collisions: number;
   nodeOverlaps: number;
   shifted: number;
+}
+
+const gridCellSize = 64;
+
+export class BoxIndex {
+  private readonly cells = new Map<string, LabelBox[]>();
+
+  constructor(private readonly cellSize = gridCellSize) {}
+
+  add(box: LabelBox) {
+    const left = Math.floor(box.left / this.cellSize);
+    const right = Math.floor(box.right / this.cellSize);
+    const top = Math.floor(box.top / this.cellSize);
+    const bottom = Math.floor(box.bottom / this.cellSize);
+    for (let x = left; x <= right; x++) {
+      for (let y = top; y <= bottom; y++) {
+        const key = `${x},${y}`;
+        const bucket = this.cells.get(key);
+        if (bucket) bucket.push(box);
+        else this.cells.set(key, [box]);
+      }
+    }
+  }
+
+  query(box: LabelBox): LabelBox[] {
+    const left = Math.floor(box.left / this.cellSize);
+    const right = Math.floor(box.right / this.cellSize);
+    const top = Math.floor(box.top / this.cellSize);
+    const bottom = Math.floor(box.bottom / this.cellSize);
+    const seen = new Set<LabelBox>();
+    const result: LabelBox[] = [];
+    for (let x = left; x <= right; x++) {
+      for (let y = top; y <= bottom; y++) {
+        const bucket = this.cells.get(`${x},${y}`);
+        if (!bucket) continue;
+        for (const candidate of bucket) {
+          if (seen.has(candidate)) continue;
+          seen.add(candidate);
+          result.push(candidate);
+        }
+      }
+    }
+    return result;
+  }
 }
 
 interface Offset {
@@ -242,7 +289,10 @@ export function placeLabel(request: LabelPlacementRequest): LabelPlacement {
     const box = shift(request.base, offset.x, offset.y);
     let contentHits = 0;
     let contentArea = 0;
-    for (const obstacle of request.obstacles) {
+    const obstacles = request.obstacleIndex
+      ? request.obstacleIndex.query(box)
+      : request.obstacles;
+    for (const obstacle of obstacles) {
       const area = overlapArea(box, obstacle);
       if (area > 0) {
         contentHits++;
@@ -251,7 +301,10 @@ export function placeLabel(request: LabelPlacementRequest): LabelPlacement {
     }
     let handleHits = 0;
     let handleArea = 0;
-    for (const handle of request.handles) {
+    const handles = request.handleIndex
+      ? request.handleIndex.query(box)
+      : request.handles;
+    for (const handle of handles) {
       const area = overlapArea(box, handle);
       if (area > 0) {
         handleHits++;
@@ -260,8 +313,11 @@ export function placeLabel(request: LabelPlacementRequest): LabelPlacement {
     }
     let labelHits = 0;
     let labelArea = 0;
-    for (const placed of request.placed) {
-      const area = overlapArea(box, placed);
+    const placed = request.placedIndex
+      ? request.placedIndex.query(box)
+      : request.placed;
+    for (const placedBox of placed) {
+      const area = overlapArea(box, placedBox);
       if (area > 0) {
         labelHits++;
         labelArea += area;
@@ -309,6 +365,7 @@ export function placeLabel(request: LabelPlacementRequest): LabelPlacement {
 }
 
 interface LabelItem {
+  measure: SVGGElement;
   wrapper: SVGGElement;
   base: { x: number; y: number };
   box: LabelBox;
@@ -387,121 +444,424 @@ function totalScore(placements: LabelPlacement[]) {
   return placements.reduce((sum, placement) => sum + placement.score, 0);
 }
 
-export function layoutEdgeLabels(
-  container: HTMLElement,
-  zoom = 1,
-): LabelLayoutResult {
-  const wrappers = [
-    ...container.querySelectorAll<SVGGElement>(".react-flow__edge-textwrapper"),
-  ];
-  for (const wrapper of wrappers) {
+interface MeasuredItem extends LabelItem {
+  obstacles: LabelBox[];
+  obstacleIndex: BoxIndex;
+}
+
+interface LabelOrderRun {
+  order: MeasuredItem[];
+  index: number;
+  placed: LabelBox[];
+  placedIndex: BoxIndex;
+  results: { item: MeasuredItem; placement: LabelPlacement }[];
+  score: number;
+}
+
+type LabelLayoutStage =
+  | "init"
+  | "init-wrappers"
+  | "init-nodes"
+  | "init-handles"
+  | "measure"
+  | "place"
+  | "apply"
+  | "stats"
+  | "done";
+
+export interface LabelLayoutJob {
+  readonly total: number;
+  step(budgetMs: number): {
+    done: boolean;
+    progress: number;
+    result?: LabelLayoutResult;
+  };
+  finish(): LabelLayoutResult;
+  cancel(): void;
+}
+
+function buildBoxIndex(boxes: LabelBox[]) {
+  const index = new BoxIndex();
+  for (const box of boxes) index.add(box);
+  return index;
+}
+
+class IncrementalLabelLayout implements LabelLayoutJob {
+  readonly total: number;
+  private stage: LabelLayoutStage = "init";
+  private cancelled = false;
+  private readonly wrappers: SVGGElement[];
+  private readonly measures: SVGGElement[];
+  private readonly container: HTMLElement;
+  private readonly zoom: number;
+  private viewportBox: LabelBox | undefined;
+  private nodeBoxes: LabelBox[] = [];
+  private nodeElements: HTMLElement[] = [];
+  private nodeIndex = new BoxIndex();
+  private containers: boolean[] = [];
+  private handleBoxes: LabelBox[] = [];
+  private handleElements: HTMLElement[] = [];
+  private handleIndex = new BoxIndex();
+  private initIndex = 0;
+  private items: MeasuredItem[] = [];
+  private measureIndex = 0;
+  private orders: LabelOrderRun[] = [];
+  private best:
+    | { item: MeasuredItem; placement: LabelPlacement }[]
+    | undefined;
+  private bestScore = Number.POSITIVE_INFINITY;
+  private applyIndex = 0;
+  private shifted = 0;
+  private finalBoxes: LabelBox[] = [];
+  private finalIndex = new BoxIndex();
+  private finalIds = new Map<LabelBox, number>();
+  private statsIndex = 0;
+  private collisions = 0;
+  private nodeOverlaps = 0;
+  private result: LabelLayoutResult | undefined;
+
+  constructor(container: HTMLElement, zoom: number) {
+    this.container = container;
+    this.zoom = zoom;
+    const measures = [
+      ...container.querySelectorAll<SVGGElement>(
+        ".react-flow__edge-textwrapper",
+      ),
+    ];
+    this.measures = measures;
+    // Edge labels render inside an anchor group that carries the routed
+    // label position; the text wrapper only holds the measured text box.
+    // Placements must move the anchor, or every label snaps back to the
+    // flow origin.
+    this.wrappers = measures.map(
+      (wrapper) =>
+        wrapper.closest<SVGGElement>(".flow-edge-label-anchor") ?? wrapper,
+    );
+    this.total = this.wrappers.length;
+  }
+
+  cancel() {
+    this.cancelled = true;
+  }
+
+  private initOne(wrapper: SVGGElement) {
     const current = wrapper.getAttribute("transform") ?? "";
-    if (!wrapper.dataset.labelBase || current !== wrapper.dataset.labelApplied) {
+    if (
+      !wrapper.dataset.labelBase ||
+      current !== wrapper.dataset.labelApplied
+    ) {
       wrapper.dataset.labelBase = current;
     }
     const base = readTranslate(wrapper.dataset.labelBase);
     wrapper.setAttribute("transform", `translate(${base.x} ${base.y})`);
     delete wrapper.dataset.labelApplied;
   }
-  if (!wrappers.length) {
-    return { labels: 0, collisions: 0, nodeOverlaps: 0, shifted: 0 };
+
+  private init() {
+    if (!this.wrappers.length) {
+      this.result = { labels: 0, collisions: 0, nodeOverlaps: 0, shifted: 0 };
+      this.stage = "done";
+      return;
+    }
+    this.stage = "init-wrappers";
   }
-  const viewportBox = toBox(container.getBoundingClientRect(), 1);
-  const nodeElements = [
-    ...container.querySelectorAll<HTMLElement>(".react-flow__node"),
-  ];
-  const nodeBoxes = nodeElements.map((element) => toBox(element.getBoundingClientRect()));
-  const containers = containerFlags(nodeBoxes);
-  const handleBoxes = [
-    ...container.querySelectorAll<HTMLElement>(".react-flow__handle"),
-  ].map((element) => toBox(element.getBoundingClientRect(), 2));
-  const items: LabelItem[] = wrappers
-    .map((wrapper) => {
-      const box = toBox(wrapper.getBoundingClientRect(), 0.5);
-      const anchor = {
-        x: (box.left + box.right) / 2,
-        y: (box.top + box.bottom) / 2,
-      };
-      const matrix = wrapper.getScreenCTM();
-      const scale = matrix
-        ? Math.hypot(matrix.a, matrix.b) || zoom || 1
-        : zoom || 1;
-      const edgePoints = edgePointsFor(wrapper, box);
-      const obstacles = contentObstacles(nodeBoxes, containers, anchor);
-      return {
-        wrapper,
-        base: readTranslate(wrapper.dataset.labelBase),
-        box,
-        anchor,
-        scale,
-        edgePoints,
-        baseContentHits: baseContentHits(box, obstacles),
-      };
-    })
-    .sort(
+
+  private measureOne(
+    wrapper: SVGGElement,
+    measure: SVGGElement,
+  ): MeasuredItem {
+    const box = toBox(measure.getBoundingClientRect(), 0.5);
+    const anchor = {
+      x: (box.left + box.right) / 2,
+      y: (box.top + box.bottom) / 2,
+    };
+    const matrix = measure.getScreenCTM();
+    const scale = matrix
+      ? Math.hypot(matrix.a, matrix.b) || this.zoom || 1
+      : this.zoom || 1;
+    const edgePoints = edgePointsFor(measure, box);
+    const obstacles = contentObstacles(
+      this.nodeBoxes,
+      this.containers,
+      anchor,
+    );
+    const obstacleIndex = new BoxIndex();
+    for (const obstacle of obstacles) {
+      obstacleIndex.add(obstacle);
+    }
+    return {
+      measure,
+      wrapper,
+      base: readTranslate(wrapper.dataset.labelBase),
+      box,
+      anchor,
+      scale,
+      edgePoints,
+      baseContentHits: baseContentHits(box, obstacles),
+      obstacles,
+      obstacleIndex,
+    };
+  }
+
+  private startPlacing() {
+    this.items.sort(
       (left, right) =>
         right.baseContentHits - left.baseContentHits ||
         left.box.top - right.box.top ||
         left.box.left - right.box.left,
     );
+    this.orders = [
+      {
+        order: this.items,
+        index: 0,
+        placed: [],
+        placedIndex: new BoxIndex(),
+        results: [],
+        score: 0,
+      },
+      {
+        order: [...this.items].sort(
+          (left, right) =>
+            left.box.top - right.box.top || left.box.left - right.box.left,
+        ),
+        index: 0,
+        placed: [],
+        placedIndex: new BoxIndex(),
+        results: [],
+        score: 0,
+      },
+    ];
+    this.stage = "place";
+  }
 
-  const orders = [
-    items,
-    [...items].sort(
-      (left, right) =>
-        left.box.top - right.box.top || left.box.left - right.box.left,
-    ),
-  ];
-  let best:
-    | { item: LabelItem; placement: LabelPlacement }[]
-    | undefined;
-  let bestScore = Number.POSITIVE_INFINITY;
-  for (const order of orders) {
-    const placed: LabelBox[] = [];
-    const results: { item: LabelItem; placement: LabelPlacement }[] = [];
-    for (const item of order) {
-      const obstacles = contentObstacles(
-        nodeBoxes,
-        containers,
-        item.anchor,
-      );
-      const placement = placeLabel({
-        base: item.box,
-        anchor: item.anchor,
-        obstacles,
-        handles: handleBoxes,
-        placed,
-        edgePoints: item.edgePoints,
-        viewport: viewportBox,
-      });
-      results.push({ item, placement });
-      placed.push(placement.box);
+  private placeOne(run: LabelOrderRun) {
+    const item = run.order[run.index]!;
+    const placement = placeLabel({
+      base: item.box,
+      anchor: item.anchor,
+      obstacles: item.obstacles,
+      obstacleIndex: item.obstacleIndex,
+      handles: this.handleBoxes,
+      handleIndex: this.handleIndex,
+      placed: run.placed,
+      placedIndex: run.placedIndex,
+      edgePoints: item.edgePoints,
+      viewport: this.viewportBox,
+    });
+    run.results.push({ item, placement });
+    run.placed.push(placement.box);
+    run.placedIndex.add(placement.box);
+    run.score += placement.score;
+    run.index++;
+  }
+
+  private startApplying() {
+    for (const run of this.orders) {
+      if (run.score < this.bestScore) {
+        this.bestScore = run.score;
+        this.best = run.results;
+      }
     }
-    const score = totalScore(results.map((result) => result.placement));
-    if (score < bestScore) {
-      bestScore = score;
-      best = results;
+    this.applyIndex = 0;
+    this.stage = "apply";
+  }
+
+  private startStats() {
+    this.finalBoxes = this.items.map((item) =>
+      toBox(item.measure.getBoundingClientRect(), 0.5),
+    );
+    this.finalIndex = new BoxIndex();
+    this.finalIds = new Map();
+    this.finalBoxes.forEach((box, index) => {
+      this.finalIds.set(box, index);
+      this.finalIndex.add(box);
+    });
+    this.statsIndex = 0;
+    this.stage = "stats";
+  }
+
+  private finishResult() {
+    this.result = {
+      labels: this.wrappers.length,
+      collisions: this.collisions,
+      nodeOverlaps: this.nodeOverlaps,
+      shifted: this.shifted,
+    };
+    this.stage = "done";
+  }
+
+  private advance() {
+    switch (this.stage) {
+      case "init-wrappers": {
+        const wrapper = this.wrappers[this.initIndex];
+        if (wrapper) {
+          this.initOne(wrapper);
+          this.initIndex++;
+        }
+        if (this.initIndex >= this.wrappers.length) {
+          this.nodeElements = [
+            ...this.container.querySelectorAll<HTMLElement>(
+              ".react-flow__node",
+            ),
+          ];
+          this.initIndex = 0;
+          this.stage = "init-nodes";
+        }
+        return;
+      }
+      case "init-nodes": {
+        const element = this.nodeElements[this.initIndex];
+        if (element) {
+          this.nodeBoxes.push(toBox(element.getBoundingClientRect()));
+        }
+        this.initIndex++;
+        if (this.initIndex >= this.nodeElements.length) {
+          this.containers = containerFlags(this.nodeBoxes);
+          this.nodeIndex = buildBoxIndex(this.nodeBoxes);
+          this.handleElements = [
+            ...this.container.querySelectorAll<HTMLElement>(
+              ".react-flow__handle",
+            ),
+          ];
+          this.initIndex = 0;
+          this.stage = "init-handles";
+        }
+        return;
+      }
+      case "init-handles": {
+        const element = this.handleElements[this.initIndex];
+        if (element) {
+          this.handleBoxes.push(toBox(element.getBoundingClientRect(), 2));
+        }
+        this.initIndex++;
+        if (this.initIndex >= this.handleElements.length) {
+          this.viewportBox = toBox(
+            this.container.getBoundingClientRect(),
+            1,
+          );
+          this.handleIndex = buildBoxIndex(this.handleBoxes);
+          this.stage = "measure";
+        }
+        return;
+      }
+      case "measure": {
+        const wrapper = this.wrappers[this.measureIndex];
+        if (!wrapper) {
+          this.startPlacing();
+          return;
+        }
+        this.items.push(
+          this.measureOne(wrapper, this.measures[this.measureIndex]!),
+        );
+        this.measureIndex++;
+        if (this.measureIndex >= this.wrappers.length) this.startPlacing();
+        return;
+      }
+      case "place": {
+        let placedSomething = false;
+        for (const run of this.orders) {
+          if (run.index >= run.order.length) continue;
+          this.placeOne(run);
+          placedSomething = true;
+        }
+        if (!placedSomething) this.startApplying();
+        return;
+      }
+      case "apply": {
+        const entry = this.best?.[this.applyIndex];
+        if (!entry) {
+          this.startStats();
+          return;
+        }
+        if (applyPlacement(entry.placement, entry.item)) this.shifted++;
+        this.applyIndex++;
+        if (this.applyIndex >= (this.best?.length ?? 0)) this.startStats();
+        return;
+      }
+      case "stats": {
+        const box = this.finalBoxes[this.statsIndex];
+        if (!box) {
+          this.finishResult();
+          return;
+        }
+        for (const other of this.finalIndex.query(box)) {
+          if ((this.finalIds.get(other) ?? -1) > this.statsIndex) {
+            if (overlaps(box, other)) this.collisions++;
+          }
+        }
+        for (const node of this.nodeIndex.query(box)) {
+          if (overlaps(box, node)) this.nodeOverlaps++;
+        }
+        this.statsIndex++;
+        if (this.statsIndex >= this.finalBoxes.length) this.finishResult();
+        return;
+      }
+      case "done":
+        return;
     }
   }
 
-  let shifted = 0;
-  for (const { item, placement } of best ?? []) {
-    if (applyPlacement(placement, item)) shifted++;
+  private progress() {
+    if (this.stage === "done") return 1;
+    if (!this.total) return 1;
+    const measured = Math.min(this.measureIndex, this.total);
+    const placed =
+      this.orders.reduce((sum, run) => sum + run.index, 0) / 2;
+    const applied = Math.min(this.applyIndex, this.total);
+    const stats = Math.min(this.statsIndex, this.total);
+    return Math.min(
+      1,
+      (measured * 0.4 + placed * 0.4 + applied * 0.05 + stats * 0.15) /
+        this.total,
+    );
   }
 
-  const finalBoxes = items.map((item) =>
-    toBox(item.wrapper.getBoundingClientRect(), 0.5),
-  );
-  let collisions = 0;
-  for (let index = 0; index < finalBoxes.length; index++) {
-    for (let other = index + 1; other < finalBoxes.length; other++) {
-      if (overlaps(finalBoxes[index]!, finalBoxes[other]!)) collisions++;
+  step(budgetMs: number) {
+    const deadline = Number.isFinite(budgetMs)
+      ? performance.now() + budgetMs
+      : Number.POSITIVE_INFINITY;
+    if (!this.cancelled && this.stage === "init") this.init();
+    while (
+      !this.cancelled &&
+      this.stage !== "done" &&
+      performance.now() <= deadline
+    ) {
+      this.advance();
     }
+    return {
+      done: this.cancelled || this.stage === "done",
+      progress: this.cancelled ? 1 : this.progress(),
+      ...(this.result && this.stage === "done"
+        ? { result: this.result }
+        : {}),
+    };
   }
-  const nodeOverlaps = finalBoxes.reduce(
-    (sum, box) =>
-      sum + nodeBoxes.filter((node) => overlaps(box, node)).length,
-    0,
-  );
-  return { labels: wrappers.length, collisions, nodeOverlaps, shifted };
+
+  finish() {
+    if (this.stage === "done" && this.result) return this.result;
+    if (this.stage === "init") this.init();
+    while (!this.cancelled && this.stage !== "done") this.advance();
+    return (
+      this.result ?? {
+        labels: this.total,
+        collisions: 0,
+        nodeOverlaps: 0,
+        shifted: 0,
+      }
+    );
+  }
+}
+
+export function createLabelLayoutJob(
+  container: HTMLElement,
+  zoom = 1,
+): LabelLayoutJob {
+  return new IncrementalLabelLayout(container, zoom);
+}
+
+export function layoutEdgeLabels(
+  container: HTMLElement,
+  zoom = 1,
+): LabelLayoutResult {
+  return createLabelLayoutJob(container, zoom).finish();
 }

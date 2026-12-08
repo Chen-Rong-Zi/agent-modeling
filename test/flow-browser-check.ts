@@ -246,8 +246,20 @@ async function main() {
       return Date.now() - started;
     };
 
-    const routingAudit = async (): Promise<RoutingAudit> =>
-      JSON.parse(
+    // Label placement is incremental now: let the scheduled job finish before
+    // auditing collision-free placement, otherwise the audit samples a
+    // half-applied layout.
+    const waitForLabels = async () => {
+      await sleep(80);
+      await wait(
+        "window.__viewerPerf?.labelPending !== 1",
+        "edge label layout settles",
+      );
+    };
+
+    const routingAudit = async (): Promise<RoutingAudit> => {
+      await waitForLabels();
+      return JSON.parse(
         String(
           await evaluate(`JSON.stringify((()=>{
             const rectOf=(element)=>{const box=element.getBoundingClientRect();return {left:box.left,top:box.top,right:box.right,bottom:box.bottom,width:box.width,height:box.height,cx:box.x+box.width/2,cy:box.y+box.height/2};};
@@ -379,9 +391,11 @@ async function main() {
           })())`),
         ),
       );
+    };
 
-    const chainUi = async (): Promise<ChainUi> =>
-      JSON.parse(
+    const chainUi = async (): Promise<ChainUi> => {
+      await waitForLabels();
+      return JSON.parse(
         String(
           await evaluate(`JSON.stringify((()=>{
             const rect=(element)=>{const box=element.getBoundingClientRect();return {left:box.left,top:box.top,right:box.right,bottom:box.bottom,width:box.width,height:box.height,x:box.x,y:box.y};};
@@ -426,6 +440,7 @@ async function main() {
           })())`),
         ),
       );
+    };
 
     const moduleGeometry = async (): Promise<ModuleGeometry[]> =>
       JSON.parse(

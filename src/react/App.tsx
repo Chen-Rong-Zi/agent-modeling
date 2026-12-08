@@ -48,6 +48,7 @@ import {
 } from "../view.js";
 import { Inspector } from "./inspector.js";
 import {
+  descendantModuleIds,
   makeEdges,
   makeNodes,
   moveModuleSubtree,
@@ -57,7 +58,17 @@ import {
   viewportForBox,
 } from "./mapping.js";
 import { DataFlowEdge } from "./edges.js";
-import { layoutEdgeLabels } from "./label-layout.js";
+import {
+  applyDragEdgeClasses,
+  buildDragEdges,
+  moduleIdForNode,
+  restoreDragEdgeClasses,
+} from "./drag-routing.js";
+import {
+  createLabelLayoutJob,
+  type LabelLayoutJob,
+} from "./label-layout.js";
+import type { RoutePoint } from "./edge-routing.js";
 import { ModuleNode } from "./nodes.js";
 import { QueryPanel } from "./query-panel.js";
 import type { EdgeVariant, FlowEdge, ViewerFlowNode } from "./types.js";
@@ -65,6 +76,8 @@ import { ViewerContext } from "./viewer-context.js";
 
 const viewportKey = "system-model-viewer:reactflow-viewport";
 const nodeOffsetsKey = "system-model-viewer:node-offsets:v1";
+const initialSettleEdgeChunk = 4;
+const initialSettleNodeChunk = 2;
 
 const nodeTypes = {
   module: ModuleNode,
@@ -122,6 +135,19 @@ declare global {
       labelMs: number;
       nodeBuilds: number;
       edgeBuilds: number;
+      dragAffectedEdges: number;
+      dragFastPaths: number;
+      dragFallbacks: number;
+      dragMs: number;
+      sceneMs: number;
+      nodeMs: number;
+      edgeMs: number;
+      edgeMountBatches: number;
+      labelSlices: number;
+      labelMaxSliceMs: number;
+      settleChunks: number;
+      labelJobsDone: number;
+      labelPending: number;
     };
   }
 }
@@ -136,39 +162,52 @@ function perfMetric(name: keyof NonNullable<Window["__viewerPerf"]>, value = 1) 
       labelMs: 0,
       nodeBuilds: 0,
       edgeBuilds: 0,
+      dragAffectedEdges: 0,
+      dragFastPaths: 0,
+      dragFallbacks: 0,
+      dragMs: 0,
+      sceneMs: 0,
+      nodeMs: 0,
+      edgeMs: 0,
+      edgeMountBatches: 0,
+      labelSlices: 0,
+      labelMaxSliceMs: 0,
+      settleChunks: 0,
+      labelJobsDone: 0,
+      labelPending: 0,
     });
   metrics[name] += value;
 }
 
-type EdgeGeometryData = {
-  sourceSide?: string;
-  targetSide?: string;
-  sourceRect?: { x: number; y: number; width: number; height: number };
-  targetRect?: { x: number; y: number; width: number; height: number };
-  obstacles?: { x: number; y: number; width: number; height: number }[];
-  sourceBoundaryAnchor?: { x: number; y: number };
-  targetBoundaryAnchor?: { x: number; y: number };
-};
-
-function edgeGeometrySignature(edge: FlowEdge) {
-  const data = edge.data as EdgeGeometryData | undefined;
-  const rect = (value?: { x: number; y: number; width: number; height: number }) =>
-    value ? `${value.x},${value.y},${value.width},${value.height}` : "";
-  const point = (value?: { x: number; y: number }) =>
-    value ? `${value.x},${value.y}` : "";
-  return [
-    edge.sourceHandle,
-    edge.targetHandle,
-    data?.sourceSide,
-    data?.targetSide,
-    rect(data?.sourceRect),
-    rect(data?.targetRect),
-    (data?.obstacles ?? [])
-      .map((obstacle) => rect(obstacle))
-      .join(";"),
-    point(data?.sourceBoundaryAnchor),
-    point(data?.targetBoundaryAnchor),
-  ].join("|");
+function captureEdgeGeometry(
+  container: HTMLElement | null,
+  edgeIds: Set<string>,
+) {
+  const result = new Map<string, RoutePoint[]>();
+  if (!container || !edgeIds.size) return result;
+  const groups = container.querySelectorAll<SVGGElement>(".react-flow__edge");
+  for (const group of groups) {
+    const id = group.dataset.id;
+    if (!id || !edgeIds.has(id)) continue;
+    const path = group.querySelector<SVGPathElement>(
+      ".react-flow__edge-path",
+    );
+    if (!path) continue;
+    try {
+      const length = path.getTotalLength();
+      if (!Number.isFinite(length) || length <= 0) continue;
+      const count = Math.max(8, Math.min(120, Math.ceil(length / 40)));
+      const points: RoutePoint[] = [];
+      for (let index = 0; index <= count; index++) {
+        const point = path.getPointAtLength((length * index) / count);
+        points.push({ x: point.x, y: point.y });
+      }
+      result.set(id, points);
+    } catch {
+      // A detached or zero-length path has no reusable geometry.
+    }
+  }
+  return result;
 }
 
 function readSavedViewport(): Viewport | undefined {
@@ -237,7 +276,31 @@ function Viewer() {
   const dragNodesRef = useRef<ViewerFlowNode[] | undefined>(undefined);
   const dragEdgesRef = useRef<FlowEdge[] | undefined>(undefined);
   const dragBaseEdgesRef = useRef<FlowEdge[]>([]);
-  const dragBaseEdgeSignaturesRef = useRef<Map<string, string>>(new Map());
+  const [edgeMountLimit, setEdgeMountLimit] = useState(Number.MAX_SAFE_INTEGER);
+  const edgeMountLimitRef = useRef(edgeMountLimit);
+  const edgeMountFrameRef = useRef(0);
+  const edgeIdsRef = useRef("");
+  const dragBaseGeometryRef = useRef<Map<string, RoutePoint[]>>(new Map());
+  const dragAffectedEdgeIdsRef = useRef<Set<string>>(new Set());
+  const dragMovedModuleIdsRef = useRef<Set<string>>(new Set());
+  const dragBaseOffsetsRef = useRef<NodeOffsets>({});
+  const settleFrameRef = useRef(0);
+  const settleEdgesRef = useRef<FlowEdge[] | undefined>(undefined);
+  const settleIndexRef = useRef(0);
+  const settleNodeIndexRef = useRef(0);
+  const settleNodeTargetRef = useRef<ViewerFlowNode[] | undefined>(undefined);
+  const settleStartPendingRef = useRef(false);
+  const settlingRef = useRef(false);
+  const settleStepAtRef = useRef(0);
+  const settleNodeChunkRef = useRef(initialSettleNodeChunk);
+  const settleEdgeChunkRef = useRef(initialSettleEdgeChunk);
+  const dragStickyRef = useRef(false);
+  const stickyLayoutEdgesRef = useRef<FlowEdge[] | undefined>(undefined);
+  const dragStickyLayoutRef = useRef<FlowEdge[] | undefined>(undefined);
+  const labelJobRef = useRef<LabelLayoutJob | undefined>(undefined);
+  const [settleVersion, setSettleVersion] = useState(0);
+  const [expandPending, setExpandPending] = useState(false);
+  const expandPendingKeyRef = useRef("");
   const dragOffsetsRef = useRef<NodeOffsets>({});
   const dragFrameRef = useRef(0);
   const pendingPositionChangesRef = useRef(
@@ -364,14 +427,17 @@ function Viewer() {
     [view.expandedModules, view.expandedData, view.focus, view.dataFocus],
   );
   const baseScene = useMemo(
-    () =>
-      current
-        ? deriveScene(
-            current.model,
-            { ...view, selection: undefined },
-            { dataBands: false, geometry: false },
-          )
-        : undefined,
+    () => {
+      if (!current) return undefined;
+      const started = performance.now();
+      const next = deriveScene(
+        current.model,
+        { ...view, selection: undefined },
+        { dataBands: false, geometry: false },
+      );
+      perfMetric("sceneMs", performance.now() - started);
+      return next;
+    },
     [current, layoutKey],
   );
   const scene = useMemo(
@@ -386,8 +452,11 @@ function Viewer() {
   const layoutNodes = useMemo(
     () => {
       if (!scene || !current) return [];
+      const started = performance.now();
       perfMetric("nodeBuilds");
-      return makeNodes(scene, current.index, nodeOffsets, queryHighlight);
+      const next = makeNodes(scene, current.index, nodeOffsets, queryHighlight);
+      perfMetric("nodeMs", performance.now() - started);
+      return next;
     },
     [scene, current, nodeOffsets, queryHighlight],
   );
@@ -395,23 +464,25 @@ function Viewer() {
   const layoutEdges = useMemo(
     () => {
       if (!baseScene || !current) return [];
+      const started = performance.now();
       perfMetric("edgeBuilds");
-      return makeEdges(
+      const next = makeEdges(
         baseScene,
         current.index,
         edgeVariant,
-        draggingModuleId,
+        undefined,
         labelsVisible,
         nodeOffsets,
         activeChainId,
         queryHighlight,
       );
+      perfMetric("edgeMs", performance.now() - started);
+      return next;
     },
     [
       baseScene,
       current,
       edgeVariant,
-      draggingModuleId,
       labelsVisible,
       nodeOffsets,
       activeChainId,
@@ -419,6 +490,74 @@ function Viewer() {
     ],
   );
   const edges = dragEdges ?? layoutEdges;
+  const edgeMountComplete =
+    dragEdges !== undefined || edgeMountLimit >= edges.length;
+  const renderedEdges =
+    dragEdges ?? (edgeMountComplete ? edges : edges.slice(0, edgeMountLimit));
+  const expandingEdges = dragEdges === undefined && !edgeMountComplete;
+  const expandingUi = expandPending || expandingEdges;
+
+  useEffect(() => {
+    const signature = layoutEdges.map((edge) => edge.id).join("\n");
+    if (signature === edgeIdsRef.current) return;
+    edgeIdsRef.current = signature;
+    if (edgeMountFrameRef.current) {
+      window.cancelAnimationFrame(edgeMountFrameRef.current);
+      edgeMountFrameRef.current = 0;
+    }
+    if (layoutEdges.length <= 96) {
+      edgeMountLimitRef.current = Number.MAX_SAFE_INTEGER;
+      setEdgeMountLimit(Number.MAX_SAFE_INTEGER);
+      return;
+    }
+    const initial = Math.min(16, layoutEdges.length);
+    edgeMountLimitRef.current = initial;
+    setEdgeMountLimit(initial);
+    let chunk = 8;
+    let last = performance.now();
+    const tick = () => {
+      edgeMountFrameRef.current = 0;
+      if (draggingModuleRef.current !== undefined) {
+        // Keep the remaining edges out of the pointer-interaction path and
+        // resume the batch mount as soon as the drag is released.
+        edgeMountFrameRef.current = window.requestAnimationFrame(tick);
+        return;
+      }
+      const now = performance.now();
+      const interval = now - last;
+      last = now;
+      if (interval > 33) chunk = Math.max(4, chunk - 4);
+      else if (interval < 20) chunk = Math.min(14, chunk + 1);
+      const next = Math.min(
+        layoutEdges.length,
+        edgeMountLimitRef.current + chunk,
+      );
+      edgeMountLimitRef.current = next;
+      perfMetric("edgeMountBatches");
+      setEdgeMountLimit(next);
+      if (next < layoutEdges.length) {
+        edgeMountFrameRef.current = window.requestAnimationFrame(tick);
+      }
+    };
+    edgeMountFrameRef.current = window.requestAnimationFrame(tick);
+    return () => {
+      if (edgeMountFrameRef.current) {
+        window.cancelAnimationFrame(edgeMountFrameRef.current);
+        edgeMountFrameRef.current = 0;
+      }
+    };
+  }, [layoutEdges]);
+
+  useEffect(() => {
+    if (!dragStickyRef.current) return;
+    if (layoutEdges === stickyLayoutEdgesRef.current) return;
+    dragStickyRef.current = false;
+    stickyLayoutEdgesRef.current = undefined;
+    dragNodesRef.current = undefined;
+    dragEdgesRef.current = undefined;
+    setDragNodes(undefined);
+    setDragEdges(undefined);
+  }, [layoutEdges]);
 
   const flowChains = useMemo(
     () => [...(current?.index.flowChains.values() ?? [])],
@@ -922,21 +1061,51 @@ function Viewer() {
     [flow, focusModulePair],
   );
   const expandAll = useCallback(() => {
-    const model = currentRef.current;
-    if (!model) return;
-    commitView({
-      ...viewRef.current,
-      expandedModules: new Set(
-        [...model.index.modules]
-          .filter(([, module]) => Boolean(module.children?.length))
-          .map(([id]) => id),
-      ),
-      focus: undefined,
-      dataFocus: undefined,
+    if (!currentRef.current) return;
+    // Paint the button state first so the click always has feedback inside
+    // one frame; the heavier scene/edge commit follows after that paint.
+    expandPendingKeyRef.current = layoutKey;
+    const button = document.getElementById("expand-all");
+    if (button) {
+      button.textContent = "展开中…";
+      button.setAttribute("aria-busy", "true");
+      (button as HTMLButtonElement).disabled = true;
+    }
+    setExpandPending(true);
+    window.requestAnimationFrame(() => {
+      window.setTimeout(() => {
+        const model = currentRef.current;
+        if (!model) {
+          setExpandPending(false);
+          return;
+        }
+        commitView({
+          ...viewRef.current,
+          expandedModules: new Set(
+            [...model.index.modules]
+              .filter(([, module]) => Boolean(module.children?.length))
+              .map(([id]) => id),
+          ),
+          focus: undefined,
+          dataFocus: undefined,
+        });
+        setActiveChainId(undefined);
+        cameraRef.current = { kind: "fit" };
+      }, 0);
     });
-    setActiveChainId(undefined);
-    cameraRef.current = { kind: "fit" };
-  }, [commitView]);
+  }, [commitView, layoutKey]);
+
+  useEffect(() => {
+    if (!expandPending) return;
+    if (layoutKey === expandPendingKeyRef.current) return;
+    if (edgeMountComplete) setExpandPending(false);
+  }, [expandPending, layoutKey, edgeMountComplete]);
+
+  useEffect(() => {
+    if (!expandPending) return;
+    const timer = window.setTimeout(() => setExpandPending(false), 3000);
+    return () => window.clearTimeout(timer);
+  }, [expandPending]);
   const canRefine = Boolean(
     selection &&
       (selection.kind === "module"
@@ -961,35 +1130,93 @@ function Viewer() {
   }, []);
 
   useEffect(() => {
-    if (!labelsVisible || draggingModuleId !== undefined) return;
+    if (
+      !labelsVisible ||
+      !edgeMountComplete ||
+      draggingModuleRef.current !== undefined ||
+      settlingRef.current
+    ) {
+      return;
+    }
+    if (window.__viewerPerf) window.__viewerPerf.labelPending = 1;
     let cancelled = false;
-    let timer: number | undefined;
-    const run = () => {
-      if (cancelled || draggingModuleRef.current !== undefined) return;
+    let timer = 0;
+    let frame = 0;
+    const cancel = () => {
+      cancelled = true;
+      if (timer) window.clearTimeout(timer);
+      if (frame) window.cancelAnimationFrame(frame);
+      timer = 0;
+      frame = 0;
+      labelJobRef.current?.cancel();
+      labelJobRef.current = undefined;
+      if (window.__viewerPerf) window.__viewerPerf.labelPending = 0;
+    };
+    const runSlice = () => {
+      frame = 0;
+      if (cancelled) return;
+      if (
+        draggingModuleRef.current !== undefined ||
+        settlingRef.current
+      ) {
+        cancel();
+        return;
+      }
+      const job = labelJobRef.current;
+      if (!job) return;
+      const started = performance.now();
+      const step = job.step(12);
+      const elapsed = performance.now() - started;
+      perfMetric("labelMs", elapsed);
+      perfMetric("labelSlices");
+      const perf = window.__viewerPerf;
+      if (perf) perf.labelMaxSliceMs = Math.max(perf.labelMaxSliceMs, elapsed);
+      if (step.done) {
+        labelJobRef.current = undefined;
+        perfMetric("labelJobsDone");
+        if (window.__viewerPerf) window.__viewerPerf.labelPending = 0;
+        if (step.result) {
+          (
+            window as unknown as { __edgeLabelLayout?: unknown }
+          ).__edgeLabelLayout = step.result;
+        }
+        return;
+      }
+      frame = window.requestAnimationFrame(runSlice);
+    };
+    const start = () => {
+      frame = 0;
+      if (cancelled) return;
+      if (
+        draggingModuleRef.current !== undefined ||
+        settlingRef.current
+      ) {
+        cancel();
+        return;
+      }
       const container = containerRef.current;
       if (!container) return;
-      const started = performance.now();
-      const result = layoutEdgeLabels(container, flow.getZoom());
+      const job = createLabelLayoutJob(container, flow.getZoom());
+      labelJobRef.current = job;
       perfMetric("labelRuns");
-      perfMetric("labelMs", performance.now() - started);
-      (window as unknown as { __edgeLabelLayout?: unknown }).__edgeLabelLayout =
-        result;
+      frame = window.requestAnimationFrame(runSlice);
     };
     const first = window.requestAnimationFrame(() => {
-      timer = window.setTimeout(run, 80);
+      timer = window.setTimeout(start, 90);
     });
     return () => {
-      cancelled = true;
       window.cancelAnimationFrame(first);
-      if (timer !== undefined) window.clearTimeout(timer);
+      cancel();
     };
   }, [
-    edges,
+    layoutEdges,
     labelsVisible,
+    edgeMountComplete,
     scene,
     viewportVersion,
     flow,
     draggingModuleId,
+    settleVersion,
   ]);
 
   const flushDragPositions = useCallback(() => {
@@ -998,7 +1225,7 @@ function Viewer() {
     if (!pending.size) return;
     const previous = dragNodesRef.current;
     pendingPositionChangesRef.current = new Map();
-    if (!previous || !scene || !baseScene || !current) return;
+    if (!previous || !scene) return;
     perfMetric("dragFlushes");
     const draggedModuleId = draggingModuleRef.current;
     const draggedPosition =
@@ -1032,37 +1259,49 @@ function Viewer() {
       const position = pending.get(node.id);
       return position ? { ...node, position } : node;
     });
-    const allEdges = makeEdges(
-      baseScene,
-      current.index,
-      edgeVariant,
-      draggedModuleId,
-      labelsVisible,
-      nextOffsets,
+    const draggedNodeId =
+      draggedModuleId === undefined ? undefined : `module:${draggedModuleId}`;
+    const baseOffset = draggedNodeId
+      ? dragBaseOffsetsRef.current[draggedNodeId] ?? { x: 0, y: 0 }
+      : { x: 0, y: 0 };
+    const currentOffset = draggedNodeId
+      ? nextOffsets[draggedNodeId] ?? baseOffset
+      : baseOffset;
+    const delta = {
+      x: currentOffset.x - baseOffset.x,
+      y: currentOffset.y - baseOffset.y,
+    };
+    const dragStarted = performance.now();
+    const nextEdges = buildDragEdges({
+      baseEdges: dragEdgesRef.current ?? dragBaseEdgesRef.current,
+      affectedEdgeIds: dragAffectedEdgeIdsRef.current,
+      movedModuleIds: dragMovedModuleIdsRef.current,
+      delta,
+      baseGeometry: dragBaseGeometryRef.current,
       activeChainId,
-    );
-    const baseEdges = new Map(
-      dragBaseEdgesRef.current.map((edge) => [edge.id, edge]),
-    );
-    const baseSignatures = dragBaseEdgeSignaturesRef.current;
-    const nextEdges = allEdges.map((edge) => {
-      if (baseSignatures.get(edge.id) === edgeGeometrySignature(edge)) {
-        return baseEdges.get(edge.id) ?? edge;
-      }
-      return edge;
+      queryActive: queryHighlight !== undefined,
     });
-    dragNodesRef.current = next;
+    let fastPaths = 0;
+    for (const edge of nextEdges) {
+      if (
+        dragAffectedEdgeIdsRef.current.has(edge.id) &&
+        edge.data?.dragPath !== undefined
+      ) {
+        fastPaths++;
+      }
+    }
+    perfMetric("dragAffectedEdges", dragAffectedEdgeIdsRef.current.size);
+    perfMetric("dragFastPaths", fastPaths);
+    perfMetric(
+      "dragFallbacks",
+      dragAffectedEdgeIdsRef.current.size - fastPaths,
+    );
+    perfMetric("dragMs", performance.now() - dragStarted);
     dragEdgesRef.current = nextEdges;
+    dragNodesRef.current = next;
     setDragNodes(next);
     setDragEdges(nextEdges);
-  }, [
-    scene,
-    baseScene,
-    current,
-    edgeVariant,
-    labelsVisible,
-    activeChainId,
-  ]);
+  }, [scene, activeChainId, queryHighlight]);
   const onNodesChange = useCallback(
     (changes: NodeChangeset<ViewerFlowNode>) => {
       if (draggingModuleRef.current === undefined) return;
@@ -1077,11 +1316,18 @@ function Viewer() {
         }
       }
       if (!dragFrameRef.current) {
-        dragFrameRef.current = window.requestAnimationFrame(flushDragPositions);
+        dragFrameRef.current = window.requestAnimationFrame(() =>
+          flushDragPositions(),
+        );
       }
     },
     [flushDragPositions],
   );
+
+  useEffect(() => {
+    if (draggingModuleId === undefined) return;
+    applyDragEdgeClasses(containerRef.current, dragAffectedEdgeIdsRef.current);
+  }, [draggingModuleId]);
 
   useEffect(() => {
     nodeOffsetsRef.current = nodeOffsets;
@@ -1095,43 +1341,245 @@ function Viewer() {
   const onNodeDragStart: OnNodeDrag<ViewerFlowNode> = useCallback(
     (_event, node) => {
       if (node.type !== "module" || !scene) return;
+      const settledEdges = dragStickyRef.current
+        ? stickyLayoutEdgesRef.current
+        : undefined;
+      dragStickyRef.current = false;
+      stickyLayoutEdgesRef.current = undefined;
       if (dragFrameRef.current) window.cancelAnimationFrame(dragFrameRef.current);
       dragFrameRef.current = 0;
-      pendingPositionChangesRef.current.clear();
+      if (settleFrameRef.current) {
+        window.cancelAnimationFrame(settleFrameRef.current);
+        settleFrameRef.current = 0;
+      }
+      settlingRef.current = false;
+      settleStartPendingRef.current = false;
+      settleEdgesRef.current = undefined;
+      settleIndexRef.current = 0;
+      settleNodeTargetRef.current = undefined;
+      settleNodeIndexRef.current = 0;
+        pendingPositionChangesRef.current.clear();
       dragNodesRef.current = nodes;
       setDragNodes(nodes);
       dragOffsetsRef.current = nodeOffsetsRef.current;
-      const baseEdges =
-        scene && baseScene && current
-          ? makeEdges(
-              baseScene,
-              current.index,
-              edgeVariant,
-              node.data.module.id,
-              labelsVisible,
-              nodeOffsetsRef.current,
-              activeChainId,
-            )
-          : edges;
-      dragBaseEdgesRef.current = baseEdges;
-      dragBaseEdgeSignaturesRef.current = new Map(
-        baseEdges.map((edge) => [edge.id, edgeGeometrySignature(edge)]),
+      dragBaseOffsetsRef.current = nodeOffsetsRef.current;
+      const movedModuleIds = new Set(
+        descendantModuleIds(scene, node.data.module.id),
       );
+      dragMovedModuleIdsRef.current = movedModuleIds;
+      const liveEdges = dragEdgesRef.current;
+      // After a settle the rendered edges are no longer in drag state, but
+      // the sticky layout array still carries the routed geometry for the
+      // current offsets. Reuse it so a second drag starts without re-running
+      // the router for all 237 edges in one commit.
+      const baseEdges =
+        liveEdges ??
+        settledEdges ??
+        (edgeMountComplete
+          ? layoutEdges
+          : layoutEdges.slice(0, edgeMountLimitRef.current));
+      const affectedEdgeIds = new Set<string>();
+      for (const edge of baseEdges) {
+        if (
+          movedModuleIds.has(moduleIdForNode(edge.source)) ||
+          movedModuleIds.has(moduleIdForNode(edge.target))
+        ) {
+          affectedEdgeIds.add(edge.id);
+        }
+      }
+      dragAffectedEdgeIdsRef.current = affectedEdgeIds;
+      dragBaseGeometryRef.current = captureEdgeGeometry(
+        containerRef.current,
+        affectedEdgeIds,
+      );
+      dragBaseEdgesRef.current = baseEdges;
       dragEdgesRef.current = baseEdges;
       setDragEdges(baseEdges);
+      applyDragEdgeClasses(containerRef.current, affectedEdgeIds);
       draggingModuleRef.current = node.data.module.id;
       setDraggingModuleId(node.data.module.id);
     },
-    [
-      nodes,
-      edges,
-      scene,
-      baseScene,
-      current,
-      edgeVariant,
-      labelsVisible,
-      activeChainId,
-    ],
+    [nodes, layoutEdges, scene, edgeMountComplete],
+  );
+
+  const finishSettle = useCallback(() => {
+    if (settleFrameRef.current) {
+      window.cancelAnimationFrame(settleFrameRef.current);
+      settleFrameRef.current = 0;
+    }
+    restoreDragEdgeClasses(
+      containerRef.current,
+      settleEdgesRef.current ?? [],
+    );
+    settlingRef.current = false;
+    settleStartPendingRef.current = false;
+    settleEdgesRef.current = undefined;
+    settleIndexRef.current = 0;
+    settleNodeTargetRef.current = undefined;
+    settleNodeIndexRef.current = 0;
+    dragNodesRef.current = undefined;
+    dragEdgesRef.current = undefined;
+    dragBaseEdgesRef.current = [];
+    dragBaseGeometryRef.current = new Map();
+    dragAffectedEdgeIdsRef.current = new Set();
+    dragMovedModuleIdsRef.current = new Set();
+    dragBaseOffsetsRef.current = {};
+    settleStepAtRef.current = 0;
+    settleNodeChunkRef.current = initialSettleNodeChunk;
+    settleEdgeChunkRef.current = initialSettleEdgeChunk;
+    // Keep the settled node/edge arrays rendered. They already hold the exact
+    // final geometry, so switching back to the freshly-built arrays here would
+    // re-render every edge and re-run the router in one long commit.
+    dragStickyRef.current = true;
+    stickyLayoutEdgesRef.current = dragStickyLayoutRef.current;
+    draggingModuleRef.current = undefined;
+    setDraggingModuleId(undefined);
+    setSettleVersion((version) => version + 1);
+  }, []);
+
+  // Settling hands React Flow the exact post-drop geometry. Each step has to
+  // stay well under a long task, but repeating 70+ setTimeout rounds would
+  // stretch the transition over seconds. Grow the batch while steps stay
+  // cheap, shrink it as soon as one step starts to crowd the frame budget.
+  const tuneSettleChunks = useCallback(() => {
+    const now = performance.now();
+    const previous = settleStepAtRef.current;
+    settleStepAtRef.current = now;
+    if (!previous) return;
+    const interval = now - previous;
+    if (interval > 45) {
+      // One expensive route can dominate a whole slice. Drop to a single
+      // edge so the next frame holds only that route, then let the cheap
+      // edges rebuild the batch below.
+      settleEdgeChunkRef.current = 1;
+      settleNodeChunkRef.current = Math.max(
+        1,
+        settleNodeChunkRef.current - 1,
+      );
+    } else if (interval > 24) {
+      settleNodeChunkRef.current = Math.max(
+        1,
+        settleNodeChunkRef.current - 1,
+      );
+      settleEdgeChunkRef.current = Math.max(
+        1,
+        settleEdgeChunkRef.current - 2,
+      );
+    } else if (interval < 18) {
+      settleNodeChunkRef.current = Math.min(
+        3,
+        settleNodeChunkRef.current + 1,
+      );
+      settleEdgeChunkRef.current = Math.min(
+        8,
+        settleEdgeChunkRef.current + 2,
+      );
+    }
+  }, []);
+
+  // Yield to the compositor between settle slices. rAF keeps each slice
+  // aligned with a paint so a slice that fits the frame budget costs no
+  // dropped frame, instead of landing mid-frame via a clamped setTimeout.
+  const scheduleSettleStep = useCallback((run: () => void) => {
+    if (settleFrameRef.current) {
+      window.cancelAnimationFrame(settleFrameRef.current);
+    }
+    settleFrameRef.current = window.requestAnimationFrame(() => {
+      settleFrameRef.current = 0;
+      if (!settlingRef.current) return;
+      run();
+    });
+  }, []);
+
+  const runSettleChunk = useCallback(() => {
+    if (!settlingRef.current) return;
+    const exactEdges = settleEdgesRef.current;
+    const current = dragEdgesRef.current;
+    if (!exactEdges || !current) {
+      finishSettle();
+      return;
+    }
+    const start = settleIndexRef.current;
+    if (start >= exactEdges.length) {
+      finishSettle();
+      return;
+    }
+    tuneSettleChunks();
+    const end = Math.min(
+      exactEdges.length,
+      start + settleEdgeChunkRef.current,
+    );
+    const next = current.slice();
+    for (let index = start; index < end; index++) {
+      const exact = exactEdges[index];
+      if (exact) next[index] = exact;
+    }
+    dragEdgesRef.current = next;
+    settleIndexRef.current = end;
+    perfMetric("settleChunks");
+    setDragEdges(next);
+    scheduleSettleStep(
+      end >= exactEdges.length ? finishSettle : runSettleChunk,
+    );
+  }, [finishSettle, scheduleSettleStep, tuneSettleChunks]);
+
+  const runSettleNodeBatch = useCallback(() => {
+    if (!settlingRef.current) return;
+    const target = settleNodeTargetRef.current;
+    const current = dragNodesRef.current;
+    if (!target || !current) {
+      runSettleChunk();
+      return;
+    }
+    const start = settleNodeIndexRef.current;
+    if (start >= target.length) {
+      settleNodeTargetRef.current = undefined;
+      dragNodesRef.current = undefined;
+      setDragNodes(undefined);
+      runSettleChunk();
+      return;
+    }
+    tuneSettleChunks();
+    const end = Math.min(
+      target.length,
+      start + settleNodeChunkRef.current,
+    );
+    const next = current.slice();
+    for (let index = start; index < end; index++) {
+      const node = target[index];
+      if (node) next[index] = node;
+    }
+    settleNodeIndexRef.current = end;
+    dragNodesRef.current = next;
+    setDragNodes(next);
+    scheduleSettleStep(runSettleNodeBatch);
+  }, [runSettleChunk, scheduleSettleStep, tuneSettleChunks]);
+
+  const startSettle = useCallback(
+    (exactEdges: FlowEdge[], nextNodes: ViewerFlowNode[]) => {
+      dragStickyLayoutRef.current = exactEdges;
+      const current = dragEdgesRef.current;
+      if (!current?.length || !exactEdges.length) {
+        finishSettle();
+        return;
+      }
+      const byId = new Map(exactEdges.map((edge) => [edge.id, edge]));
+      settleEdgesRef.current = current.map(
+        (edge) => byId.get(edge.id) ?? edge,
+      );
+      settleNodeTargetRef.current = nextNodes;
+      settleNodeIndexRef.current = 0;
+      settleIndexRef.current = 0;
+      settleStepAtRef.current = 0;
+      settleNodeChunkRef.current = initialSettleNodeChunk;
+      settleEdgeChunkRef.current = initialSettleEdgeChunk;
+      if (dragNodesRef.current && nextNodes.length) {
+        runSettleNodeBatch();
+      } else {
+        runSettleChunk();
+      }
+    },
+    [finishSettle, runSettleChunk, runSettleNodeBatch],
   );
 
   const onNodeDragStop: OnNodeDrag<ViewerFlowNode> = useCallback(
@@ -1145,26 +1593,30 @@ function Viewer() {
       // frame so release cannot snap back by one frame.
       flushDragPositions();
       const nextOffsets = dragOffsetsRef.current;
+      settlingRef.current = true;
+      settleStartPendingRef.current = false;
+      draggingModuleRef.current = undefined;
       if (nextOffsets !== nodeOffsetsRef.current) {
         nodeOffsetsRef.current = nextOffsets;
+        settleStartPendingRef.current = true;
         setNodeOffsets(nextOffsets);
+      } else {
+        startSettle(layoutEdges, layoutNodes);
       }
-      dragNodesRef.current = undefined;
-      setDragNodes(undefined);
-      dragEdgesRef.current = undefined;
-      dragBaseEdgesRef.current = [];
-      dragBaseEdgeSignaturesRef.current = new Map();
-      setDragEdges(undefined);
-      draggingModuleRef.current = undefined;
-      setDraggingModuleId(undefined);
       trace("paint", "drag-stop", {
         module: node.data.module.id,
         x: node.position.x,
         y: node.position.y,
       });
     },
-    [flushDragPositions, trace],
+    [flushDragPositions, layoutEdges, layoutNodes, startSettle, trace],
   );
+
+  useEffect(() => {
+    if (!settlingRef.current || !settleStartPendingRef.current) return;
+    settleStartPendingRef.current = false;
+    startSettle(layoutEdges, layoutNodes);
+  }, [layoutEdges, layoutNodes, startSettle]);
 
   const onNodeClick: NodeMouseHandler<ViewerFlowNode> = useCallback(
     (_, node) => {
@@ -1524,8 +1976,18 @@ function Viewer() {
             >
               总览
             </button>
-            <button id="expand-all" type="button" onClick={expandAll}>
-              展开全部
+            <button
+              id="expand-all"
+              type="button"
+              onClick={expandAll}
+              disabled={expandingUi}
+              aria-busy={expandingUi}
+            >
+              {expandPending
+                ? "展开中…"
+                : expandingEdges
+                  ? `展开中 ${edgeMountLimit}/${layoutEdges.length}`
+                  : "展开全部"}
             </button>
             <button
               id="refresh"
@@ -1600,7 +2062,7 @@ function Viewer() {
             <ReactFlow
               id="native-flow"
               nodes={nodes}
-              edges={edges}
+              edges={renderedEdges}
               nodeTypes={nodeTypes}
               edgeTypes={edgeTypes}
               defaultViewport={savedViewportRef.current}
@@ -1637,7 +2099,7 @@ function Viewer() {
                 color="var(--flow-dot, #cbd8d9)"
               />
               <Controls showInteractive={false} />
-              {activeChainId ? null : (
+              {activeChainId || draggingModuleId !== undefined ? null : (
                 <MiniMap
                   className="flow-minimap"
                   pannable

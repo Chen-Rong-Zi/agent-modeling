@@ -98,9 +98,28 @@ export function collisionCount(
   obstacles: RouteRect[],
   margin = 4,
 ) {
-  let count = 0;
+  if (!samples.length || !obstacles.length) return 0;
+  let minX = Number.POSITIVE_INFINITY;
+  let maxX = Number.NEGATIVE_INFINITY;
+  let minY = Number.POSITIVE_INFINITY;
+  let maxY = Number.NEGATIVE_INFINITY;
   for (const sample of samples) {
-    for (const obstacle of obstacles) {
+    if (sample.x < minX) minX = sample.x;
+    if (sample.x > maxX) maxX = sample.x;
+    if (sample.y < minY) minY = sample.y;
+    if (sample.y > maxY) maxY = sample.y;
+  }
+  let count = 0;
+  for (const obstacle of obstacles) {
+    if (
+      obstacle.x - margin > maxX ||
+      obstacle.x + obstacle.width + margin < minX ||
+      obstacle.y - margin > maxY ||
+      obstacle.y + obstacle.height + margin < minY
+    ) {
+      continue;
+    }
+    for (const sample of samples) {
       if (inside(sample, obstacle, margin)) count++;
     }
   }
@@ -349,6 +368,95 @@ interface GraphLink {
 
 const graphEpsilon = 0.75;
 
+class StableMinHeap {
+  private readonly costs: number[] = [];
+  private readonly states: number[] = [];
+  private readonly sequence: number[] = [];
+  private order = 0;
+
+  get size() {
+    return this.costs.length;
+  }
+
+  push(state: number, cost: number) {
+    const index = this.costs.length;
+    this.costs.push(cost);
+    this.states.push(state);
+    this.sequence.push(this.order++);
+    this.bubbleUp(index);
+  }
+
+  pop() {
+    const cost = this.costs[0]!;
+    const state = this.states[0]!;
+    const last = this.costs.length - 1;
+    if (last > 0) {
+      this.costs[0] = this.costs[last]!;
+      this.states[0] = this.states[last]!;
+      this.sequence[0] = this.sequence[last]!;
+      this.costs.pop();
+      this.states.pop();
+      this.sequence.pop();
+      this.bubbleDown(0);
+    } else {
+      this.costs.pop();
+      this.states.pop();
+      this.sequence.pop();
+    }
+    return { state, cost };
+  }
+
+  private less(left: number, right: number) {
+    const leftCost = this.costs[left]!;
+    const rightCost = this.costs[right]!;
+    return (
+      leftCost < rightCost ||
+      (leftCost === rightCost &&
+        this.sequence[left]! < this.sequence[right]!)
+    );
+  }
+
+  private swap(left: number, right: number) {
+    const cost = this.costs[left]!;
+    this.costs[left] = this.costs[right]!;
+    this.costs[right] = cost;
+    const state = this.states[left]!;
+    this.states[left] = this.states[right]!;
+    this.states[right] = state;
+    const sequence = this.sequence[left]!;
+    this.sequence[left] = this.sequence[right]!;
+    this.sequence[right] = sequence;
+  }
+
+  private bubbleUp(index: number) {
+    let cursor = index;
+    while (cursor > 0) {
+      const parent = (cursor - 1) >> 1;
+      if (!this.less(cursor, parent)) break;
+      this.swap(cursor, parent);
+      cursor = parent;
+    }
+  }
+
+  private bubbleDown(index: number) {
+    let cursor = index;
+    for (;;) {
+      const left = cursor * 2 + 1;
+      const right = left + 1;
+      let smallest = cursor;
+      if (left < this.costs.length && this.less(left, smallest)) {
+        smallest = left;
+      }
+      if (right < this.costs.length && this.less(right, smallest)) {
+        smallest = right;
+      }
+      if (smallest === cursor) break;
+      this.swap(cursor, smallest);
+      cursor = smallest;
+    }
+  }
+}
+
 function inflateRect(rect: RouteRect, margin: number): RouteRect {
   return {
     x: rect.x - margin,
@@ -399,6 +507,55 @@ function uniqueSorted(values: number[]) {
   return result;
 }
 
+function firstGreater(values: number[], target: number) {
+  let low = 0;
+  let high = values.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (values[middle]! <= target) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+function firstAtLeast(values: number[], target: number) {
+  let low = 0;
+  let high = values.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (values[middle]! < target) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+
+function mergeIntervals(intervals: [number, number][]) {
+  if (intervals.length <= 1) return intervals;
+  intervals.sort((left, right) => left[0] - right[0]);
+  const merged: [number, number][] = [intervals[0]!];
+  for (let index = 1; index < intervals.length; index++) {
+    const current = intervals[index]!;
+    const last = merged.at(-1)!;
+    if (current[0] <= last[1]) {
+      if (current[1] > last[1]) last[1] = current[1];
+    } else {
+      merged.push(current);
+    }
+  }
+  return merged;
+}
+
+function intervalBlocked(
+  intervals: [number, number][],
+  min: number,
+  max: number,
+) {
+  for (const [start, end] of intervals) {
+    if (max > start && min < end) return true;
+  }
+  return false;
+}
+
 function visibilityGraph(
   start: RoutePoint,
   end: RoutePoint,
@@ -417,20 +574,31 @@ function visibilityGraph(
   const points: GraphPoint[] = [];
   const byX = new Map<number, number[]>();
   const byY = new Map<number, number[]>();
+  const blocked = new Uint8Array(xs.length * ys.length);
+  for (const rect of rects) {
+    const xStart = firstGreater(xs, rect.x + graphEpsilon);
+    const xEnd = firstAtLeast(xs, rect.x + rect.width - graphEpsilon);
+    if (xStart >= xEnd) continue;
+    const yStart = firstGreater(ys, rect.y + graphEpsilon);
+    const yEnd = firstAtLeast(ys, rect.y + rect.height - graphEpsilon);
+    if (yStart >= yEnd) continue;
+    for (let xi = xStart; xi < xEnd; xi++) {
+      const base = xi * ys.length;
+      blocked.fill(1, base + yStart, base + yEnd);
+    }
+  }
   const findPoint = (x: number, y: number) =>
     points.find(
       (point) =>
         Math.abs(point.x - x) <= graphEpsilon &&
         Math.abs(point.y - y) <= graphEpsilon,
     );
-  for (const x of xs) {
-    for (const y of ys) {
+  for (let xIndex = 0; xIndex < xs.length; xIndex++) {
+    const x = xs[xIndex]!;
+    for (let yIndex = 0; yIndex < ys.length; yIndex++) {
+      const y = ys[yIndex]!;
       const point = { x, y, index: points.length };
-      if (
-        rects.some((rect) =>
-          strictlyInside(point, rect, graphEpsilon),
-        )
-      ) {
+      if (blocked[xIndex * ys.length + yIndex]) {
         continue;
       }
       points.push(point);
@@ -446,6 +614,28 @@ function visibilityGraph(
   const endPoint = findPoint(end.x, end.y);
   if (!startPoint || !endPoint) return undefined;
   const links: GraphLink[][] = points.map(() => []);
+  const verticalBlocked = new Map<number, [number, number][]>();
+  const horizontalBlocked = new Map<number, [number, number][]>();
+  for (let xi = 0; xi < xs.length; xi++) {
+    const x = xs[xi]!;
+    const intervals: [number, number][] = [];
+    for (const rect of rects) {
+      if (x > rect.x && x < rect.x + rect.width) {
+        intervals.push([rect.y, rect.y + rect.height]);
+      }
+    }
+    verticalBlocked.set(x, mergeIntervals(intervals));
+  }
+  for (let yi = 0; yi < ys.length; yi++) {
+    const y = ys[yi]!;
+    const intervals: [number, number][] = [];
+    for (const rect of rects) {
+      if (y > rect.y && y < rect.y + rect.height) {
+        intervals.push([rect.x, rect.x + rect.width]);
+      }
+    }
+    horizontalBlocked.set(y, mergeIntervals(intervals));
+  }
   const connect = (
     from: number,
     to: number,
@@ -453,7 +643,19 @@ function visibilityGraph(
   ) => {
     const a = points[from]!;
     const b = points[to]!;
-    if (blockedSegment(a, b, rects)) return;
+    const blockedIntervals =
+      direction === 1
+        ? horizontalBlocked.get(a.y) ?? []
+        : verticalBlocked.get(a.x) ?? [];
+    if (
+      intervalBlocked(
+        blockedIntervals,
+        direction === 1 ? Math.min(a.x, b.x) : Math.min(a.y, b.y),
+        direction === 1 ? Math.max(a.x, b.x) : Math.max(a.y, b.y),
+      )
+    ) {
+      return;
+    }
     const length = Math.hypot(b.x - a.x, b.y - a.y);
     links[from]!.push({ to, length, direction });
     links[to]!.push({ to: from, length, direction });
@@ -486,15 +688,14 @@ function shortestOrthogonalPath(
   const count = graph.points.length;
   const distances = new Float64Array(count * 3).fill(Number.POSITIVE_INFINITY);
   const previous = new Int32Array(count * 3).fill(-1);
-  const queue: { state: number; cost: number }[] = [];
+  const queue = new StableMinHeap();
   const push = (state: number, cost: number) => {
     distances[state] = cost;
-    queue.push({ state, cost });
+    queue.push(state, cost);
   };
   push(graph.start * 3, 0);
-  while (queue.length) {
-    queue.sort((left, right) => left.cost - right.cost);
-    const current = queue.shift()!;
+  while (queue.size) {
+    const current = queue.pop();
     if (current.cost !== distances[current.state]) continue;
     const pointIndex = Math.floor(current.state / 3);
     const direction = (current.state % 3) as 0 | 1 | 2;
@@ -506,7 +707,7 @@ function shortestOrthogonalPath(
       if (nextCost < distances[nextState]!) {
         distances[nextState] = nextCost;
         previous[nextState] = current.state;
-        queue.push({ state: nextState, cost: nextCost });
+        queue.push(nextState, nextCost);
       }
     }
   }
