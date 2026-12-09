@@ -1,0 +1,6245 @@
+{
+  "id": "trip-cash-advance",
+  "root": {
+    "id": "trip-cash-advance",
+    "name": "出差申请与备用金申请",
+    "description": "业务模型到查看器 AuthoredModel 的确定性投影；证据只写入 mapping.json。",
+    "children": [
+      {
+        "id": "shared-master-data",
+        "name": "共享主数据",
+        "description": "出差与备用金共享的人员、公司、用途、币种、单据编号、代办与审计。",
+        "children": [
+          {
+            "id": "employee-master",
+            "name": "员工主数据",
+            "description": "ems_iam_employee / system_users 的申请人、填单人与同住人。",
+            "ports": [
+              {
+                "id": "out-C-X-EMPLOYEE-trip-service",
+                "direction": "out",
+                "data": "X-EMPLOYEE"
+              },
+              {
+                "id": "out-C-X-EMPLOYEE-cash-service",
+                "direction": "out",
+                "data": "X-EMPLOYEE"
+              }
+            ]
+          },
+          {
+            "id": "company-master",
+            "name": "公司主数据",
+            "description": "ems_company 的申请公司、费用归属与 OA 公司代码。",
+            "ports": [
+              {
+                "id": "out-C-X-COMPANY-trip-service",
+                "direction": "out",
+                "data": "X-COMPANY"
+              },
+              {
+                "id": "out-C-X-COMPANY-cash-service",
+                "direction": "out",
+                "data": "X-COMPANY"
+              }
+            ]
+          },
+          {
+            "id": "delegate-master",
+            "name": "代办授权",
+            "description": "ems_trip_delegate_authorization 的有效期与启用状态。",
+            "ports": [
+              {
+                "id": "out-C-X-DELEGATE-trip-service",
+                "direction": "out",
+                "data": "X-DELEGATE"
+              },
+              {
+                "id": "out-C-X-DELEGATE-cash-service",
+                "direction": "out",
+                "data": "X-DELEGATE"
+              }
+            ]
+          },
+          {
+            "id": "purpose-master",
+            "name": "备用金用途",
+            "description": "ems_cash_advance_purpose 的用途与 OA 映射。",
+            "ports": [
+              {
+                "id": "out-C-X-PURPOSE",
+                "direction": "out",
+                "data": "X-PURPOSE"
+              }
+            ]
+          },
+          {
+            "id": "currency-master",
+            "name": "币种与汇率",
+            "description": "ems_currency 的币种、精度与 CNY 固定汇率。",
+            "ports": [
+              {
+                "id": "out-C-X-CURRENCY-trip-service",
+                "direction": "out",
+                "data": "X-CURRENCY"
+              },
+              {
+                "id": "out-C-X-CURRENCY-cash-service",
+                "direction": "out",
+                "data": "X-CURRENCY"
+              }
+            ]
+          },
+          {
+            "id": "document-number",
+            "name": "单据编号",
+            "description": "出差 TRIP 序列与备用金 FI01/FI21 计数器。",
+            "ports": [
+              {
+                "id": "out-C-X-DOCUMENT-NUMBER-trip-service",
+                "direction": "out",
+                "data": "X-DOCUMENT-NUMBER"
+              },
+              {
+                "id": "out-C-X-DOCUMENT-NUMBER-cash-service",
+                "direction": "out",
+                "data": "X-DOCUMENT-NUMBER"
+              }
+            ]
+          },
+          {
+            "id": "audit-log",
+            "name": "审计日志",
+            "description": "ems_business_log、ems_cash_advance_audit_event 与操作日志。",
+            "ports": [
+              {
+                "id": "out-C-X-AUDIT-trip-service",
+                "direction": "out",
+                "data": "X-AUDIT"
+              },
+              {
+                "id": "out-C-X-AUDIT-cash-service",
+                "direction": "out",
+                "data": "X-AUDIT"
+              },
+              {
+                "id": "out-C-X-AUDIT-repay-operations",
+                "direction": "out",
+                "data": "X-AUDIT"
+              }
+            ]
+          }
+        ],
+        "ports": [
+          {
+            "id": "bridge-out-C-X-EMPLOYEE-trip-service",
+            "direction": "out",
+            "data": "X-EMPLOYEE",
+            "bind": [
+              [
+                "employee-master",
+                "out-C-X-EMPLOYEE-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-EMPLOYEE-cash-service",
+            "direction": "out",
+            "data": "X-EMPLOYEE",
+            "bind": [
+              [
+                "employee-master",
+                "out-C-X-EMPLOYEE-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-COMPANY-trip-service",
+            "direction": "out",
+            "data": "X-COMPANY",
+            "bind": [
+              [
+                "company-master",
+                "out-C-X-COMPANY-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-COMPANY-cash-service",
+            "direction": "out",
+            "data": "X-COMPANY",
+            "bind": [
+              [
+                "company-master",
+                "out-C-X-COMPANY-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-DELEGATE-trip-service",
+            "direction": "out",
+            "data": "X-DELEGATE",
+            "bind": [
+              [
+                "delegate-master",
+                "out-C-X-DELEGATE-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-DELEGATE-cash-service",
+            "direction": "out",
+            "data": "X-DELEGATE",
+            "bind": [
+              [
+                "delegate-master",
+                "out-C-X-DELEGATE-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-PURPOSE",
+            "direction": "out",
+            "data": "X-PURPOSE",
+            "bind": [
+              [
+                "purpose-master",
+                "out-C-X-PURPOSE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-CURRENCY-trip-service",
+            "direction": "out",
+            "data": "X-CURRENCY",
+            "bind": [
+              [
+                "currency-master",
+                "out-C-X-CURRENCY-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-CURRENCY-cash-service",
+            "direction": "out",
+            "data": "X-CURRENCY",
+            "bind": [
+              [
+                "currency-master",
+                "out-C-X-CURRENCY-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-DOCUMENT-NUMBER-trip-service",
+            "direction": "out",
+            "data": "X-DOCUMENT-NUMBER",
+            "bind": [
+              [
+                "document-number",
+                "out-C-X-DOCUMENT-NUMBER-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-DOCUMENT-NUMBER-cash-service",
+            "direction": "out",
+            "data": "X-DOCUMENT-NUMBER",
+            "bind": [
+              [
+                "document-number",
+                "out-C-X-DOCUMENT-NUMBER-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-AUDIT-trip-service",
+            "direction": "out",
+            "data": "X-AUDIT",
+            "bind": [
+              [
+                "audit-log",
+                "out-C-X-AUDIT-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-AUDIT-cash-service",
+            "direction": "out",
+            "data": "X-AUDIT",
+            "bind": [
+              [
+                "audit-log",
+                "out-C-X-AUDIT-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-AUDIT-repay-operations",
+            "direction": "out",
+            "data": "X-AUDIT",
+            "bind": [
+              [
+                "audit-log",
+                "out-C-X-AUDIT-repay-operations"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "trip-application",
+        "name": "出差申请",
+        "description": "出差申请业务域：草稿、生命周期、审批回执、预算与 OA 网关。",
+        "children": [
+          {
+            "id": "trip-draft",
+            "name": "出差草稿页面",
+            "description": "TravelDraftPage.vue 的草稿填写与命令体。",
+            "ports": [
+              {
+                "id": "out-C-DF-TRIP-WRITE",
+                "direction": "out",
+                "data": "DF-TRIP-WRITE"
+              }
+            ]
+          },
+          {
+            "id": "trip-controller",
+            "name": "出差控制器",
+            "description": "TripApplicationController 的严格 JSON 契约与版本入口。",
+            "ports": [
+              {
+                "id": "in-C-DF-TRIP-WRITE",
+                "direction": "in",
+                "data": "DF-TRIP-WRITE"
+              },
+              {
+                "id": "out-C-DF-TRIP-SERVICE",
+                "direction": "out",
+                "data": "DF-TRIP-SERVICE"
+              }
+            ]
+          },
+          {
+            "id": "trip-service",
+            "name": "出差应用服务",
+            "description": "TripApplicationService/TripLifecycleService 的保存、提交与生命周期命令。",
+            "ports": [
+              {
+                "id": "in-C-DF-TRIP-SERVICE",
+                "direction": "in",
+                "data": "DF-TRIP-SERVICE"
+              },
+              {
+                "id": "out-C-DF-TRIP-PERSIST",
+                "direction": "out",
+                "data": "DF-TRIP-PERSIST"
+              },
+              {
+                "id": "out-C-DF-TRIP-TASK",
+                "direction": "out",
+                "data": "DF-TRIP-TASK"
+              },
+              {
+                "id": "in-C-DI-CFG-SPRING-trip-service",
+                "direction": "in",
+                "data": "DI-CFG-SPRING"
+              },
+              {
+                "id": "out-C-DI-STG-TRIP-AGGREGATE",
+                "direction": "out",
+                "data": "DI-STG-TRIP-AGGREGATE"
+              },
+              {
+                "id": "out-C-DI-STG-TRIP-WORKFLOW",
+                "direction": "out",
+                "data": "DI-STG-TRIP-WORKFLOW"
+              },
+              {
+                "id": "out-C-DI-STG-BUSINESS-LOG",
+                "direction": "out",
+                "data": "DI-STG-BUSINESS-LOG"
+              },
+              {
+                "id": "in-C-DI-STG-ORG-MASTER-trip-service",
+                "direction": "in",
+                "data": "DI-STG-ORG-MASTER"
+              },
+              {
+                "id": "in-C-DI-STG-DELEGATE-trip-service",
+                "direction": "in",
+                "data": "DI-STG-DELEGATE"
+              },
+              {
+                "id": "in-C-DI-STG-TRIP-SEQUENCE",
+                "direction": "in",
+                "data": "DI-STG-TRIP-SEQUENCE"
+              },
+              {
+                "id": "in-C-DI-STG-COMMON-CONFIG-trip-service",
+                "direction": "in",
+                "data": "DI-STG-COMMON-CONFIG"
+              },
+              {
+                "id": "in-C-DI-STG-USER-TRIP-CONFIG",
+                "direction": "in",
+                "data": "DI-STG-USER-TRIP-CONFIG"
+              },
+              {
+                "id": "out-C-DI-STG-MEITUAN-REPAST",
+                "direction": "out",
+                "data": "DI-STG-MEITUAN-REPAST"
+              },
+              {
+                "id": "in-C-DI-STG-MEITUAN-CITY-SNAPSHOT-trip-service",
+                "direction": "in",
+                "data": "DI-STG-MEITUAN-CITY-SNAPSHOT"
+              },
+              {
+                "id": "in-C-DI-STG-GEO-CATALOG-trip-service",
+                "direction": "in",
+                "data": "DI-STG-GEO-CATALOG"
+              },
+              {
+                "id": "in-C-DI-STG-AGREEMENT-HOTEL",
+                "direction": "in",
+                "data": "DI-STG-AGREEMENT-HOTEL"
+              },
+              {
+                "id": "in-C-DI-STG-PROJECT-MASTER",
+                "direction": "in",
+                "data": "DI-STG-PROJECT-MASTER"
+              },
+              {
+                "id": "in-C-DI-STG-TRIP-SERVICE-CATALOG",
+                "direction": "in",
+                "data": "DI-STG-TRIP-SERVICE-CATALOG"
+              },
+              {
+                "id": "in-C-DI-STG-COST-CENTER-MASTER",
+                "direction": "in",
+                "data": "DI-STG-COST-CENTER-MASTER"
+              },
+              {
+                "id": "in-C-DI-STG-IAM-DEPARTMENT-trip-service",
+                "direction": "in",
+                "data": "DI-STG-IAM-DEPARTMENT"
+              },
+              {
+                "id": "in-C-INT-ATTENDANCE",
+                "direction": "in",
+                "data": "INT-ATTENDANCE"
+              },
+              {
+                "id": "out-C-INT-NOTICE",
+                "direction": "out",
+                "data": "INT-NOTICE"
+              },
+              {
+                "id": "in-C-INT-SUPPLIER",
+                "direction": "in",
+                "data": "INT-SUPPLIER"
+              },
+              {
+                "id": "in-C-X-EMPLOYEE-trip-service",
+                "direction": "in",
+                "data": "X-EMPLOYEE"
+              },
+              {
+                "id": "in-C-X-COMPANY-trip-service",
+                "direction": "in",
+                "data": "X-COMPANY"
+              },
+              {
+                "id": "in-C-X-DELEGATE-trip-service",
+                "direction": "in",
+                "data": "X-DELEGATE"
+              },
+              {
+                "id": "in-C-X-CURRENCY-trip-service",
+                "direction": "in",
+                "data": "X-CURRENCY"
+              },
+              {
+                "id": "in-C-X-DOCUMENT-NUMBER-trip-service",
+                "direction": "in",
+                "data": "X-DOCUMENT-NUMBER"
+              },
+              {
+                "id": "in-C-X-AUDIT-trip-service",
+                "direction": "in",
+                "data": "X-AUDIT"
+              }
+            ]
+          },
+          {
+            "id": "trip-persistence",
+            "name": "出差持久化",
+            "description": "TripApplicationMapper 与 TRIP 业务表、提交表。",
+            "ports": [
+              {
+                "id": "in-C-DF-TRIP-PERSIST",
+                "direction": "in",
+                "data": "DF-TRIP-PERSIST"
+              }
+            ]
+          },
+          {
+            "id": "trip-task-worker",
+            "name": "出差任务执行器",
+            "description": "BusinessTaskWorker 的 COMMAND/ASYNC 任务、阶段、租约与重试。",
+            "ports": [
+              {
+                "id": "in-C-DF-TRIP-TASK",
+                "direction": "in",
+                "data": "DF-TRIP-TASK"
+              },
+              {
+                "id": "out-C-DI-STG-BUSINESS-TASK",
+                "direction": "out",
+                "data": "DI-STG-BUSINESS-TASK"
+              }
+            ]
+          },
+          {
+            "id": "trip-oa-gateway",
+            "name": "出差 OA 网关",
+            "description": "TripOaGateway 的 PREPARED/SEND 冻结请求与创建/撤回/催办。",
+            "ports": [
+              {
+                "id": "out-C-DF-TRIP-OA",
+                "direction": "out",
+                "data": "DF-TRIP-OA"
+              },
+              {
+                "id": "in-C-DI-CFG-OA-PROFILE",
+                "direction": "in",
+                "data": "DI-CFG-OA-PROFILE"
+              },
+              {
+                "id": "out-C-DI-STG-INTERFACE-RECORD",
+                "direction": "out",
+                "data": "DI-STG-INTERFACE-RECORD"
+              },
+              {
+                "id": "in-C-DI-STG-OA-DIRECTORY-trip-oa-gateway",
+                "direction": "in",
+                "data": "DI-STG-OA-DIRECTORY"
+              },
+              {
+                "id": "in-C-DI-STG-OA-WORKFLOW-trip-oa-gateway",
+                "direction": "in",
+                "data": "DI-STG-OA-WORKFLOW"
+              },
+              {
+                "id": "in-C-DI-STG-IAM-DEPARTMENT-trip-oa-gateway",
+                "direction": "in",
+                "data": "DI-STG-IAM-DEPARTMENT"
+              }
+            ]
+          },
+          {
+            "id": "trip-approval",
+            "name": "出差审批回执",
+            "description": "TripApprovalBusinessHandler 与 applyReceipt 的已认证审批事实。",
+            "ports": [
+              {
+                "id": "in-C-DF-TRIP-CALLBACK",
+                "direction": "in",
+                "data": "DF-TRIP-CALLBACK"
+              },
+              {
+                "id": "in-C-INT-OA-TRIP",
+                "direction": "in",
+                "data": "INT-OA-TRIP"
+              },
+              {
+                "id": "in-C-X-OA-CALLBACK-trip-approval",
+                "direction": "in",
+                "data": "X-OA-CALLBACK"
+              }
+            ]
+          },
+          {
+            "id": "trip-budget",
+            "name": "出差预算协调",
+            "description": "本地预算意图、预算单据与操作状态。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-BUDGET",
+                "direction": "out",
+                "data": "DI-STG-BUDGET"
+              },
+              {
+                "id": "out-C-INT-BUDGET",
+                "direction": "out",
+                "data": "INT-BUDGET"
+              }
+            ]
+          }
+        ],
+        "ports": [
+          {
+            "id": "bridge-out-C-DF-TRIP-OA",
+            "direction": "out",
+            "data": "DF-TRIP-OA",
+            "bind": [
+              [
+                "trip-oa-gateway",
+                "out-C-DF-TRIP-OA"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DF-TRIP-CALLBACK",
+            "direction": "in",
+            "data": "DF-TRIP-CALLBACK",
+            "bind": [
+              [
+                "trip-approval",
+                "in-C-DF-TRIP-CALLBACK"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-CFG-SPRING-trip-service",
+            "direction": "in",
+            "data": "DI-CFG-SPRING",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-DI-CFG-SPRING-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-CFG-OA-PROFILE",
+            "direction": "in",
+            "data": "DI-CFG-OA-PROFILE",
+            "bind": [
+              [
+                "trip-oa-gateway",
+                "in-C-DI-CFG-OA-PROFILE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-TRIP-AGGREGATE",
+            "direction": "out",
+            "data": "DI-STG-TRIP-AGGREGATE",
+            "bind": [
+              [
+                "trip-service",
+                "out-C-DI-STG-TRIP-AGGREGATE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-TRIP-WORKFLOW",
+            "direction": "out",
+            "data": "DI-STG-TRIP-WORKFLOW",
+            "bind": [
+              [
+                "trip-service",
+                "out-C-DI-STG-TRIP-WORKFLOW"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-BUDGET",
+            "direction": "out",
+            "data": "DI-STG-BUDGET",
+            "bind": [
+              [
+                "trip-budget",
+                "out-C-DI-STG-BUDGET"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-BUSINESS-TASK",
+            "direction": "out",
+            "data": "DI-STG-BUSINESS-TASK",
+            "bind": [
+              [
+                "trip-task-worker",
+                "out-C-DI-STG-BUSINESS-TASK"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-BUSINESS-LOG",
+            "direction": "out",
+            "data": "DI-STG-BUSINESS-LOG",
+            "bind": [
+              [
+                "trip-service",
+                "out-C-DI-STG-BUSINESS-LOG"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-INTERFACE-RECORD",
+            "direction": "out",
+            "data": "DI-STG-INTERFACE-RECORD",
+            "bind": [
+              [
+                "trip-oa-gateway",
+                "out-C-DI-STG-INTERFACE-RECORD"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-ORG-MASTER-trip-service",
+            "direction": "in",
+            "data": "DI-STG-ORG-MASTER",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-DI-STG-ORG-MASTER-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-DELEGATE-trip-service",
+            "direction": "in",
+            "data": "DI-STG-DELEGATE",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-DI-STG-DELEGATE-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-TRIP-SEQUENCE",
+            "direction": "in",
+            "data": "DI-STG-TRIP-SEQUENCE",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-DI-STG-TRIP-SEQUENCE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-OA-DIRECTORY-trip-oa-gateway",
+            "direction": "in",
+            "data": "DI-STG-OA-DIRECTORY",
+            "bind": [
+              [
+                "trip-oa-gateway",
+                "in-C-DI-STG-OA-DIRECTORY-trip-oa-gateway"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-OA-WORKFLOW-trip-oa-gateway",
+            "direction": "in",
+            "data": "DI-STG-OA-WORKFLOW",
+            "bind": [
+              [
+                "trip-oa-gateway",
+                "in-C-DI-STG-OA-WORKFLOW-trip-oa-gateway"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-COMMON-CONFIG-trip-service",
+            "direction": "in",
+            "data": "DI-STG-COMMON-CONFIG",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-DI-STG-COMMON-CONFIG-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-USER-TRIP-CONFIG",
+            "direction": "in",
+            "data": "DI-STG-USER-TRIP-CONFIG",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-DI-STG-USER-TRIP-CONFIG"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-MEITUAN-REPAST",
+            "direction": "out",
+            "data": "DI-STG-MEITUAN-REPAST",
+            "bind": [
+              [
+                "trip-service",
+                "out-C-DI-STG-MEITUAN-REPAST"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-MEITUAN-CITY-SNAPSHOT-trip-service",
+            "direction": "in",
+            "data": "DI-STG-MEITUAN-CITY-SNAPSHOT",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-DI-STG-MEITUAN-CITY-SNAPSHOT-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-GEO-CATALOG-trip-service",
+            "direction": "in",
+            "data": "DI-STG-GEO-CATALOG",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-DI-STG-GEO-CATALOG-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-AGREEMENT-HOTEL",
+            "direction": "in",
+            "data": "DI-STG-AGREEMENT-HOTEL",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-DI-STG-AGREEMENT-HOTEL"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-PROJECT-MASTER",
+            "direction": "in",
+            "data": "DI-STG-PROJECT-MASTER",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-DI-STG-PROJECT-MASTER"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-TRIP-SERVICE-CATALOG",
+            "direction": "in",
+            "data": "DI-STG-TRIP-SERVICE-CATALOG",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-DI-STG-TRIP-SERVICE-CATALOG"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-COST-CENTER-MASTER",
+            "direction": "in",
+            "data": "DI-STG-COST-CENTER-MASTER",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-DI-STG-COST-CENTER-MASTER"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-IAM-DEPARTMENT-trip-oa-gateway",
+            "direction": "in",
+            "data": "DI-STG-IAM-DEPARTMENT",
+            "bind": [
+              [
+                "trip-oa-gateway",
+                "in-C-DI-STG-IAM-DEPARTMENT-trip-oa-gateway"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-IAM-DEPARTMENT-trip-service",
+            "direction": "in",
+            "data": "DI-STG-IAM-DEPARTMENT",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-DI-STG-IAM-DEPARTMENT-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-INT-OA-TRIP",
+            "direction": "in",
+            "data": "INT-OA-TRIP",
+            "bind": [
+              [
+                "trip-approval",
+                "in-C-INT-OA-TRIP"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-INT-BUDGET",
+            "direction": "out",
+            "data": "INT-BUDGET",
+            "bind": [
+              [
+                "trip-budget",
+                "out-C-INT-BUDGET"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-INT-ATTENDANCE",
+            "direction": "in",
+            "data": "INT-ATTENDANCE",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-INT-ATTENDANCE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-INT-NOTICE",
+            "direction": "out",
+            "data": "INT-NOTICE",
+            "bind": [
+              [
+                "trip-service",
+                "out-C-INT-NOTICE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-INT-SUPPLIER",
+            "direction": "in",
+            "data": "INT-SUPPLIER",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-INT-SUPPLIER"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-EMPLOYEE-trip-service",
+            "direction": "in",
+            "data": "X-EMPLOYEE",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-X-EMPLOYEE-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-COMPANY-trip-service",
+            "direction": "in",
+            "data": "X-COMPANY",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-X-COMPANY-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-DELEGATE-trip-service",
+            "direction": "in",
+            "data": "X-DELEGATE",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-X-DELEGATE-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-CURRENCY-trip-service",
+            "direction": "in",
+            "data": "X-CURRENCY",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-X-CURRENCY-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-DOCUMENT-NUMBER-trip-service",
+            "direction": "in",
+            "data": "X-DOCUMENT-NUMBER",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-X-DOCUMENT-NUMBER-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-AUDIT-trip-service",
+            "direction": "in",
+            "data": "X-AUDIT",
+            "bind": [
+              [
+                "trip-service",
+                "in-C-X-AUDIT-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-OA-CALLBACK-trip-approval",
+            "direction": "in",
+            "data": "X-OA-CALLBACK",
+            "bind": [
+              [
+                "trip-approval",
+                "in-C-X-OA-CALLBACK-trip-approval"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cash-advance-application",
+        "name": "备用金申请",
+        "description": "备用金申请业务域：草稿、生命周期、OA 审批与放款回执。",
+        "children": [
+          {
+            "id": "cash-draft",
+            "name": "备用金草稿页面",
+            "description": "ApplicationDraftForm.vue 的保存/更新/删除请求。",
+            "ports": [
+              {
+                "id": "out-C-DF-CASH-WRITE",
+                "direction": "out",
+                "data": "DF-CASH-WRITE"
+              }
+            ]
+          },
+          {
+            "id": "cash-controller",
+            "name": "备用金控制器",
+            "description": "CashAdvanceApplicationController 的申请命令入口。",
+            "ports": [
+              {
+                "id": "in-C-DF-CASH-WRITE",
+                "direction": "in",
+                "data": "DF-CASH-WRITE"
+              },
+              {
+                "id": "out-C-DF-CASH-SERVICE",
+                "direction": "out",
+                "data": "DF-CASH-SERVICE"
+              }
+            ]
+          },
+          {
+            "id": "cash-service",
+            "name": "备用金应用服务",
+            "description": "CashAdvanceApplicationService 的申请命令、幂等键与回执接收。",
+            "ports": [
+              {
+                "id": "in-C-DF-CASH-SERVICE",
+                "direction": "in",
+                "data": "DF-CASH-SERVICE"
+              },
+              {
+                "id": "out-C-DF-CASH-PERSIST",
+                "direction": "out",
+                "data": "DF-CASH-PERSIST"
+              },
+              {
+                "id": "in-C-DF-CASH-CALLBACK",
+                "direction": "in",
+                "data": "DF-CASH-CALLBACK"
+              },
+              {
+                "id": "in-C-DI-CFG-SPRING-cash-service",
+                "direction": "in",
+                "data": "DI-CFG-SPRING"
+              },
+              {
+                "id": "out-C-DI-STG-CASH-APPLICATION",
+                "direction": "out",
+                "data": "DI-STG-CASH-APPLICATION"
+              },
+              {
+                "id": "in-C-DI-STG-ORG-MASTER-cash-service",
+                "direction": "in",
+                "data": "DI-STG-ORG-MASTER"
+              },
+              {
+                "id": "in-C-DI-STG-PURPOSE",
+                "direction": "in",
+                "data": "DI-STG-PURPOSE"
+              },
+              {
+                "id": "in-C-DI-STG-DELEGATE-cash-service",
+                "direction": "in",
+                "data": "DI-STG-DELEGATE"
+              },
+              {
+                "id": "in-C-DI-STG-DOCUMENT-COUNTER",
+                "direction": "in",
+                "data": "DI-STG-DOCUMENT-COUNTER"
+              },
+              {
+                "id": "in-C-DI-STG-COMMON-CONFIG-cash-service",
+                "direction": "in",
+                "data": "DI-STG-COMMON-CONFIG"
+              },
+              {
+                "id": "in-C-INT-OA-CASH",
+                "direction": "in",
+                "data": "INT-OA-CASH"
+              },
+              {
+                "id": "in-C-X-EMPLOYEE-cash-service",
+                "direction": "in",
+                "data": "X-EMPLOYEE"
+              },
+              {
+                "id": "in-C-X-COMPANY-cash-service",
+                "direction": "in",
+                "data": "X-COMPANY"
+              },
+              {
+                "id": "in-C-X-DELEGATE-cash-service",
+                "direction": "in",
+                "data": "X-DELEGATE"
+              },
+              {
+                "id": "in-C-X-PURPOSE",
+                "direction": "in",
+                "data": "X-PURPOSE"
+              },
+              {
+                "id": "in-C-X-CURRENCY-cash-service",
+                "direction": "in",
+                "data": "X-CURRENCY"
+              },
+              {
+                "id": "in-C-X-DOCUMENT-NUMBER-cash-service",
+                "direction": "in",
+                "data": "X-DOCUMENT-NUMBER"
+              },
+              {
+                "id": "in-C-X-AUDIT-cash-service",
+                "direction": "in",
+                "data": "X-AUDIT"
+              },
+              {
+                "id": "in-C-X-OA-CALLBACK-cash-service",
+                "direction": "in",
+                "data": "X-OA-CALLBACK"
+              }
+            ]
+          },
+          {
+            "id": "cash-persistence",
+            "name": "备用金持久化",
+            "description": "CashAdvanceApplicationMapper 与申请、审计、OA 派发表。",
+            "ports": [
+              {
+                "id": "in-C-DF-CASH-PERSIST",
+                "direction": "in",
+                "data": "DF-CASH-PERSIST"
+              }
+            ]
+          },
+          {
+            "id": "cash-oa-dispatcher",
+            "name": "备用金 OA 派发",
+            "description": "CashAdvanceOaDispatcher 的冻结 OA Request 与 CREATE/WITHDRAW。",
+            "ports": [
+              {
+                "id": "out-C-DF-CASH-OA",
+                "direction": "out",
+                "data": "DF-CASH-OA"
+              },
+              {
+                "id": "in-C-DI-STG-OA-DIRECTORY-cash-oa-dispatcher",
+                "direction": "in",
+                "data": "DI-STG-OA-DIRECTORY"
+              },
+              {
+                "id": "in-C-DI-STG-OA-WORKFLOW-cash-oa-dispatcher",
+                "direction": "in",
+                "data": "DI-STG-OA-WORKFLOW"
+              }
+            ]
+          },
+          {
+            "id": "cash-disbursement",
+            "name": "备用金放款",
+            "description": "放款与银行付款回执的应用边界。",
+            "ports": [
+              {
+                "id": "in-C-INT-BANK",
+                "direction": "in",
+                "data": "INT-BANK"
+              }
+            ]
+          }
+        ],
+        "ports": [
+          {
+            "id": "bridge-out-C-DF-CASH-OA",
+            "direction": "out",
+            "data": "DF-CASH-OA",
+            "bind": [
+              [
+                "cash-oa-dispatcher",
+                "out-C-DF-CASH-OA"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DF-CASH-CALLBACK",
+            "direction": "in",
+            "data": "DF-CASH-CALLBACK",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-DF-CASH-CALLBACK"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-CFG-SPRING-cash-service",
+            "direction": "in",
+            "data": "DI-CFG-SPRING",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-DI-CFG-SPRING-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-CASH-APPLICATION",
+            "direction": "out",
+            "data": "DI-STG-CASH-APPLICATION",
+            "bind": [
+              [
+                "cash-service",
+                "out-C-DI-STG-CASH-APPLICATION"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-ORG-MASTER-cash-service",
+            "direction": "in",
+            "data": "DI-STG-ORG-MASTER",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-DI-STG-ORG-MASTER-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-PURPOSE",
+            "direction": "in",
+            "data": "DI-STG-PURPOSE",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-DI-STG-PURPOSE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-DELEGATE-cash-service",
+            "direction": "in",
+            "data": "DI-STG-DELEGATE",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-DI-STG-DELEGATE-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-DOCUMENT-COUNTER",
+            "direction": "in",
+            "data": "DI-STG-DOCUMENT-COUNTER",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-DI-STG-DOCUMENT-COUNTER"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-OA-DIRECTORY-cash-oa-dispatcher",
+            "direction": "in",
+            "data": "DI-STG-OA-DIRECTORY",
+            "bind": [
+              [
+                "cash-oa-dispatcher",
+                "in-C-DI-STG-OA-DIRECTORY-cash-oa-dispatcher"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-OA-WORKFLOW-cash-oa-dispatcher",
+            "direction": "in",
+            "data": "DI-STG-OA-WORKFLOW",
+            "bind": [
+              [
+                "cash-oa-dispatcher",
+                "in-C-DI-STG-OA-WORKFLOW-cash-oa-dispatcher"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-COMMON-CONFIG-cash-service",
+            "direction": "in",
+            "data": "DI-STG-COMMON-CONFIG",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-DI-STG-COMMON-CONFIG-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-INT-OA-CASH",
+            "direction": "in",
+            "data": "INT-OA-CASH",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-INT-OA-CASH"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-INT-BANK",
+            "direction": "in",
+            "data": "INT-BANK",
+            "bind": [
+              [
+                "cash-disbursement",
+                "in-C-INT-BANK"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-EMPLOYEE-cash-service",
+            "direction": "in",
+            "data": "X-EMPLOYEE",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-X-EMPLOYEE-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-COMPANY-cash-service",
+            "direction": "in",
+            "data": "X-COMPANY",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-X-COMPANY-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-DELEGATE-cash-service",
+            "direction": "in",
+            "data": "X-DELEGATE",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-X-DELEGATE-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-PURPOSE",
+            "direction": "in",
+            "data": "X-PURPOSE",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-X-PURPOSE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-CURRENCY-cash-service",
+            "direction": "in",
+            "data": "X-CURRENCY",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-X-CURRENCY-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-DOCUMENT-NUMBER-cash-service",
+            "direction": "in",
+            "data": "X-DOCUMENT-NUMBER",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-X-DOCUMENT-NUMBER-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-AUDIT-cash-service",
+            "direction": "in",
+            "data": "X-AUDIT",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-X-AUDIT-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-OA-CALLBACK-cash-service",
+            "direction": "in",
+            "data": "X-OA-CALLBACK",
+            "bind": [
+              [
+                "cash-service",
+                "in-C-X-OA-CALLBACK-cash-service"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cash-advance-repayment",
+        "name": "备用金还款",
+        "description": "备用金还款业务域：还款单、分配、附件与收款回执。",
+        "children": [
+          {
+            "id": "repay-operations",
+            "name": "还款操作",
+            "description": "CashAdvanceRepaymentOperations 的还款单、分配与附件操作。",
+            "ports": [
+              {
+                "id": "out-C-DF-REPAY",
+                "direction": "out",
+                "data": "DF-REPAY"
+              },
+              {
+                "id": "out-C-DI-STG-CASH-REPAYMENT",
+                "direction": "out",
+                "data": "DI-STG-CASH-REPAYMENT"
+              },
+              {
+                "id": "out-C-DI-STG-ATTACHMENT-FILE",
+                "direction": "out",
+                "data": "DI-STG-ATTACHMENT-FILE"
+              },
+              {
+                "id": "in-C-X-AUDIT-repay-operations",
+                "direction": "in",
+                "data": "X-AUDIT"
+              }
+            ]
+          },
+          {
+            "id": "repay-persistence",
+            "name": "还款持久化",
+            "description": "还款单、分配与附件表的持久化。",
+            "ports": [
+              {
+                "id": "in-C-DF-REPAY",
+                "direction": "in",
+                "data": "DF-REPAY"
+              }
+            ]
+          }
+        ],
+        "ports": [
+          {
+            "id": "bridge-out-C-DI-STG-CASH-REPAYMENT",
+            "direction": "out",
+            "data": "DI-STG-CASH-REPAYMENT",
+            "bind": [
+              [
+                "repay-operations",
+                "out-C-DI-STG-CASH-REPAYMENT"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-ATTACHMENT-FILE",
+            "direction": "out",
+            "data": "DI-STG-ATTACHMENT-FILE",
+            "bind": [
+              [
+                "repay-operations",
+                "out-C-DI-STG-ATTACHMENT-FILE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-X-AUDIT-repay-operations",
+            "direction": "in",
+            "data": "X-AUDIT",
+            "bind": [
+              [
+                "repay-operations",
+                "in-C-X-AUDIT-repay-operations"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "external-integrations",
+        "name": "外部集成",
+        "description": "OA、银行、EPM、考勤、通知与差旅供应商的适配边界。",
+        "children": [
+          {
+            "id": "oa-callback",
+            "name": "OA 统一回调",
+            "description": "POST /admin-api/ems/v1/integration/trip/oa/callback 的机器认证入口。",
+            "ports": [
+              {
+                "id": "in-C-DF-TRIP-OA",
+                "direction": "in",
+                "data": "DF-TRIP-OA"
+              },
+              {
+                "id": "out-C-DF-TRIP-CALLBACK",
+                "direction": "out",
+                "data": "DF-TRIP-CALLBACK"
+              },
+              {
+                "id": "in-C-DF-CASH-OA",
+                "direction": "in",
+                "data": "DF-CASH-OA"
+              },
+              {
+                "id": "out-C-DF-CASH-CALLBACK",
+                "direction": "out",
+                "data": "DF-CASH-CALLBACK"
+              },
+              {
+                "id": "in-C-DI-CFG-SPRING-oa-callback",
+                "direction": "in",
+                "data": "DI-CFG-SPRING"
+              },
+              {
+                "id": "in-C-DI-CFG-OA-CALLBACK",
+                "direction": "in",
+                "data": "DI-CFG-OA-CALLBACK"
+              },
+              {
+                "id": "in-C-DI-CFG-OA-ISSUER",
+                "direction": "in",
+                "data": "DI-CFG-OA-ISSUER"
+              },
+              {
+                "id": "out-C-DI-STG-INTEGRATION-LOG",
+                "direction": "out",
+                "data": "DI-STG-INTEGRATION-LOG"
+              },
+              {
+                "id": "out-C-DI-STG-REDIS-RUNTIME",
+                "direction": "out",
+                "data": "DI-STG-REDIS-RUNTIME"
+              },
+              {
+                "id": "out-C-INT-OA-TRIP",
+                "direction": "out",
+                "data": "INT-OA-TRIP"
+              },
+              {
+                "id": "out-C-INT-OA-CASH",
+                "direction": "out",
+                "data": "INT-OA-CASH"
+              },
+              {
+                "id": "out-C-X-OA-CALLBACK-trip-approval",
+                "direction": "out",
+                "data": "X-OA-CALLBACK"
+              },
+              {
+                "id": "out-C-X-OA-CALLBACK-cash-service",
+                "direction": "out",
+                "data": "X-OA-CALLBACK"
+              }
+            ]
+          },
+          {
+            "id": "notice-bot",
+            "name": "飞书通知",
+            "description": "BusinessNoticeService 与 HesaitripNoticeAdapter 的通知意图。",
+            "ports": [
+              {
+                "id": "in-C-INT-NOTICE",
+                "direction": "in",
+                "data": "INT-NOTICE"
+              }
+            ]
+          },
+          {
+            "id": "platform-supplier",
+            "name": "差旅供应商",
+            "description": "携程/滴滴/美团平台网关与订单入口。",
+            "ports": [
+              {
+                "id": "in-C-DI-CFG-PLATFORM",
+                "direction": "in",
+                "data": "DI-CFG-PLATFORM"
+              },
+              {
+                "id": "in-C-DI-CFG-SUPPLIER",
+                "direction": "in",
+                "data": "DI-CFG-SUPPLIER"
+              },
+              {
+                "id": "in-C-DI-STG-INTEGRATION-CONFIG-platform-supplier",
+                "direction": "in",
+                "data": "DI-STG-INTEGRATION-CONFIG"
+              },
+              {
+                "id": "in-C-DI-STG-SUPPLIER-MASTER",
+                "direction": "in",
+                "data": "DI-STG-SUPPLIER-MASTER"
+              },
+              {
+                "id": "in-C-DI-STG-MEITUAN-CITY-SNAPSHOT-platform-supplier",
+                "direction": "in",
+                "data": "DI-STG-MEITUAN-CITY-SNAPSHOT"
+              },
+              {
+                "id": "in-C-DI-STG-GEO-CATALOG-platform-supplier",
+                "direction": "in",
+                "data": "DI-STG-GEO-CATALOG"
+              },
+              {
+                "id": "out-C-INT-SUPPLIER",
+                "direction": "out",
+                "data": "INT-SUPPLIER"
+              }
+            ]
+          },
+          {
+            "id": "attendance-feed",
+            "name": "考勤变化",
+            "description": "GET /app-api/ems/v1/attendance/travel-changes 的机器接口。",
+            "ports": [
+              {
+                "id": "out-C-INT-ATTENDANCE",
+                "direction": "out",
+                "data": "INT-ATTENDANCE"
+              }
+            ]
+          },
+          {
+            "id": "epm-budget",
+            "name": "EPM 预算",
+            "description": "EPM 映射与预算占用/释放的适配边界。",
+            "ports": [
+              {
+                "id": "in-C-DI-CFG-SPRING-epm-budget",
+                "direction": "in",
+                "data": "DI-CFG-SPRING"
+              },
+              {
+                "id": "in-C-DI-CFG-EPM",
+                "direction": "in",
+                "data": "DI-CFG-EPM"
+              },
+              {
+                "id": "in-C-DI-STG-INTEGRATION-CONFIG-epm-budget",
+                "direction": "in",
+                "data": "DI-STG-INTEGRATION-CONFIG"
+              },
+              {
+                "id": "in-C-INT-BUDGET",
+                "direction": "in",
+                "data": "INT-BUDGET"
+              }
+            ]
+          },
+          {
+            "id": "bank-payment",
+            "name": "银行付款",
+            "description": "统一 OA 回调的银行付款分支。",
+            "ports": [
+              {
+                "id": "out-C-INT-BANK",
+                "direction": "out",
+                "data": "INT-BANK"
+              }
+            ]
+          }
+        ],
+        "ports": [
+          {
+            "id": "bridge-in-C-DF-TRIP-OA",
+            "direction": "in",
+            "data": "DF-TRIP-OA",
+            "bind": [
+              [
+                "oa-callback",
+                "in-C-DF-TRIP-OA"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DF-TRIP-CALLBACK",
+            "direction": "out",
+            "data": "DF-TRIP-CALLBACK",
+            "bind": [
+              [
+                "oa-callback",
+                "out-C-DF-TRIP-CALLBACK"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DF-CASH-OA",
+            "direction": "in",
+            "data": "DF-CASH-OA",
+            "bind": [
+              [
+                "oa-callback",
+                "in-C-DF-CASH-OA"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DF-CASH-CALLBACK",
+            "direction": "out",
+            "data": "DF-CASH-CALLBACK",
+            "bind": [
+              [
+                "oa-callback",
+                "out-C-DF-CASH-CALLBACK"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-CFG-SPRING-oa-callback",
+            "direction": "in",
+            "data": "DI-CFG-SPRING",
+            "bind": [
+              [
+                "oa-callback",
+                "in-C-DI-CFG-SPRING-oa-callback"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-CFG-SPRING-epm-budget",
+            "direction": "in",
+            "data": "DI-CFG-SPRING",
+            "bind": [
+              [
+                "epm-budget",
+                "in-C-DI-CFG-SPRING-epm-budget"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-CFG-OA-CALLBACK",
+            "direction": "in",
+            "data": "DI-CFG-OA-CALLBACK",
+            "bind": [
+              [
+                "oa-callback",
+                "in-C-DI-CFG-OA-CALLBACK"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-CFG-OA-ISSUER",
+            "direction": "in",
+            "data": "DI-CFG-OA-ISSUER",
+            "bind": [
+              [
+                "oa-callback",
+                "in-C-DI-CFG-OA-ISSUER"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-CFG-EPM",
+            "direction": "in",
+            "data": "DI-CFG-EPM",
+            "bind": [
+              [
+                "epm-budget",
+                "in-C-DI-CFG-EPM"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-CFG-PLATFORM",
+            "direction": "in",
+            "data": "DI-CFG-PLATFORM",
+            "bind": [
+              [
+                "platform-supplier",
+                "in-C-DI-CFG-PLATFORM"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-CFG-SUPPLIER",
+            "direction": "in",
+            "data": "DI-CFG-SUPPLIER",
+            "bind": [
+              [
+                "platform-supplier",
+                "in-C-DI-CFG-SUPPLIER"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-INTEGRATION-CONFIG-epm-budget",
+            "direction": "in",
+            "data": "DI-STG-INTEGRATION-CONFIG",
+            "bind": [
+              [
+                "epm-budget",
+                "in-C-DI-STG-INTEGRATION-CONFIG-epm-budget"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-INTEGRATION-CONFIG-platform-supplier",
+            "direction": "in",
+            "data": "DI-STG-INTEGRATION-CONFIG",
+            "bind": [
+              [
+                "platform-supplier",
+                "in-C-DI-STG-INTEGRATION-CONFIG-platform-supplier"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-INTEGRATION-LOG",
+            "direction": "out",
+            "data": "DI-STG-INTEGRATION-LOG",
+            "bind": [
+              [
+                "oa-callback",
+                "out-C-DI-STG-INTEGRATION-LOG"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-SUPPLIER-MASTER",
+            "direction": "in",
+            "data": "DI-STG-SUPPLIER-MASTER",
+            "bind": [
+              [
+                "platform-supplier",
+                "in-C-DI-STG-SUPPLIER-MASTER"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-REDIS-RUNTIME",
+            "direction": "out",
+            "data": "DI-STG-REDIS-RUNTIME",
+            "bind": [
+              [
+                "oa-callback",
+                "out-C-DI-STG-REDIS-RUNTIME"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-MEITUAN-CITY-SNAPSHOT-platform-supplier",
+            "direction": "in",
+            "data": "DI-STG-MEITUAN-CITY-SNAPSHOT",
+            "bind": [
+              [
+                "platform-supplier",
+                "in-C-DI-STG-MEITUAN-CITY-SNAPSHOT-platform-supplier"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-GEO-CATALOG-platform-supplier",
+            "direction": "in",
+            "data": "DI-STG-GEO-CATALOG",
+            "bind": [
+              [
+                "platform-supplier",
+                "in-C-DI-STG-GEO-CATALOG-platform-supplier"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-INT-OA-TRIP",
+            "direction": "out",
+            "data": "INT-OA-TRIP",
+            "bind": [
+              [
+                "oa-callback",
+                "out-C-INT-OA-TRIP"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-INT-OA-CASH",
+            "direction": "out",
+            "data": "INT-OA-CASH",
+            "bind": [
+              [
+                "oa-callback",
+                "out-C-INT-OA-CASH"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-INT-BANK",
+            "direction": "out",
+            "data": "INT-BANK",
+            "bind": [
+              [
+                "bank-payment",
+                "out-C-INT-BANK"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-INT-BUDGET",
+            "direction": "in",
+            "data": "INT-BUDGET",
+            "bind": [
+              [
+                "epm-budget",
+                "in-C-INT-BUDGET"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-INT-ATTENDANCE",
+            "direction": "out",
+            "data": "INT-ATTENDANCE",
+            "bind": [
+              [
+                "attendance-feed",
+                "out-C-INT-ATTENDANCE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-INT-NOTICE",
+            "direction": "in",
+            "data": "INT-NOTICE",
+            "bind": [
+              [
+                "notice-bot",
+                "in-C-INT-NOTICE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-INT-SUPPLIER",
+            "direction": "out",
+            "data": "INT-SUPPLIER",
+            "bind": [
+              [
+                "platform-supplier",
+                "out-C-INT-SUPPLIER"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-OA-CALLBACK-trip-approval",
+            "direction": "out",
+            "data": "X-OA-CALLBACK",
+            "bind": [
+              [
+                "oa-callback",
+                "out-C-X-OA-CALLBACK-trip-approval"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-X-OA-CALLBACK-cash-service",
+            "direction": "out",
+            "data": "X-OA-CALLBACK",
+            "bind": [
+              [
+                "oa-callback",
+                "out-C-X-OA-CALLBACK-cash-service"
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "id": "persistence-config",
+        "name": "持久化与配置",
+        "description": "按表族与配置类别拆分的持久化数据身份：业务表、任务/日志/回执、主数据、Spring/私有配置、OA/EPM/平台 profile 与 Redis 运行时存储。",
+        "children": [
+          {
+            "id": "spring-config",
+            "name": "Spring 应用配置",
+            "description": "application.yaml、application-ems-local.yaml 与 Compose 启动参数。",
+            "ports": [
+              {
+                "id": "out-C-DI-CFG-SPRING-trip-service",
+                "direction": "out",
+                "data": "DI-CFG-SPRING"
+              },
+              {
+                "id": "out-C-DI-CFG-SPRING-cash-service",
+                "direction": "out",
+                "data": "DI-CFG-SPRING"
+              },
+              {
+                "id": "out-C-DI-CFG-SPRING-oa-callback",
+                "direction": "out",
+                "data": "DI-CFG-SPRING"
+              },
+              {
+                "id": "out-C-DI-CFG-SPRING-epm-budget",
+                "direction": "out",
+                "data": "DI-CFG-SPRING"
+              },
+              {
+                "id": "in-C-DI-CFG-PRIVATE",
+                "direction": "in",
+                "data": "DI-CFG-PRIVATE"
+              }
+            ]
+          },
+          {
+            "id": "private-config",
+            "name": "私有运行时配置",
+            "description": "iam/feishu/integration-keys/pms/oa-directory-local.yaml 的可选导入。",
+            "ports": [
+              {
+                "id": "out-C-DI-CFG-PRIVATE",
+                "direction": "out",
+                "data": "DI-CFG-PRIVATE"
+              }
+            ]
+          },
+          {
+            "id": "oa-profile",
+            "name": "OA 审批配置",
+            "description": "ems.trip.oa.profile-file 的字段映射、流程与冻结配置版本。",
+            "ports": [
+              {
+                "id": "out-C-DI-CFG-OA-PROFILE",
+                "direction": "out",
+                "data": "DI-CFG-OA-PROFILE"
+              }
+            ]
+          },
+          {
+            "id": "oa-callback-profile",
+            "name": "OA 回执路由配置",
+            "description": "ems.trip.oa.callback-profile-file 的租户/业务类型路由映射。",
+            "ports": [
+              {
+                "id": "out-C-DI-CFG-OA-CALLBACK",
+                "direction": "out",
+                "data": "DI-CFG-OA-CALLBACK"
+              }
+            ]
+          },
+          {
+            "id": "oa-issuer-file",
+            "name": "OA HMAC 签发者",
+            "description": "ems.trip.oa.callback-hmac.issuer-file 的非秘密 issuer 绑定与密钥环境变量引用。",
+            "ports": [
+              {
+                "id": "out-C-DI-CFG-OA-ISSUER",
+                "direction": "out",
+                "data": "DI-CFG-OA-ISSUER"
+              }
+            ]
+          },
+          {
+            "id": "epm-profile",
+            "name": "EPM 预算配置",
+            "description": "ems.trip.epm.profile-file 的周期、维度、币种精度与凭据引用。",
+            "ports": [
+              {
+                "id": "out-C-DI-CFG-EPM",
+                "direction": "out",
+                "data": "DI-CFG-EPM"
+              }
+            ]
+          },
+          {
+            "id": "platform-profile",
+            "name": "平台企业配置",
+            "description": "ems.trip.platforms.profile-file 的企业、城市、服务与人员映射。",
+            "ports": [
+              {
+                "id": "out-C-DI-CFG-PLATFORM",
+                "direction": "out",
+                "data": "DI-CFG-PLATFORM"
+              }
+            ]
+          },
+          {
+            "id": "supplier-profile",
+            "name": "供应商订单配置",
+            "description": "携程/滴滴订单、预订与美团用餐 provider 的 profile-file。",
+            "ports": [
+              {
+                "id": "out-C-DI-CFG-SUPPLIER",
+                "direction": "out",
+                "data": "DI-CFG-SUPPLIER"
+              }
+            ]
+          },
+          {
+            "id": "integration-config-table",
+            "name": "集成配置表",
+            "description": "ems_integration_config 的 code/base_url/加密凭据/id/version。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-INTEGRATION-CONFIG-epm-budget",
+                "direction": "out",
+                "data": "DI-STG-INTEGRATION-CONFIG"
+              },
+              {
+                "id": "out-C-DI-STG-INTEGRATION-CONFIG-platform-supplier",
+                "direction": "out",
+                "data": "DI-STG-INTEGRATION-CONFIG"
+              }
+            ]
+          },
+          {
+            "id": "trip-aggregate-table",
+            "name": "出差聚合表",
+            "description": "ems_trip_application、行程、服务行、协议酒店。",
+            "ports": [
+              {
+                "id": "in-C-DI-STG-TRIP-AGGREGATE",
+                "direction": "in",
+                "data": "DI-STG-TRIP-AGGREGATE"
+              }
+            ]
+          },
+          {
+            "id": "trip-workflow-table",
+            "name": "出差审批/推送表",
+            "description": "提交轮次、审批回执、平台推送与订单关联。",
+            "ports": [
+              {
+                "id": "in-C-DI-STG-TRIP-WORKFLOW",
+                "direction": "in",
+                "data": "DI-STG-TRIP-WORKFLOW"
+              }
+            ]
+          },
+          {
+            "id": "budget-table",
+            "name": "预算持久化表",
+            "description": "ems_budget_document、预算行与预算操作。",
+            "ports": [
+              {
+                "id": "in-C-DI-STG-BUDGET",
+                "direction": "in",
+                "data": "DI-STG-BUDGET"
+              }
+            ]
+          },
+          {
+            "id": "cash-application-table",
+            "name": "备用金申请表",
+            "description": "备用金申请、审计事件与 OA dispatch。",
+            "ports": [
+              {
+                "id": "in-C-DI-STG-CASH-APPLICATION",
+                "direction": "in",
+                "data": "DI-STG-CASH-APPLICATION"
+              }
+            ]
+          },
+          {
+            "id": "cash-repayment-table",
+            "name": "还款/附件表",
+            "description": "还款单、分配与附件。",
+            "ports": [
+              {
+                "id": "in-C-DI-STG-CASH-REPAYMENT",
+                "direction": "in",
+                "data": "DI-STG-CASH-REPAYMENT"
+              }
+            ]
+          },
+          {
+            "id": "business-task-table",
+            "name": "业务任务表",
+            "description": "ems_business_task 的 COMMAND/ASYNC、租约与重试。",
+            "ports": [
+              {
+                "id": "in-C-DI-STG-BUSINESS-TASK",
+                "direction": "in",
+                "data": "DI-STG-BUSINESS-TASK"
+              }
+            ]
+          },
+          {
+            "id": "business-log-table",
+            "name": "业务日志/审计",
+            "description": "ems_business_log 的不可变阶段日志。",
+            "ports": [
+              {
+                "id": "in-C-DI-STG-BUSINESS-LOG",
+                "direction": "in",
+                "data": "DI-STG-BUSINESS-LOG"
+              }
+            ]
+          },
+          {
+            "id": "interface-record-table",
+            "name": "接口回执记录",
+            "description": "ems_business_interface_record 的请求/响应与应用状态。",
+            "ports": [
+              {
+                "id": "in-C-DI-STG-INTERFACE-RECORD",
+                "direction": "in",
+                "data": "DI-STG-INTERFACE-RECORD"
+              }
+            ]
+          },
+          {
+            "id": "integration-log-table",
+            "name": "接口日志",
+            "description": "ems_integration_log 的出入站 HTTP 交换日志。",
+            "ports": [
+              {
+                "id": "in-C-DI-STG-INTEGRATION-LOG",
+                "direction": "in",
+                "data": "DI-STG-INTEGRATION-LOG"
+              }
+            ]
+          },
+          {
+            "id": "org-master-table",
+            "name": "组织主数据",
+            "description": "ems_iam_employee、ems_company、ems_currency 与费用归属组合。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-ORG-MASTER-trip-service",
+                "direction": "out",
+                "data": "DI-STG-ORG-MASTER"
+              },
+              {
+                "id": "out-C-DI-STG-ORG-MASTER-cash-service",
+                "direction": "out",
+                "data": "DI-STG-ORG-MASTER"
+              }
+            ]
+          },
+          {
+            "id": "purpose-table",
+            "name": "备用金用途",
+            "description": "ems_cash_advance_purpose 的用途主数据。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-PURPOSE",
+                "direction": "out",
+                "data": "DI-STG-PURPOSE"
+              }
+            ]
+          },
+          {
+            "id": "delegate-table",
+            "name": "代办授权",
+            "description": "ems_trip_delegate_authorization 的有效代办关系。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-DELEGATE-trip-service",
+                "direction": "out",
+                "data": "DI-STG-DELEGATE"
+              },
+              {
+                "id": "out-C-DI-STG-DELEGATE-cash-service",
+                "direction": "out",
+                "data": "DI-STG-DELEGATE"
+              }
+            ]
+          },
+          {
+            "id": "document-counter-table",
+            "name": "备用金单号计数器",
+            "description": "ems_cash_advance_document_counter 的 FI01/FI21 流水。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-DOCUMENT-COUNTER",
+                "direction": "out",
+                "data": "DI-STG-DOCUMENT-COUNTER"
+              }
+            ]
+          },
+          {
+            "id": "trip-sequence",
+            "name": "出差单号序列",
+            "description": "ems_trip_application_no_seq 的 TRIP 流水。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-TRIP-SEQUENCE",
+                "direction": "out",
+                "data": "DI-STG-TRIP-SEQUENCE"
+              }
+            ]
+          },
+          {
+            "id": "supplier-master-table",
+            "name": "差旅供应商主数据",
+            "description": "ems_travel_supplier 的供应商目录。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-SUPPLIER-MASTER",
+                "direction": "out",
+                "data": "DI-STG-SUPPLIER-MASTER"
+              }
+            ]
+          },
+          {
+            "id": "redis-runtime",
+            "name": "Redis 运行时存储",
+            "description": "OA nonce/重放键、携程订单限流与框架缓存。",
+            "ports": [
+              {
+                "id": "in-C-DI-STG-REDIS-RUNTIME",
+                "direction": "in",
+                "data": "DI-STG-REDIS-RUNTIME"
+              }
+            ]
+          },
+          {
+            "id": "oa-directory-table",
+            "name": "OA 人员/部门目录",
+            "description": "OA 推送的部门/员工来源快照，供提交冻结解析 OA id/version。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-OA-DIRECTORY-trip-oa-gateway",
+                "direction": "out",
+                "data": "DI-STG-OA-DIRECTORY"
+              },
+              {
+                "id": "out-C-DI-STG-OA-DIRECTORY-cash-oa-dispatcher",
+                "direction": "out",
+                "data": "DI-STG-OA-DIRECTORY"
+              }
+            ]
+          },
+          {
+            "id": "oa-workflow-table",
+            "name": "OA 公司/部门流程配置",
+            "description": "公司流程不可变 revision 与部门/流程号映射。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-OA-WORKFLOW-trip-oa-gateway",
+                "direction": "out",
+                "data": "DI-STG-OA-WORKFLOW"
+              },
+              {
+                "id": "out-C-DI-STG-OA-WORKFLOW-cash-oa-dispatcher",
+                "direction": "out",
+                "data": "DI-STG-OA-WORKFLOW"
+              }
+            ]
+          },
+          {
+            "id": "common-config-table",
+            "name": "EMS 通用配置",
+            "description": "汇率、餐补、外派政策和系统参数 JSON。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-COMMON-CONFIG-trip-service",
+                "direction": "out",
+                "data": "DI-STG-COMMON-CONFIG"
+              },
+              {
+                "id": "out-C-DI-STG-COMMON-CONFIG-cash-service",
+                "direction": "out",
+                "data": "DI-STG-COMMON-CONFIG"
+              }
+            ]
+          },
+          {
+            "id": "user-trip-config-table",
+            "name": "人员/可替换公司配置",
+            "description": "员工就业类型、可编辑币种、公司白名单与可替换公司。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-USER-TRIP-CONFIG",
+                "direction": "out",
+                "data": "DI-STG-USER-TRIP-CONFIG"
+              }
+            ]
+          },
+          {
+            "id": "meituan-repast-table",
+            "name": "美团餐补授权",
+            "description": "按提交/行程/餐次冻结的餐补授权组与任务引用。",
+            "ports": [
+              {
+                "id": "in-C-DI-STG-MEITUAN-REPAST",
+                "direction": "in",
+                "data": "DI-STG-MEITUAN-REPAST"
+              }
+            ]
+          },
+          {
+            "id": "meituan-city-snapshot-table",
+            "name": "美团城市快照",
+            "description": "版本化美团城市目录与行政区明细。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-MEITUAN-CITY-SNAPSHOT-trip-service",
+                "direction": "out",
+                "data": "DI-STG-MEITUAN-CITY-SNAPSHOT"
+              },
+              {
+                "id": "out-C-DI-STG-MEITUAN-CITY-SNAPSHOT-platform-supplier",
+                "direction": "out",
+                "data": "DI-STG-MEITUAN-CITY-SNAPSHOT"
+              }
+            ]
+          },
+          {
+            "id": "geo-catalog-table",
+            "name": "差旅地理与城市映射",
+            "description": "国家、城市、地点、职场、日历与平台城市编码。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-GEO-CATALOG-trip-service",
+                "direction": "out",
+                "data": "DI-STG-GEO-CATALOG"
+              },
+              {
+                "id": "out-C-DI-STG-GEO-CATALOG-platform-supplier",
+                "direction": "out",
+                "data": "DI-STG-GEO-CATALOG"
+              }
+            ]
+          },
+          {
+            "id": "agreement-hotel-table",
+            "name": "协议酒店与房型",
+            "description": "协议酒店、职场地点、房型与币种价格。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-AGREEMENT-HOTEL",
+                "direction": "out",
+                "data": "DI-STG-AGREEMENT-HOTEL"
+              }
+            ]
+          },
+          {
+            "id": "project-master-table",
+            "name": "PMS 项目与最近引用",
+            "description": "项目主数据与员工最近成功引用。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-PROJECT-MASTER",
+                "direction": "out",
+                "data": "DI-STG-PROJECT-MASTER"
+              }
+            ]
+          },
+          {
+            "id": "trip-service-catalog-table",
+            "name": "差旅服务与规则",
+            "description": "服务目录、规则组、服务规则与国家规则组。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-TRIP-SERVICE-CATALOG",
+                "direction": "out",
+                "data": "DI-STG-TRIP-SERVICE-CATALOG"
+              }
+            ]
+          },
+          {
+            "id": "cost-center-table",
+            "name": "SAP/员工成本中心",
+            "description": "SAP 成本中心与员工成本中心关系。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-COST-CENTER-MASTER",
+                "direction": "out",
+                "data": "DI-STG-COST-CENTER-MASTER"
+              }
+            ]
+          },
+          {
+            "id": "iam-department-table",
+            "name": "IAM 部门与员工关系",
+            "description": "部门编码映射与员工多部门关系。",
+            "ports": [
+              {
+                "id": "out-C-DI-STG-IAM-DEPARTMENT-trip-oa-gateway",
+                "direction": "out",
+                "data": "DI-STG-IAM-DEPARTMENT"
+              },
+              {
+                "id": "out-C-DI-STG-IAM-DEPARTMENT-trip-service",
+                "direction": "out",
+                "data": "DI-STG-IAM-DEPARTMENT"
+              }
+            ]
+          },
+          {
+            "id": "attachment-file-store",
+            "name": "附件文件存储",
+            "description": "附件元数据、私有存储配置、内容与外链令牌。",
+            "ports": [
+              {
+                "id": "in-C-DI-STG-ATTACHMENT-FILE",
+                "direction": "in",
+                "data": "DI-STG-ATTACHMENT-FILE"
+              }
+            ]
+          }
+        ],
+        "ports": [
+          {
+            "id": "bridge-out-C-DI-CFG-SPRING-trip-service",
+            "direction": "out",
+            "data": "DI-CFG-SPRING",
+            "bind": [
+              [
+                "spring-config",
+                "out-C-DI-CFG-SPRING-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-CFG-SPRING-cash-service",
+            "direction": "out",
+            "data": "DI-CFG-SPRING",
+            "bind": [
+              [
+                "spring-config",
+                "out-C-DI-CFG-SPRING-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-CFG-SPRING-oa-callback",
+            "direction": "out",
+            "data": "DI-CFG-SPRING",
+            "bind": [
+              [
+                "spring-config",
+                "out-C-DI-CFG-SPRING-oa-callback"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-CFG-SPRING-epm-budget",
+            "direction": "out",
+            "data": "DI-CFG-SPRING",
+            "bind": [
+              [
+                "spring-config",
+                "out-C-DI-CFG-SPRING-epm-budget"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-CFG-OA-PROFILE",
+            "direction": "out",
+            "data": "DI-CFG-OA-PROFILE",
+            "bind": [
+              [
+                "oa-profile",
+                "out-C-DI-CFG-OA-PROFILE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-CFG-OA-CALLBACK",
+            "direction": "out",
+            "data": "DI-CFG-OA-CALLBACK",
+            "bind": [
+              [
+                "oa-callback-profile",
+                "out-C-DI-CFG-OA-CALLBACK"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-CFG-OA-ISSUER",
+            "direction": "out",
+            "data": "DI-CFG-OA-ISSUER",
+            "bind": [
+              [
+                "oa-issuer-file",
+                "out-C-DI-CFG-OA-ISSUER"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-CFG-EPM",
+            "direction": "out",
+            "data": "DI-CFG-EPM",
+            "bind": [
+              [
+                "epm-profile",
+                "out-C-DI-CFG-EPM"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-CFG-PLATFORM",
+            "direction": "out",
+            "data": "DI-CFG-PLATFORM",
+            "bind": [
+              [
+                "platform-profile",
+                "out-C-DI-CFG-PLATFORM"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-CFG-SUPPLIER",
+            "direction": "out",
+            "data": "DI-CFG-SUPPLIER",
+            "bind": [
+              [
+                "supplier-profile",
+                "out-C-DI-CFG-SUPPLIER"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-INTEGRATION-CONFIG-epm-budget",
+            "direction": "out",
+            "data": "DI-STG-INTEGRATION-CONFIG",
+            "bind": [
+              [
+                "integration-config-table",
+                "out-C-DI-STG-INTEGRATION-CONFIG-epm-budget"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-INTEGRATION-CONFIG-platform-supplier",
+            "direction": "out",
+            "data": "DI-STG-INTEGRATION-CONFIG",
+            "bind": [
+              [
+                "integration-config-table",
+                "out-C-DI-STG-INTEGRATION-CONFIG-platform-supplier"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-TRIP-AGGREGATE",
+            "direction": "in",
+            "data": "DI-STG-TRIP-AGGREGATE",
+            "bind": [
+              [
+                "trip-aggregate-table",
+                "in-C-DI-STG-TRIP-AGGREGATE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-TRIP-WORKFLOW",
+            "direction": "in",
+            "data": "DI-STG-TRIP-WORKFLOW",
+            "bind": [
+              [
+                "trip-workflow-table",
+                "in-C-DI-STG-TRIP-WORKFLOW"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-BUDGET",
+            "direction": "in",
+            "data": "DI-STG-BUDGET",
+            "bind": [
+              [
+                "budget-table",
+                "in-C-DI-STG-BUDGET"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-CASH-APPLICATION",
+            "direction": "in",
+            "data": "DI-STG-CASH-APPLICATION",
+            "bind": [
+              [
+                "cash-application-table",
+                "in-C-DI-STG-CASH-APPLICATION"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-CASH-REPAYMENT",
+            "direction": "in",
+            "data": "DI-STG-CASH-REPAYMENT",
+            "bind": [
+              [
+                "cash-repayment-table",
+                "in-C-DI-STG-CASH-REPAYMENT"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-BUSINESS-TASK",
+            "direction": "in",
+            "data": "DI-STG-BUSINESS-TASK",
+            "bind": [
+              [
+                "business-task-table",
+                "in-C-DI-STG-BUSINESS-TASK"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-BUSINESS-LOG",
+            "direction": "in",
+            "data": "DI-STG-BUSINESS-LOG",
+            "bind": [
+              [
+                "business-log-table",
+                "in-C-DI-STG-BUSINESS-LOG"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-INTERFACE-RECORD",
+            "direction": "in",
+            "data": "DI-STG-INTERFACE-RECORD",
+            "bind": [
+              [
+                "interface-record-table",
+                "in-C-DI-STG-INTERFACE-RECORD"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-INTEGRATION-LOG",
+            "direction": "in",
+            "data": "DI-STG-INTEGRATION-LOG",
+            "bind": [
+              [
+                "integration-log-table",
+                "in-C-DI-STG-INTEGRATION-LOG"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-ORG-MASTER-trip-service",
+            "direction": "out",
+            "data": "DI-STG-ORG-MASTER",
+            "bind": [
+              [
+                "org-master-table",
+                "out-C-DI-STG-ORG-MASTER-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-ORG-MASTER-cash-service",
+            "direction": "out",
+            "data": "DI-STG-ORG-MASTER",
+            "bind": [
+              [
+                "org-master-table",
+                "out-C-DI-STG-ORG-MASTER-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-PURPOSE",
+            "direction": "out",
+            "data": "DI-STG-PURPOSE",
+            "bind": [
+              [
+                "purpose-table",
+                "out-C-DI-STG-PURPOSE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-DELEGATE-trip-service",
+            "direction": "out",
+            "data": "DI-STG-DELEGATE",
+            "bind": [
+              [
+                "delegate-table",
+                "out-C-DI-STG-DELEGATE-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-DELEGATE-cash-service",
+            "direction": "out",
+            "data": "DI-STG-DELEGATE",
+            "bind": [
+              [
+                "delegate-table",
+                "out-C-DI-STG-DELEGATE-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-DOCUMENT-COUNTER",
+            "direction": "out",
+            "data": "DI-STG-DOCUMENT-COUNTER",
+            "bind": [
+              [
+                "document-counter-table",
+                "out-C-DI-STG-DOCUMENT-COUNTER"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-TRIP-SEQUENCE",
+            "direction": "out",
+            "data": "DI-STG-TRIP-SEQUENCE",
+            "bind": [
+              [
+                "trip-sequence",
+                "out-C-DI-STG-TRIP-SEQUENCE"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-SUPPLIER-MASTER",
+            "direction": "out",
+            "data": "DI-STG-SUPPLIER-MASTER",
+            "bind": [
+              [
+                "supplier-master-table",
+                "out-C-DI-STG-SUPPLIER-MASTER"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-REDIS-RUNTIME",
+            "direction": "in",
+            "data": "DI-STG-REDIS-RUNTIME",
+            "bind": [
+              [
+                "redis-runtime",
+                "in-C-DI-STG-REDIS-RUNTIME"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-OA-DIRECTORY-trip-oa-gateway",
+            "direction": "out",
+            "data": "DI-STG-OA-DIRECTORY",
+            "bind": [
+              [
+                "oa-directory-table",
+                "out-C-DI-STG-OA-DIRECTORY-trip-oa-gateway"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-OA-DIRECTORY-cash-oa-dispatcher",
+            "direction": "out",
+            "data": "DI-STG-OA-DIRECTORY",
+            "bind": [
+              [
+                "oa-directory-table",
+                "out-C-DI-STG-OA-DIRECTORY-cash-oa-dispatcher"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-OA-WORKFLOW-trip-oa-gateway",
+            "direction": "out",
+            "data": "DI-STG-OA-WORKFLOW",
+            "bind": [
+              [
+                "oa-workflow-table",
+                "out-C-DI-STG-OA-WORKFLOW-trip-oa-gateway"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-OA-WORKFLOW-cash-oa-dispatcher",
+            "direction": "out",
+            "data": "DI-STG-OA-WORKFLOW",
+            "bind": [
+              [
+                "oa-workflow-table",
+                "out-C-DI-STG-OA-WORKFLOW-cash-oa-dispatcher"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-COMMON-CONFIG-trip-service",
+            "direction": "out",
+            "data": "DI-STG-COMMON-CONFIG",
+            "bind": [
+              [
+                "common-config-table",
+                "out-C-DI-STG-COMMON-CONFIG-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-COMMON-CONFIG-cash-service",
+            "direction": "out",
+            "data": "DI-STG-COMMON-CONFIG",
+            "bind": [
+              [
+                "common-config-table",
+                "out-C-DI-STG-COMMON-CONFIG-cash-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-USER-TRIP-CONFIG",
+            "direction": "out",
+            "data": "DI-STG-USER-TRIP-CONFIG",
+            "bind": [
+              [
+                "user-trip-config-table",
+                "out-C-DI-STG-USER-TRIP-CONFIG"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-MEITUAN-REPAST",
+            "direction": "in",
+            "data": "DI-STG-MEITUAN-REPAST",
+            "bind": [
+              [
+                "meituan-repast-table",
+                "in-C-DI-STG-MEITUAN-REPAST"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-MEITUAN-CITY-SNAPSHOT-trip-service",
+            "direction": "out",
+            "data": "DI-STG-MEITUAN-CITY-SNAPSHOT",
+            "bind": [
+              [
+                "meituan-city-snapshot-table",
+                "out-C-DI-STG-MEITUAN-CITY-SNAPSHOT-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-MEITUAN-CITY-SNAPSHOT-platform-supplier",
+            "direction": "out",
+            "data": "DI-STG-MEITUAN-CITY-SNAPSHOT",
+            "bind": [
+              [
+                "meituan-city-snapshot-table",
+                "out-C-DI-STG-MEITUAN-CITY-SNAPSHOT-platform-supplier"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-GEO-CATALOG-trip-service",
+            "direction": "out",
+            "data": "DI-STG-GEO-CATALOG",
+            "bind": [
+              [
+                "geo-catalog-table",
+                "out-C-DI-STG-GEO-CATALOG-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-GEO-CATALOG-platform-supplier",
+            "direction": "out",
+            "data": "DI-STG-GEO-CATALOG",
+            "bind": [
+              [
+                "geo-catalog-table",
+                "out-C-DI-STG-GEO-CATALOG-platform-supplier"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-AGREEMENT-HOTEL",
+            "direction": "out",
+            "data": "DI-STG-AGREEMENT-HOTEL",
+            "bind": [
+              [
+                "agreement-hotel-table",
+                "out-C-DI-STG-AGREEMENT-HOTEL"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-PROJECT-MASTER",
+            "direction": "out",
+            "data": "DI-STG-PROJECT-MASTER",
+            "bind": [
+              [
+                "project-master-table",
+                "out-C-DI-STG-PROJECT-MASTER"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-TRIP-SERVICE-CATALOG",
+            "direction": "out",
+            "data": "DI-STG-TRIP-SERVICE-CATALOG",
+            "bind": [
+              [
+                "trip-service-catalog-table",
+                "out-C-DI-STG-TRIP-SERVICE-CATALOG"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-COST-CENTER-MASTER",
+            "direction": "out",
+            "data": "DI-STG-COST-CENTER-MASTER",
+            "bind": [
+              [
+                "cost-center-table",
+                "out-C-DI-STG-COST-CENTER-MASTER"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-IAM-DEPARTMENT-trip-oa-gateway",
+            "direction": "out",
+            "data": "DI-STG-IAM-DEPARTMENT",
+            "bind": [
+              [
+                "iam-department-table",
+                "out-C-DI-STG-IAM-DEPARTMENT-trip-oa-gateway"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-out-C-DI-STG-IAM-DEPARTMENT-trip-service",
+            "direction": "out",
+            "data": "DI-STG-IAM-DEPARTMENT",
+            "bind": [
+              [
+                "iam-department-table",
+                "out-C-DI-STG-IAM-DEPARTMENT-trip-service"
+              ]
+            ]
+          },
+          {
+            "id": "bridge-in-C-DI-STG-ATTACHMENT-FILE",
+            "direction": "in",
+            "data": "DI-STG-ATTACHMENT-FILE",
+            "bind": [
+              [
+                "attachment-file-store",
+                "in-C-DI-STG-ATTACHMENT-FILE"
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "data": [
+    {
+      "id": "DF-TRIP-WRITE",
+      "name": "出差草稿命令",
+      "description": "源模型数据身份 DF-TRIP-WRITE"
+    },
+    {
+      "id": "DF-TRIP-SERVICE",
+      "name": "出差应用服务命令",
+      "description": "源模型数据身份 DF-TRIP-SERVICE"
+    },
+    {
+      "id": "DF-TRIP-PERSIST",
+      "name": "出差持久化记录",
+      "description": "源模型数据身份 DF-TRIP-PERSIST"
+    },
+    {
+      "id": "DF-TRIP-TASK",
+      "name": "出差后台任务",
+      "description": "源模型数据身份 DF-TRIP-TASK"
+    },
+    {
+      "id": "DF-TRIP-OA",
+      "name": "出差 OA 请求",
+      "description": "源模型数据身份 DF-TRIP-OA"
+    },
+    {
+      "id": "DF-TRIP-CALLBACK",
+      "name": "出差审批回执",
+      "description": "源模型数据身份 DF-TRIP-CALLBACK"
+    },
+    {
+      "id": "DF-CASH-WRITE",
+      "name": "备用金草稿命令",
+      "description": "源模型数据身份 DF-CASH-WRITE"
+    },
+    {
+      "id": "DF-CASH-SERVICE",
+      "name": "备用金应用服务命令",
+      "description": "源模型数据身份 DF-CASH-SERVICE"
+    },
+    {
+      "id": "DF-CASH-PERSIST",
+      "name": "备用金持久化记录",
+      "description": "源模型数据身份 DF-CASH-PERSIST"
+    },
+    {
+      "id": "DF-CASH-OA",
+      "name": "备用金 OA 请求",
+      "description": "源模型数据身份 DF-CASH-OA"
+    },
+    {
+      "id": "DF-CASH-CALLBACK",
+      "name": "备用金审批/资金回执",
+      "description": "源模型数据身份 DF-CASH-CALLBACK"
+    },
+    {
+      "id": "DF-REPAY",
+      "name": "还款单与分配",
+      "description": "源模型数据身份 DF-REPAY"
+    },
+    {
+      "id": "INT-OA-TRIP",
+      "name": "出差 OA 回调协议",
+      "description": "源模型数据身份 INT-OA-TRIP"
+    },
+    {
+      "id": "INT-OA-CASH",
+      "name": "备用金 OA 回调协议",
+      "description": "源模型数据身份 INT-OA-CASH"
+    },
+    {
+      "id": "INT-BANK",
+      "name": "银行付款回执",
+      "description": "源模型数据身份 INT-BANK"
+    },
+    {
+      "id": "INT-BUDGET",
+      "name": "EPM 预算意图",
+      "description": "源模型数据身份 INT-BUDGET"
+    },
+    {
+      "id": "INT-ATTENDANCE",
+      "name": "考勤变化",
+      "description": "源模型数据身份 INT-ATTENDANCE"
+    },
+    {
+      "id": "INT-NOTICE",
+      "name": "通知意图",
+      "description": "源模型数据身份 INT-NOTICE"
+    },
+    {
+      "id": "INT-SUPPLIER",
+      "name": "供应商订单入口",
+      "description": "源模型数据身份 INT-SUPPLIER"
+    },
+    {
+      "id": "X-EMPLOYEE",
+      "name": "员工主数据",
+      "description": "源模型数据身份 X-EMPLOYEE"
+    },
+    {
+      "id": "X-COMPANY",
+      "name": "公司主数据",
+      "description": "源模型数据身份 X-COMPANY"
+    },
+    {
+      "id": "X-DELEGATE",
+      "name": "代办授权",
+      "description": "源模型数据身份 X-DELEGATE"
+    },
+    {
+      "id": "X-PURPOSE",
+      "name": "备用金用途",
+      "description": "源模型数据身份 X-PURPOSE"
+    },
+    {
+      "id": "X-CURRENCY",
+      "name": "币种与汇率",
+      "description": "源模型数据身份 X-CURRENCY"
+    },
+    {
+      "id": "X-DOCUMENT-NUMBER",
+      "name": "单据编号",
+      "description": "源模型数据身份 X-DOCUMENT-NUMBER"
+    },
+    {
+      "id": "X-AUDIT",
+      "name": "审计日志",
+      "description": "源模型数据身份 X-AUDIT"
+    },
+    {
+      "id": "X-OA-CALLBACK",
+      "name": "OA 统一回调",
+      "description": "源模型数据身份 X-OA-CALLBACK"
+    },
+    {
+      "id": "DI-CFG-SPRING",
+      "name": "Spring 应用配置",
+      "description": "源模型数据身份 DI-CFG-SPRING"
+    },
+    {
+      "id": "DI-CFG-PRIVATE",
+      "name": "私有运行时配置",
+      "description": "源模型数据身份 DI-CFG-PRIVATE"
+    },
+    {
+      "id": "DI-CFG-OA-PROFILE",
+      "name": "OA 审批配置",
+      "description": "源模型数据身份 DI-CFG-OA-PROFILE"
+    },
+    {
+      "id": "DI-CFG-OA-CALLBACK",
+      "name": "OA 回执路由配置",
+      "description": "源模型数据身份 DI-CFG-OA-CALLBACK"
+    },
+    {
+      "id": "DI-CFG-OA-ISSUER",
+      "name": "OA HMAC 签发者",
+      "description": "源模型数据身份 DI-CFG-OA-ISSUER"
+    },
+    {
+      "id": "DI-CFG-EPM",
+      "name": "EPM 预算配置",
+      "description": "源模型数据身份 DI-CFG-EPM"
+    },
+    {
+      "id": "DI-CFG-PLATFORM",
+      "name": "平台企业配置",
+      "description": "源模型数据身份 DI-CFG-PLATFORM"
+    },
+    {
+      "id": "DI-CFG-SUPPLIER",
+      "name": "供应商订单配置",
+      "description": "源模型数据身份 DI-CFG-SUPPLIER"
+    },
+    {
+      "id": "DI-STG-INTEGRATION-CONFIG",
+      "name": "集成配置表",
+      "description": "源模型数据身份 DI-STG-INTEGRATION-CONFIG"
+    },
+    {
+      "id": "DI-STG-TRIP-AGGREGATE",
+      "name": "出差聚合表",
+      "description": "源模型数据身份 DI-STG-TRIP-AGGREGATE"
+    },
+    {
+      "id": "DI-STG-TRIP-WORKFLOW",
+      "name": "出差审批/推送表",
+      "description": "源模型数据身份 DI-STG-TRIP-WORKFLOW"
+    },
+    {
+      "id": "DI-STG-BUDGET",
+      "name": "预算表",
+      "description": "源模型数据身份 DI-STG-BUDGET"
+    },
+    {
+      "id": "DI-STG-CASH-APPLICATION",
+      "name": "备用金申请表",
+      "description": "源模型数据身份 DI-STG-CASH-APPLICATION"
+    },
+    {
+      "id": "DI-STG-CASH-REPAYMENT",
+      "name": "还款/附件表",
+      "description": "源模型数据身份 DI-STG-CASH-REPAYMENT"
+    },
+    {
+      "id": "DI-STG-BUSINESS-TASK",
+      "name": "业务任务表",
+      "description": "源模型数据身份 DI-STG-BUSINESS-TASK"
+    },
+    {
+      "id": "DI-STG-BUSINESS-LOG",
+      "name": "业务日志",
+      "description": "源模型数据身份 DI-STG-BUSINESS-LOG"
+    },
+    {
+      "id": "DI-STG-INTERFACE-RECORD",
+      "name": "接口回执记录",
+      "description": "源模型数据身份 DI-STG-INTERFACE-RECORD"
+    },
+    {
+      "id": "DI-STG-INTEGRATION-LOG",
+      "name": "接口日志",
+      "description": "源模型数据身份 DI-STG-INTEGRATION-LOG"
+    },
+    {
+      "id": "DI-STG-ORG-MASTER",
+      "name": "组织主数据",
+      "description": "源模型数据身份 DI-STG-ORG-MASTER"
+    },
+    {
+      "id": "DI-STG-PURPOSE",
+      "name": "备用金用途",
+      "description": "源模型数据身份 DI-STG-PURPOSE"
+    },
+    {
+      "id": "DI-STG-DELEGATE",
+      "name": "代办授权",
+      "description": "源模型数据身份 DI-STG-DELEGATE"
+    },
+    {
+      "id": "DI-STG-DOCUMENT-COUNTER",
+      "name": "备用金单号计数器",
+      "description": "源模型数据身份 DI-STG-DOCUMENT-COUNTER"
+    },
+    {
+      "id": "DI-STG-TRIP-SEQUENCE",
+      "name": "出差单号序列",
+      "description": "源模型数据身份 DI-STG-TRIP-SEQUENCE"
+    },
+    {
+      "id": "DI-STG-SUPPLIER-MASTER",
+      "name": "差旅供应商主数据",
+      "description": "源模型数据身份 DI-STG-SUPPLIER-MASTER"
+    },
+    {
+      "id": "DI-STG-REDIS-RUNTIME",
+      "name": "Redis 运行时存储",
+      "description": "源模型数据身份 DI-STG-REDIS-RUNTIME"
+    },
+    {
+      "id": "DI-STG-OA-DIRECTORY",
+      "name": "OA 人员/部门目录",
+      "description": "源模型数据身份 DI-STG-OA-DIRECTORY"
+    },
+    {
+      "id": "DI-STG-OA-WORKFLOW",
+      "name": "OA 公司/部门流程配置",
+      "description": "源模型数据身份 DI-STG-OA-WORKFLOW"
+    },
+    {
+      "id": "DI-STG-COMMON-CONFIG",
+      "name": "EMS 通用配置",
+      "description": "源模型数据身份 DI-STG-COMMON-CONFIG"
+    },
+    {
+      "id": "DI-STG-USER-TRIP-CONFIG",
+      "name": "人员/可替换公司配置",
+      "description": "源模型数据身份 DI-STG-USER-TRIP-CONFIG"
+    },
+    {
+      "id": "DI-STG-MEITUAN-REPAST",
+      "name": "美团餐补授权",
+      "description": "源模型数据身份 DI-STG-MEITUAN-REPAST"
+    },
+    {
+      "id": "DI-STG-MEITUAN-CITY-SNAPSHOT",
+      "name": "美团城市快照",
+      "description": "源模型数据身份 DI-STG-MEITUAN-CITY-SNAPSHOT"
+    },
+    {
+      "id": "DI-STG-GEO-CATALOG",
+      "name": "差旅地理与城市映射",
+      "description": "源模型数据身份 DI-STG-GEO-CATALOG"
+    },
+    {
+      "id": "DI-STG-AGREEMENT-HOTEL",
+      "name": "协议酒店与房型",
+      "description": "源模型数据身份 DI-STG-AGREEMENT-HOTEL"
+    },
+    {
+      "id": "DI-STG-PROJECT-MASTER",
+      "name": "PMS 项目与最近引用",
+      "description": "源模型数据身份 DI-STG-PROJECT-MASTER"
+    },
+    {
+      "id": "DI-STG-TRIP-SERVICE-CATALOG",
+      "name": "差旅服务与规则",
+      "description": "源模型数据身份 DI-STG-TRIP-SERVICE-CATALOG"
+    },
+    {
+      "id": "DI-STG-COST-CENTER-MASTER",
+      "name": "SAP/员工成本中心",
+      "description": "源模型数据身份 DI-STG-COST-CENTER-MASTER"
+    },
+    {
+      "id": "DI-STG-IAM-DEPARTMENT",
+      "name": "IAM 部门与员工关系",
+      "description": "源模型数据身份 DI-STG-IAM-DEPARTMENT"
+    },
+    {
+      "id": "DI-STG-ATTACHMENT-FILE",
+      "name": "附件文件存储",
+      "description": "源模型数据身份 DI-STG-ATTACHMENT-FILE"
+    }
+  ],
+  "connections": [
+    {
+      "data": "DF-TRIP-WRITE",
+      "from": [
+        "trip-draft",
+        "out-C-DF-TRIP-WRITE"
+      ],
+      "to": [
+        [
+          "trip-controller",
+          "in-C-DF-TRIP-WRITE"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DF-TRIP-WRITE",
+        "chains": [
+          {
+            "id": "chain-trip-request",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "trip-draft",
+        "consumer": "trip-controller",
+        "payload": "DF-TRIP-WRITE",
+        "trigger": "dataFlows.DF-TRIP-WRITE 触发",
+        "postcondition": "trip-controller 接收 DF-TRIP-WRITE"
+      }
+    },
+    {
+      "data": "DF-TRIP-SERVICE",
+      "from": [
+        "trip-controller",
+        "out-C-DF-TRIP-SERVICE"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-DF-TRIP-SERVICE"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DF-TRIP-SERVICE",
+        "chains": [
+          {
+            "id": "chain-trip-request",
+            "step": 2
+          },
+          {
+            "id": "chain-trip-persist",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "trip-controller",
+        "consumer": "trip-service",
+        "payload": "DF-TRIP-SERVICE",
+        "trigger": "dataFlows.DF-TRIP-SERVICE 触发",
+        "postcondition": "trip-service 接收 DF-TRIP-SERVICE"
+      }
+    },
+    {
+      "data": "DF-TRIP-PERSIST",
+      "from": [
+        "trip-service",
+        "out-C-DF-TRIP-PERSIST"
+      ],
+      "to": [
+        [
+          "trip-persistence",
+          "in-C-DF-TRIP-PERSIST"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DF-TRIP-PERSIST",
+        "chains": [
+          {
+            "id": "chain-trip-persist",
+            "step": 2
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "trip-service",
+        "consumer": "trip-persistence",
+        "payload": "DF-TRIP-PERSIST",
+        "trigger": "dataFlows.DF-TRIP-PERSIST 触发",
+        "postcondition": "trip-persistence 接收 DF-TRIP-PERSIST"
+      }
+    },
+    {
+      "data": "DF-TRIP-TASK",
+      "from": [
+        "trip-service",
+        "out-C-DF-TRIP-TASK"
+      ],
+      "to": [
+        [
+          "trip-task-worker",
+          "in-C-DF-TRIP-TASK"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DF-TRIP-TASK",
+        "chains": [
+          {
+            "id": "chain-trip-request",
+            "step": 3
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "trip-service",
+        "consumer": "trip-task-worker",
+        "payload": "DF-TRIP-TASK",
+        "trigger": "dataFlows.DF-TRIP-TASK 触发",
+        "postcondition": "trip-task-worker 接收 DF-TRIP-TASK"
+      }
+    },
+    {
+      "data": "DF-TRIP-OA",
+      "from": [
+        "trip-oa-gateway",
+        "out-C-DF-TRIP-OA"
+      ],
+      "to": [
+        [
+          "oa-callback",
+          "in-C-DF-TRIP-OA"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DF-TRIP-OA",
+        "chains": [
+          {
+            "id": "chain-trip-oa",
+            "step": 1
+          }
+        ],
+        "kind": "external-output",
+        "direction": "request",
+        "producer": "trip-oa-gateway",
+        "consumer": "oa-callback",
+        "payload": "DF-TRIP-OA",
+        "trigger": "dataFlows.DF-TRIP-OA 触发",
+        "postcondition": "oa-callback 接收 DF-TRIP-OA"
+      }
+    },
+    {
+      "data": "DF-TRIP-CALLBACK",
+      "from": [
+        "oa-callback",
+        "out-C-DF-TRIP-CALLBACK"
+      ],
+      "to": [
+        [
+          "trip-approval",
+          "in-C-DF-TRIP-CALLBACK"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DF-TRIP-CALLBACK",
+        "chains": [
+          {
+            "id": "chain-trip-oa",
+            "step": 2
+          }
+        ],
+        "kind": "external-input",
+        "direction": "response",
+        "producer": "oa-callback",
+        "consumer": "trip-approval",
+        "payload": "DF-TRIP-CALLBACK",
+        "trigger": "dataFlows.DF-TRIP-CALLBACK 触发",
+        "postcondition": "trip-approval 接收 DF-TRIP-CALLBACK"
+      }
+    },
+    {
+      "data": "DF-CASH-WRITE",
+      "from": [
+        "cash-draft",
+        "out-C-DF-CASH-WRITE"
+      ],
+      "to": [
+        [
+          "cash-controller",
+          "in-C-DF-CASH-WRITE"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DF-CASH-WRITE",
+        "chains": [
+          {
+            "id": "chain-cash-request",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "cash-draft",
+        "consumer": "cash-controller",
+        "payload": "DF-CASH-WRITE",
+        "trigger": "dataFlows.DF-CASH-WRITE 触发",
+        "postcondition": "cash-controller 接收 DF-CASH-WRITE"
+      }
+    },
+    {
+      "data": "DF-CASH-SERVICE",
+      "from": [
+        "cash-controller",
+        "out-C-DF-CASH-SERVICE"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-DF-CASH-SERVICE"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DF-CASH-SERVICE",
+        "chains": [
+          {
+            "id": "chain-cash-request",
+            "step": 2
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "cash-controller",
+        "consumer": "cash-service",
+        "payload": "DF-CASH-SERVICE",
+        "trigger": "dataFlows.DF-CASH-SERVICE 触发",
+        "postcondition": "cash-service 接收 DF-CASH-SERVICE"
+      }
+    },
+    {
+      "data": "DF-CASH-PERSIST",
+      "from": [
+        "cash-service",
+        "out-C-DF-CASH-PERSIST"
+      ],
+      "to": [
+        [
+          "cash-persistence",
+          "in-C-DF-CASH-PERSIST"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DF-CASH-PERSIST",
+        "chains": [
+          {
+            "id": "chain-cash-request",
+            "step": 3
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "cash-service",
+        "consumer": "cash-persistence",
+        "payload": "DF-CASH-PERSIST",
+        "trigger": "dataFlows.DF-CASH-PERSIST 触发",
+        "postcondition": "cash-persistence 接收 DF-CASH-PERSIST"
+      }
+    },
+    {
+      "data": "DF-CASH-OA",
+      "from": [
+        "cash-oa-dispatcher",
+        "out-C-DF-CASH-OA"
+      ],
+      "to": [
+        [
+          "oa-callback",
+          "in-C-DF-CASH-OA"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DF-CASH-OA",
+        "chains": [
+          {
+            "id": "chain-cash-oa",
+            "step": 1
+          }
+        ],
+        "kind": "external-output",
+        "direction": "request",
+        "producer": "cash-oa-dispatcher",
+        "consumer": "oa-callback",
+        "payload": "DF-CASH-OA",
+        "trigger": "dataFlows.DF-CASH-OA 触发",
+        "postcondition": "oa-callback 接收 DF-CASH-OA"
+      }
+    },
+    {
+      "data": "DF-CASH-CALLBACK",
+      "from": [
+        "oa-callback",
+        "out-C-DF-CASH-CALLBACK"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-DF-CASH-CALLBACK"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DF-CASH-CALLBACK",
+        "chains": [
+          {
+            "id": "chain-cash-oa",
+            "step": 2
+          }
+        ],
+        "kind": "external-input",
+        "direction": "response",
+        "producer": "oa-callback",
+        "consumer": "cash-service",
+        "payload": "DF-CASH-CALLBACK",
+        "trigger": "dataFlows.DF-CASH-CALLBACK 触发",
+        "postcondition": "cash-service 接收 DF-CASH-CALLBACK"
+      }
+    },
+    {
+      "data": "DF-REPAY",
+      "from": [
+        "repay-operations",
+        "out-C-DF-REPAY"
+      ],
+      "to": [
+        [
+          "repay-persistence",
+          "in-C-DF-REPAY"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DF-REPAY",
+        "chains": [
+          {
+            "id": "chain-repay",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "repay-operations",
+        "consumer": "repay-persistence",
+        "payload": "DF-REPAY",
+        "trigger": "dataFlows.DF-REPAY 触发",
+        "postcondition": "repay-persistence 接收 DF-REPAY"
+      }
+    },
+    {
+      "data": "DI-CFG-SPRING",
+      "from": [
+        "spring-config",
+        "out-C-DI-CFG-SPRING-trip-service"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-DI-CFG-SPRING-trip-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-CFG-SPRING-trip-service",
+        "chains": [
+          {
+            "id": "chain-config-boot",
+            "step": 2
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "spring-config",
+        "consumer": "trip-service",
+        "payload": "DI-CFG-SPRING",
+        "trigger": "dataFlows.DI-CFG-SPRING 触发",
+        "postcondition": "trip-service 接收 DI-CFG-SPRING"
+      }
+    },
+    {
+      "data": "DI-CFG-SPRING",
+      "from": [
+        "spring-config",
+        "out-C-DI-CFG-SPRING-cash-service"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-DI-CFG-SPRING-cash-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-CFG-SPRING-cash-service",
+        "chains": [
+          {
+            "id": "chain-C-DI-CFG-SPRING-cash-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "spring-config",
+        "consumer": "cash-service",
+        "payload": "DI-CFG-SPRING",
+        "trigger": "dataFlows.DI-CFG-SPRING 触发",
+        "postcondition": "cash-service 接收 DI-CFG-SPRING"
+      }
+    },
+    {
+      "data": "DI-CFG-SPRING",
+      "from": [
+        "spring-config",
+        "out-C-DI-CFG-SPRING-oa-callback"
+      ],
+      "to": [
+        [
+          "oa-callback",
+          "in-C-DI-CFG-SPRING-oa-callback"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-CFG-SPRING-oa-callback",
+        "chains": [
+          {
+            "id": "chain-C-DI-CFG-SPRING-oa-callback",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "spring-config",
+        "consumer": "oa-callback",
+        "payload": "DI-CFG-SPRING",
+        "trigger": "dataFlows.DI-CFG-SPRING 触发",
+        "postcondition": "oa-callback 接收 DI-CFG-SPRING"
+      }
+    },
+    {
+      "data": "DI-CFG-SPRING",
+      "from": [
+        "spring-config",
+        "out-C-DI-CFG-SPRING-epm-budget"
+      ],
+      "to": [
+        [
+          "epm-budget",
+          "in-C-DI-CFG-SPRING-epm-budget"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-CFG-SPRING-epm-budget",
+        "chains": [
+          {
+            "id": "chain-C-DI-CFG-SPRING-epm-budget",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "spring-config",
+        "consumer": "epm-budget",
+        "payload": "DI-CFG-SPRING",
+        "trigger": "dataFlows.DI-CFG-SPRING 触发",
+        "postcondition": "epm-budget 接收 DI-CFG-SPRING"
+      }
+    },
+    {
+      "data": "DI-CFG-PRIVATE",
+      "from": [
+        "private-config",
+        "out-C-DI-CFG-PRIVATE"
+      ],
+      "to": [
+        [
+          "spring-config",
+          "in-C-DI-CFG-PRIVATE"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-CFG-PRIVATE",
+        "chains": [
+          {
+            "id": "chain-config-boot",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "private-config",
+        "consumer": "spring-config",
+        "payload": "DI-CFG-PRIVATE",
+        "trigger": "dataFlows.DI-CFG-PRIVATE 触发",
+        "postcondition": "spring-config 接收 DI-CFG-PRIVATE"
+      }
+    },
+    {
+      "data": "DI-CFG-OA-PROFILE",
+      "from": [
+        "oa-profile",
+        "out-C-DI-CFG-OA-PROFILE"
+      ],
+      "to": [
+        [
+          "trip-oa-gateway",
+          "in-C-DI-CFG-OA-PROFILE"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-CFG-OA-PROFILE",
+        "chains": [
+          {
+            "id": "chain-C-DI-CFG-OA-PROFILE",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "oa-profile",
+        "consumer": "trip-oa-gateway",
+        "payload": "DI-CFG-OA-PROFILE",
+        "trigger": "dataFlows.DI-CFG-OA-PROFILE 触发",
+        "postcondition": "trip-oa-gateway 接收 DI-CFG-OA-PROFILE"
+      }
+    },
+    {
+      "data": "DI-CFG-OA-CALLBACK",
+      "from": [
+        "oa-callback-profile",
+        "out-C-DI-CFG-OA-CALLBACK"
+      ],
+      "to": [
+        [
+          "oa-callback",
+          "in-C-DI-CFG-OA-CALLBACK"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-CFG-OA-CALLBACK",
+        "chains": [
+          {
+            "id": "chain-C-DI-CFG-OA-CALLBACK",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "oa-callback-profile",
+        "consumer": "oa-callback",
+        "payload": "DI-CFG-OA-CALLBACK",
+        "trigger": "dataFlows.DI-CFG-OA-CALLBACK 触发",
+        "postcondition": "oa-callback 接收 DI-CFG-OA-CALLBACK"
+      }
+    },
+    {
+      "data": "DI-CFG-OA-ISSUER",
+      "from": [
+        "oa-issuer-file",
+        "out-C-DI-CFG-OA-ISSUER"
+      ],
+      "to": [
+        [
+          "oa-callback",
+          "in-C-DI-CFG-OA-ISSUER"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-CFG-OA-ISSUER",
+        "chains": [
+          {
+            "id": "chain-C-DI-CFG-OA-ISSUER",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "oa-issuer-file",
+        "consumer": "oa-callback",
+        "payload": "DI-CFG-OA-ISSUER",
+        "trigger": "dataFlows.DI-CFG-OA-ISSUER 触发",
+        "postcondition": "oa-callback 接收 DI-CFG-OA-ISSUER"
+      }
+    },
+    {
+      "data": "DI-CFG-EPM",
+      "from": [
+        "epm-profile",
+        "out-C-DI-CFG-EPM"
+      ],
+      "to": [
+        [
+          "epm-budget",
+          "in-C-DI-CFG-EPM"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-CFG-EPM",
+        "chains": [
+          {
+            "id": "chain-C-DI-CFG-EPM",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "epm-profile",
+        "consumer": "epm-budget",
+        "payload": "DI-CFG-EPM",
+        "trigger": "dataFlows.DI-CFG-EPM 触发",
+        "postcondition": "epm-budget 接收 DI-CFG-EPM"
+      }
+    },
+    {
+      "data": "DI-CFG-PLATFORM",
+      "from": [
+        "platform-profile",
+        "out-C-DI-CFG-PLATFORM"
+      ],
+      "to": [
+        [
+          "platform-supplier",
+          "in-C-DI-CFG-PLATFORM"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-CFG-PLATFORM",
+        "chains": [
+          {
+            "id": "chain-C-DI-CFG-PLATFORM",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "platform-profile",
+        "consumer": "platform-supplier",
+        "payload": "DI-CFG-PLATFORM",
+        "trigger": "dataFlows.DI-CFG-PLATFORM 触发",
+        "postcondition": "platform-supplier 接收 DI-CFG-PLATFORM"
+      }
+    },
+    {
+      "data": "DI-CFG-SUPPLIER",
+      "from": [
+        "supplier-profile",
+        "out-C-DI-CFG-SUPPLIER"
+      ],
+      "to": [
+        [
+          "platform-supplier",
+          "in-C-DI-CFG-SUPPLIER"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-CFG-SUPPLIER",
+        "chains": [
+          {
+            "id": "chain-C-DI-CFG-SUPPLIER",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "supplier-profile",
+        "consumer": "platform-supplier",
+        "payload": "DI-CFG-SUPPLIER",
+        "trigger": "dataFlows.DI-CFG-SUPPLIER 触发",
+        "postcondition": "platform-supplier 接收 DI-CFG-SUPPLIER"
+      }
+    },
+    {
+      "data": "DI-STG-INTEGRATION-CONFIG",
+      "from": [
+        "integration-config-table",
+        "out-C-DI-STG-INTEGRATION-CONFIG-epm-budget"
+      ],
+      "to": [
+        [
+          "epm-budget",
+          "in-C-DI-STG-INTEGRATION-CONFIG-epm-budget"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-INTEGRATION-CONFIG-epm-budget",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-INTEGRATION-CONFIG-epm-budget",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "integration-config-table",
+        "consumer": "epm-budget",
+        "payload": "DI-STG-INTEGRATION-CONFIG",
+        "trigger": "dataFlows.DI-STG-INTEGRATION-CONFIG 触发",
+        "postcondition": "epm-budget 接收 DI-STG-INTEGRATION-CONFIG"
+      }
+    },
+    {
+      "data": "DI-STG-INTEGRATION-CONFIG",
+      "from": [
+        "integration-config-table",
+        "out-C-DI-STG-INTEGRATION-CONFIG-platform-supplier"
+      ],
+      "to": [
+        [
+          "platform-supplier",
+          "in-C-DI-STG-INTEGRATION-CONFIG-platform-supplier"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-INTEGRATION-CONFIG-platform-supplier",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-INTEGRATION-CONFIG-platform-supplier",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "integration-config-table",
+        "consumer": "platform-supplier",
+        "payload": "DI-STG-INTEGRATION-CONFIG",
+        "trigger": "dataFlows.DI-STG-INTEGRATION-CONFIG 触发",
+        "postcondition": "platform-supplier 接收 DI-STG-INTEGRATION-CONFIG"
+      }
+    },
+    {
+      "data": "DI-STG-TRIP-AGGREGATE",
+      "from": [
+        "trip-service",
+        "out-C-DI-STG-TRIP-AGGREGATE"
+      ],
+      "to": [
+        [
+          "trip-aggregate-table",
+          "in-C-DI-STG-TRIP-AGGREGATE"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-TRIP-AGGREGATE",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-TRIP-AGGREGATE",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "trip-service",
+        "consumer": "trip-aggregate-table",
+        "payload": "DI-STG-TRIP-AGGREGATE",
+        "trigger": "dataFlows.DI-STG-TRIP-AGGREGATE 触发",
+        "postcondition": "trip-aggregate-table 接收 DI-STG-TRIP-AGGREGATE"
+      }
+    },
+    {
+      "data": "DI-STG-TRIP-WORKFLOW",
+      "from": [
+        "trip-service",
+        "out-C-DI-STG-TRIP-WORKFLOW"
+      ],
+      "to": [
+        [
+          "trip-workflow-table",
+          "in-C-DI-STG-TRIP-WORKFLOW"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-TRIP-WORKFLOW",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-TRIP-WORKFLOW",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "trip-service",
+        "consumer": "trip-workflow-table",
+        "payload": "DI-STG-TRIP-WORKFLOW",
+        "trigger": "dataFlows.DI-STG-TRIP-WORKFLOW 触发",
+        "postcondition": "trip-workflow-table 接收 DI-STG-TRIP-WORKFLOW"
+      }
+    },
+    {
+      "data": "DI-STG-BUDGET",
+      "from": [
+        "trip-budget",
+        "out-C-DI-STG-BUDGET"
+      ],
+      "to": [
+        [
+          "budget-table",
+          "in-C-DI-STG-BUDGET"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-BUDGET",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-BUDGET",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "trip-budget",
+        "consumer": "budget-table",
+        "payload": "DI-STG-BUDGET",
+        "trigger": "dataFlows.DI-STG-BUDGET 触发",
+        "postcondition": "budget-table 接收 DI-STG-BUDGET"
+      }
+    },
+    {
+      "data": "DI-STG-CASH-APPLICATION",
+      "from": [
+        "cash-service",
+        "out-C-DI-STG-CASH-APPLICATION"
+      ],
+      "to": [
+        [
+          "cash-application-table",
+          "in-C-DI-STG-CASH-APPLICATION"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-CASH-APPLICATION",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-CASH-APPLICATION",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "cash-service",
+        "consumer": "cash-application-table",
+        "payload": "DI-STG-CASH-APPLICATION",
+        "trigger": "dataFlows.DI-STG-CASH-APPLICATION 触发",
+        "postcondition": "cash-application-table 接收 DI-STG-CASH-APPLICATION"
+      }
+    },
+    {
+      "data": "DI-STG-CASH-REPAYMENT",
+      "from": [
+        "repay-operations",
+        "out-C-DI-STG-CASH-REPAYMENT"
+      ],
+      "to": [
+        [
+          "cash-repayment-table",
+          "in-C-DI-STG-CASH-REPAYMENT"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-CASH-REPAYMENT",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-CASH-REPAYMENT",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "repay-operations",
+        "consumer": "cash-repayment-table",
+        "payload": "DI-STG-CASH-REPAYMENT",
+        "trigger": "dataFlows.DI-STG-CASH-REPAYMENT 触发",
+        "postcondition": "cash-repayment-table 接收 DI-STG-CASH-REPAYMENT"
+      }
+    },
+    {
+      "data": "DI-STG-BUSINESS-TASK",
+      "from": [
+        "trip-task-worker",
+        "out-C-DI-STG-BUSINESS-TASK"
+      ],
+      "to": [
+        [
+          "business-task-table",
+          "in-C-DI-STG-BUSINESS-TASK"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-BUSINESS-TASK",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-BUSINESS-TASK",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "trip-task-worker",
+        "consumer": "business-task-table",
+        "payload": "DI-STG-BUSINESS-TASK",
+        "trigger": "dataFlows.DI-STG-BUSINESS-TASK 触发",
+        "postcondition": "business-task-table 接收 DI-STG-BUSINESS-TASK"
+      }
+    },
+    {
+      "data": "DI-STG-BUSINESS-LOG",
+      "from": [
+        "trip-service",
+        "out-C-DI-STG-BUSINESS-LOG"
+      ],
+      "to": [
+        [
+          "business-log-table",
+          "in-C-DI-STG-BUSINESS-LOG"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-BUSINESS-LOG",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-BUSINESS-LOG",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "trip-service",
+        "consumer": "business-log-table",
+        "payload": "DI-STG-BUSINESS-LOG",
+        "trigger": "dataFlows.DI-STG-BUSINESS-LOG 触发",
+        "postcondition": "business-log-table 接收 DI-STG-BUSINESS-LOG"
+      }
+    },
+    {
+      "data": "DI-STG-INTERFACE-RECORD",
+      "from": [
+        "trip-oa-gateway",
+        "out-C-DI-STG-INTERFACE-RECORD"
+      ],
+      "to": [
+        [
+          "interface-record-table",
+          "in-C-DI-STG-INTERFACE-RECORD"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-INTERFACE-RECORD",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-INTERFACE-RECORD",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "trip-oa-gateway",
+        "consumer": "interface-record-table",
+        "payload": "DI-STG-INTERFACE-RECORD",
+        "trigger": "dataFlows.DI-STG-INTERFACE-RECORD 触发",
+        "postcondition": "interface-record-table 接收 DI-STG-INTERFACE-RECORD"
+      }
+    },
+    {
+      "data": "DI-STG-INTEGRATION-LOG",
+      "from": [
+        "oa-callback",
+        "out-C-DI-STG-INTEGRATION-LOG"
+      ],
+      "to": [
+        [
+          "integration-log-table",
+          "in-C-DI-STG-INTEGRATION-LOG"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-INTEGRATION-LOG",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-INTEGRATION-LOG",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "oa-callback",
+        "consumer": "integration-log-table",
+        "payload": "DI-STG-INTEGRATION-LOG",
+        "trigger": "dataFlows.DI-STG-INTEGRATION-LOG 触发",
+        "postcondition": "integration-log-table 接收 DI-STG-INTEGRATION-LOG"
+      }
+    },
+    {
+      "data": "DI-STG-ORG-MASTER",
+      "from": [
+        "org-master-table",
+        "out-C-DI-STG-ORG-MASTER-trip-service"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-DI-STG-ORG-MASTER-trip-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-ORG-MASTER-trip-service",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-ORG-MASTER-trip-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "org-master-table",
+        "consumer": "trip-service",
+        "payload": "DI-STG-ORG-MASTER",
+        "trigger": "dataFlows.DI-STG-ORG-MASTER 触发",
+        "postcondition": "trip-service 接收 DI-STG-ORG-MASTER"
+      }
+    },
+    {
+      "data": "DI-STG-ORG-MASTER",
+      "from": [
+        "org-master-table",
+        "out-C-DI-STG-ORG-MASTER-cash-service"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-DI-STG-ORG-MASTER-cash-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-ORG-MASTER-cash-service",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-ORG-MASTER-cash-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "org-master-table",
+        "consumer": "cash-service",
+        "payload": "DI-STG-ORG-MASTER",
+        "trigger": "dataFlows.DI-STG-ORG-MASTER 触发",
+        "postcondition": "cash-service 接收 DI-STG-ORG-MASTER"
+      }
+    },
+    {
+      "data": "DI-STG-PURPOSE",
+      "from": [
+        "purpose-table",
+        "out-C-DI-STG-PURPOSE"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-DI-STG-PURPOSE"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-PURPOSE",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-PURPOSE",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "purpose-table",
+        "consumer": "cash-service",
+        "payload": "DI-STG-PURPOSE",
+        "trigger": "dataFlows.DI-STG-PURPOSE 触发",
+        "postcondition": "cash-service 接收 DI-STG-PURPOSE"
+      }
+    },
+    {
+      "data": "DI-STG-DELEGATE",
+      "from": [
+        "delegate-table",
+        "out-C-DI-STG-DELEGATE-trip-service"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-DI-STG-DELEGATE-trip-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-DELEGATE-trip-service",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-DELEGATE-trip-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "delegate-table",
+        "consumer": "trip-service",
+        "payload": "DI-STG-DELEGATE",
+        "trigger": "dataFlows.DI-STG-DELEGATE 触发",
+        "postcondition": "trip-service 接收 DI-STG-DELEGATE"
+      }
+    },
+    {
+      "data": "DI-STG-DELEGATE",
+      "from": [
+        "delegate-table",
+        "out-C-DI-STG-DELEGATE-cash-service"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-DI-STG-DELEGATE-cash-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-DELEGATE-cash-service",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-DELEGATE-cash-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "delegate-table",
+        "consumer": "cash-service",
+        "payload": "DI-STG-DELEGATE",
+        "trigger": "dataFlows.DI-STG-DELEGATE 触发",
+        "postcondition": "cash-service 接收 DI-STG-DELEGATE"
+      }
+    },
+    {
+      "data": "DI-STG-DOCUMENT-COUNTER",
+      "from": [
+        "document-counter-table",
+        "out-C-DI-STG-DOCUMENT-COUNTER"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-DI-STG-DOCUMENT-COUNTER"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-DOCUMENT-COUNTER",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-DOCUMENT-COUNTER",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "document-counter-table",
+        "consumer": "cash-service",
+        "payload": "DI-STG-DOCUMENT-COUNTER",
+        "trigger": "dataFlows.DI-STG-DOCUMENT-COUNTER 触发",
+        "postcondition": "cash-service 接收 DI-STG-DOCUMENT-COUNTER"
+      }
+    },
+    {
+      "data": "DI-STG-TRIP-SEQUENCE",
+      "from": [
+        "trip-sequence",
+        "out-C-DI-STG-TRIP-SEQUENCE"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-DI-STG-TRIP-SEQUENCE"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-TRIP-SEQUENCE",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-TRIP-SEQUENCE",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "trip-sequence",
+        "consumer": "trip-service",
+        "payload": "DI-STG-TRIP-SEQUENCE",
+        "trigger": "dataFlows.DI-STG-TRIP-SEQUENCE 触发",
+        "postcondition": "trip-service 接收 DI-STG-TRIP-SEQUENCE"
+      }
+    },
+    {
+      "data": "DI-STG-SUPPLIER-MASTER",
+      "from": [
+        "supplier-master-table",
+        "out-C-DI-STG-SUPPLIER-MASTER"
+      ],
+      "to": [
+        [
+          "platform-supplier",
+          "in-C-DI-STG-SUPPLIER-MASTER"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-SUPPLIER-MASTER",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-SUPPLIER-MASTER",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "supplier-master-table",
+        "consumer": "platform-supplier",
+        "payload": "DI-STG-SUPPLIER-MASTER",
+        "trigger": "dataFlows.DI-STG-SUPPLIER-MASTER 触发",
+        "postcondition": "platform-supplier 接收 DI-STG-SUPPLIER-MASTER"
+      }
+    },
+    {
+      "data": "DI-STG-REDIS-RUNTIME",
+      "from": [
+        "oa-callback",
+        "out-C-DI-STG-REDIS-RUNTIME"
+      ],
+      "to": [
+        [
+          "redis-runtime",
+          "in-C-DI-STG-REDIS-RUNTIME"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-REDIS-RUNTIME",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-REDIS-RUNTIME",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "oa-callback",
+        "consumer": "redis-runtime",
+        "payload": "DI-STG-REDIS-RUNTIME",
+        "trigger": "dataFlows.DI-STG-REDIS-RUNTIME 触发",
+        "postcondition": "redis-runtime 接收 DI-STG-REDIS-RUNTIME"
+      }
+    },
+    {
+      "data": "DI-STG-OA-DIRECTORY",
+      "from": [
+        "oa-directory-table",
+        "out-C-DI-STG-OA-DIRECTORY-trip-oa-gateway"
+      ],
+      "to": [
+        [
+          "trip-oa-gateway",
+          "in-C-DI-STG-OA-DIRECTORY-trip-oa-gateway"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-OA-DIRECTORY-trip-oa-gateway",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-OA-DIRECTORY-trip-oa-gateway",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "oa-directory-table",
+        "consumer": "trip-oa-gateway",
+        "payload": "DI-STG-OA-DIRECTORY",
+        "trigger": "dataFlows.DI-STG-OA-DIRECTORY 触发",
+        "postcondition": "trip-oa-gateway 接收 DI-STG-OA-DIRECTORY"
+      }
+    },
+    {
+      "data": "DI-STG-OA-DIRECTORY",
+      "from": [
+        "oa-directory-table",
+        "out-C-DI-STG-OA-DIRECTORY-cash-oa-dispatcher"
+      ],
+      "to": [
+        [
+          "cash-oa-dispatcher",
+          "in-C-DI-STG-OA-DIRECTORY-cash-oa-dispatcher"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-OA-DIRECTORY-cash-oa-dispatcher",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-OA-DIRECTORY-cash-oa-dispatcher",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "oa-directory-table",
+        "consumer": "cash-oa-dispatcher",
+        "payload": "DI-STG-OA-DIRECTORY",
+        "trigger": "dataFlows.DI-STG-OA-DIRECTORY 触发",
+        "postcondition": "cash-oa-dispatcher 接收 DI-STG-OA-DIRECTORY"
+      }
+    },
+    {
+      "data": "DI-STG-OA-WORKFLOW",
+      "from": [
+        "oa-workflow-table",
+        "out-C-DI-STG-OA-WORKFLOW-trip-oa-gateway"
+      ],
+      "to": [
+        [
+          "trip-oa-gateway",
+          "in-C-DI-STG-OA-WORKFLOW-trip-oa-gateway"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-OA-WORKFLOW-trip-oa-gateway",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-OA-WORKFLOW-trip-oa-gateway",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "oa-workflow-table",
+        "consumer": "trip-oa-gateway",
+        "payload": "DI-STG-OA-WORKFLOW",
+        "trigger": "dataFlows.DI-STG-OA-WORKFLOW 触发",
+        "postcondition": "trip-oa-gateway 接收 DI-STG-OA-WORKFLOW"
+      }
+    },
+    {
+      "data": "DI-STG-OA-WORKFLOW",
+      "from": [
+        "oa-workflow-table",
+        "out-C-DI-STG-OA-WORKFLOW-cash-oa-dispatcher"
+      ],
+      "to": [
+        [
+          "cash-oa-dispatcher",
+          "in-C-DI-STG-OA-WORKFLOW-cash-oa-dispatcher"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-OA-WORKFLOW-cash-oa-dispatcher",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-OA-WORKFLOW-cash-oa-dispatcher",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "oa-workflow-table",
+        "consumer": "cash-oa-dispatcher",
+        "payload": "DI-STG-OA-WORKFLOW",
+        "trigger": "dataFlows.DI-STG-OA-WORKFLOW 触发",
+        "postcondition": "cash-oa-dispatcher 接收 DI-STG-OA-WORKFLOW"
+      }
+    },
+    {
+      "data": "DI-STG-COMMON-CONFIG",
+      "from": [
+        "common-config-table",
+        "out-C-DI-STG-COMMON-CONFIG-trip-service"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-DI-STG-COMMON-CONFIG-trip-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-COMMON-CONFIG-trip-service",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-COMMON-CONFIG-trip-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "common-config-table",
+        "consumer": "trip-service",
+        "payload": "DI-STG-COMMON-CONFIG",
+        "trigger": "dataFlows.DI-STG-COMMON-CONFIG 触发",
+        "postcondition": "trip-service 接收 DI-STG-COMMON-CONFIG"
+      }
+    },
+    {
+      "data": "DI-STG-COMMON-CONFIG",
+      "from": [
+        "common-config-table",
+        "out-C-DI-STG-COMMON-CONFIG-cash-service"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-DI-STG-COMMON-CONFIG-cash-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-COMMON-CONFIG-cash-service",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-COMMON-CONFIG-cash-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "common-config-table",
+        "consumer": "cash-service",
+        "payload": "DI-STG-COMMON-CONFIG",
+        "trigger": "dataFlows.DI-STG-COMMON-CONFIG 触发",
+        "postcondition": "cash-service 接收 DI-STG-COMMON-CONFIG"
+      }
+    },
+    {
+      "data": "DI-STG-USER-TRIP-CONFIG",
+      "from": [
+        "user-trip-config-table",
+        "out-C-DI-STG-USER-TRIP-CONFIG"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-DI-STG-USER-TRIP-CONFIG"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-USER-TRIP-CONFIG",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-USER-TRIP-CONFIG",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "user-trip-config-table",
+        "consumer": "trip-service",
+        "payload": "DI-STG-USER-TRIP-CONFIG",
+        "trigger": "dataFlows.DI-STG-USER-TRIP-CONFIG 触发",
+        "postcondition": "trip-service 接收 DI-STG-USER-TRIP-CONFIG"
+      }
+    },
+    {
+      "data": "DI-STG-MEITUAN-REPAST",
+      "from": [
+        "trip-service",
+        "out-C-DI-STG-MEITUAN-REPAST"
+      ],
+      "to": [
+        [
+          "meituan-repast-table",
+          "in-C-DI-STG-MEITUAN-REPAST"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-MEITUAN-REPAST",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-MEITUAN-REPAST",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "trip-service",
+        "consumer": "meituan-repast-table",
+        "payload": "DI-STG-MEITUAN-REPAST",
+        "trigger": "dataFlows.DI-STG-MEITUAN-REPAST 触发",
+        "postcondition": "meituan-repast-table 接收 DI-STG-MEITUAN-REPAST"
+      }
+    },
+    {
+      "data": "DI-STG-MEITUAN-CITY-SNAPSHOT",
+      "from": [
+        "meituan-city-snapshot-table",
+        "out-C-DI-STG-MEITUAN-CITY-SNAPSHOT-trip-service"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-DI-STG-MEITUAN-CITY-SNAPSHOT-trip-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-MEITUAN-CITY-SNAPSHOT-trip-service",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-MEITUAN-CITY-SNAPSHOT-trip-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "meituan-city-snapshot-table",
+        "consumer": "trip-service",
+        "payload": "DI-STG-MEITUAN-CITY-SNAPSHOT",
+        "trigger": "dataFlows.DI-STG-MEITUAN-CITY-SNAPSHOT 触发",
+        "postcondition": "trip-service 接收 DI-STG-MEITUAN-CITY-SNAPSHOT"
+      }
+    },
+    {
+      "data": "DI-STG-MEITUAN-CITY-SNAPSHOT",
+      "from": [
+        "meituan-city-snapshot-table",
+        "out-C-DI-STG-MEITUAN-CITY-SNAPSHOT-platform-supplier"
+      ],
+      "to": [
+        [
+          "platform-supplier",
+          "in-C-DI-STG-MEITUAN-CITY-SNAPSHOT-platform-supplier"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-MEITUAN-CITY-SNAPSHOT-platform-supplier",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-MEITUAN-CITY-SNAPSHOT-platform-supplier",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "meituan-city-snapshot-table",
+        "consumer": "platform-supplier",
+        "payload": "DI-STG-MEITUAN-CITY-SNAPSHOT",
+        "trigger": "dataFlows.DI-STG-MEITUAN-CITY-SNAPSHOT 触发",
+        "postcondition": "platform-supplier 接收 DI-STG-MEITUAN-CITY-SNAPSHOT"
+      }
+    },
+    {
+      "data": "DI-STG-GEO-CATALOG",
+      "from": [
+        "geo-catalog-table",
+        "out-C-DI-STG-GEO-CATALOG-trip-service"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-DI-STG-GEO-CATALOG-trip-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-GEO-CATALOG-trip-service",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-GEO-CATALOG-trip-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "geo-catalog-table",
+        "consumer": "trip-service",
+        "payload": "DI-STG-GEO-CATALOG",
+        "trigger": "dataFlows.DI-STG-GEO-CATALOG 触发",
+        "postcondition": "trip-service 接收 DI-STG-GEO-CATALOG"
+      }
+    },
+    {
+      "data": "DI-STG-GEO-CATALOG",
+      "from": [
+        "geo-catalog-table",
+        "out-C-DI-STG-GEO-CATALOG-platform-supplier"
+      ],
+      "to": [
+        [
+          "platform-supplier",
+          "in-C-DI-STG-GEO-CATALOG-platform-supplier"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-GEO-CATALOG-platform-supplier",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-GEO-CATALOG-platform-supplier",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "geo-catalog-table",
+        "consumer": "platform-supplier",
+        "payload": "DI-STG-GEO-CATALOG",
+        "trigger": "dataFlows.DI-STG-GEO-CATALOG 触发",
+        "postcondition": "platform-supplier 接收 DI-STG-GEO-CATALOG"
+      }
+    },
+    {
+      "data": "DI-STG-AGREEMENT-HOTEL",
+      "from": [
+        "agreement-hotel-table",
+        "out-C-DI-STG-AGREEMENT-HOTEL"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-DI-STG-AGREEMENT-HOTEL"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-AGREEMENT-HOTEL",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-AGREEMENT-HOTEL",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "agreement-hotel-table",
+        "consumer": "trip-service",
+        "payload": "DI-STG-AGREEMENT-HOTEL",
+        "trigger": "dataFlows.DI-STG-AGREEMENT-HOTEL 触发",
+        "postcondition": "trip-service 接收 DI-STG-AGREEMENT-HOTEL"
+      }
+    },
+    {
+      "data": "DI-STG-PROJECT-MASTER",
+      "from": [
+        "project-master-table",
+        "out-C-DI-STG-PROJECT-MASTER"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-DI-STG-PROJECT-MASTER"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-PROJECT-MASTER",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-PROJECT-MASTER",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "project-master-table",
+        "consumer": "trip-service",
+        "payload": "DI-STG-PROJECT-MASTER",
+        "trigger": "dataFlows.DI-STG-PROJECT-MASTER 触发",
+        "postcondition": "trip-service 接收 DI-STG-PROJECT-MASTER"
+      }
+    },
+    {
+      "data": "DI-STG-TRIP-SERVICE-CATALOG",
+      "from": [
+        "trip-service-catalog-table",
+        "out-C-DI-STG-TRIP-SERVICE-CATALOG"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-DI-STG-TRIP-SERVICE-CATALOG"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-TRIP-SERVICE-CATALOG",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-TRIP-SERVICE-CATALOG",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "trip-service-catalog-table",
+        "consumer": "trip-service",
+        "payload": "DI-STG-TRIP-SERVICE-CATALOG",
+        "trigger": "dataFlows.DI-STG-TRIP-SERVICE-CATALOG 触发",
+        "postcondition": "trip-service 接收 DI-STG-TRIP-SERVICE-CATALOG"
+      }
+    },
+    {
+      "data": "DI-STG-COST-CENTER-MASTER",
+      "from": [
+        "cost-center-table",
+        "out-C-DI-STG-COST-CENTER-MASTER"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-DI-STG-COST-CENTER-MASTER"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-COST-CENTER-MASTER",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-COST-CENTER-MASTER",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "cost-center-table",
+        "consumer": "trip-service",
+        "payload": "DI-STG-COST-CENTER-MASTER",
+        "trigger": "dataFlows.DI-STG-COST-CENTER-MASTER 触发",
+        "postcondition": "trip-service 接收 DI-STG-COST-CENTER-MASTER"
+      }
+    },
+    {
+      "data": "DI-STG-IAM-DEPARTMENT",
+      "from": [
+        "iam-department-table",
+        "out-C-DI-STG-IAM-DEPARTMENT-trip-oa-gateway"
+      ],
+      "to": [
+        [
+          "trip-oa-gateway",
+          "in-C-DI-STG-IAM-DEPARTMENT-trip-oa-gateway"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-IAM-DEPARTMENT-trip-oa-gateway",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-IAM-DEPARTMENT-trip-oa-gateway",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "iam-department-table",
+        "consumer": "trip-oa-gateway",
+        "payload": "DI-STG-IAM-DEPARTMENT",
+        "trigger": "dataFlows.DI-STG-IAM-DEPARTMENT 触发",
+        "postcondition": "trip-oa-gateway 接收 DI-STG-IAM-DEPARTMENT"
+      }
+    },
+    {
+      "data": "DI-STG-IAM-DEPARTMENT",
+      "from": [
+        "iam-department-table",
+        "out-C-DI-STG-IAM-DEPARTMENT-trip-service"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-DI-STG-IAM-DEPARTMENT-trip-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-IAM-DEPARTMENT-trip-service",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-IAM-DEPARTMENT-trip-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "iam-department-table",
+        "consumer": "trip-service",
+        "payload": "DI-STG-IAM-DEPARTMENT",
+        "trigger": "dataFlows.DI-STG-IAM-DEPARTMENT 触发",
+        "postcondition": "trip-service 接收 DI-STG-IAM-DEPARTMENT"
+      }
+    },
+    {
+      "data": "DI-STG-ATTACHMENT-FILE",
+      "from": [
+        "repay-operations",
+        "out-C-DI-STG-ATTACHMENT-FILE"
+      ],
+      "to": [
+        [
+          "attachment-file-store",
+          "in-C-DI-STG-ATTACHMENT-FILE"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-DI-STG-ATTACHMENT-FILE",
+        "chains": [
+          {
+            "id": "chain-C-DI-STG-ATTACHMENT-FILE",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "repay-operations",
+        "consumer": "attachment-file-store",
+        "payload": "DI-STG-ATTACHMENT-FILE",
+        "trigger": "dataFlows.DI-STG-ATTACHMENT-FILE 触发",
+        "postcondition": "attachment-file-store 接收 DI-STG-ATTACHMENT-FILE"
+      }
+    },
+    {
+      "data": "INT-OA-TRIP",
+      "from": [
+        "oa-callback",
+        "out-C-INT-OA-TRIP"
+      ],
+      "to": [
+        [
+          "trip-approval",
+          "in-C-INT-OA-TRIP"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-INT-OA-TRIP",
+        "chains": [
+          {
+            "id": "chain-C-INT-OA-TRIP",
+            "step": 1
+          }
+        ],
+        "kind": "external-input",
+        "direction": "response",
+        "producer": "oa-callback",
+        "consumer": "trip-approval",
+        "payload": "INT-OA-TRIP",
+        "trigger": "integrations.INT-OA-TRIP 触发",
+        "postcondition": "trip-approval 接收 INT-OA-TRIP"
+      }
+    },
+    {
+      "data": "INT-OA-CASH",
+      "from": [
+        "oa-callback",
+        "out-C-INT-OA-CASH"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-INT-OA-CASH"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-INT-OA-CASH",
+        "chains": [
+          {
+            "id": "chain-C-INT-OA-CASH",
+            "step": 1
+          }
+        ],
+        "kind": "external-input",
+        "direction": "response",
+        "producer": "oa-callback",
+        "consumer": "cash-service",
+        "payload": "INT-OA-CASH",
+        "trigger": "integrations.INT-OA-CASH 触发",
+        "postcondition": "cash-service 接收 INT-OA-CASH"
+      }
+    },
+    {
+      "data": "INT-BANK",
+      "from": [
+        "bank-payment",
+        "out-C-INT-BANK"
+      ],
+      "to": [
+        [
+          "cash-disbursement",
+          "in-C-INT-BANK"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-INT-BANK",
+        "chains": [
+          {
+            "id": "chain-C-INT-BANK",
+            "step": 1
+          }
+        ],
+        "kind": "external-input",
+        "direction": "response",
+        "producer": "bank-payment",
+        "consumer": "cash-disbursement",
+        "payload": "INT-BANK",
+        "trigger": "integrations.INT-BANK 触发",
+        "postcondition": "cash-disbursement 接收 INT-BANK"
+      }
+    },
+    {
+      "data": "INT-BUDGET",
+      "from": [
+        "trip-budget",
+        "out-C-INT-BUDGET"
+      ],
+      "to": [
+        [
+          "epm-budget",
+          "in-C-INT-BUDGET"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-INT-BUDGET",
+        "chains": [
+          {
+            "id": "chain-C-INT-BUDGET",
+            "step": 1
+          }
+        ],
+        "kind": "side-effect",
+        "direction": "effect",
+        "producer": "trip-budget",
+        "consumer": "epm-budget",
+        "payload": "INT-BUDGET",
+        "trigger": "integrations.INT-BUDGET 触发",
+        "postcondition": "epm-budget 接收 INT-BUDGET"
+      }
+    },
+    {
+      "data": "INT-ATTENDANCE",
+      "from": [
+        "attendance-feed",
+        "out-C-INT-ATTENDANCE"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-INT-ATTENDANCE"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-INT-ATTENDANCE",
+        "chains": [
+          {
+            "id": "chain-C-INT-ATTENDANCE",
+            "step": 1
+          }
+        ],
+        "kind": "external-input",
+        "direction": "response",
+        "producer": "attendance-feed",
+        "consumer": "trip-service",
+        "payload": "INT-ATTENDANCE",
+        "trigger": "integrations.INT-ATTENDANCE 触发",
+        "postcondition": "trip-service 接收 INT-ATTENDANCE"
+      }
+    },
+    {
+      "data": "INT-NOTICE",
+      "from": [
+        "trip-service",
+        "out-C-INT-NOTICE"
+      ],
+      "to": [
+        [
+          "notice-bot",
+          "in-C-INT-NOTICE"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-INT-NOTICE",
+        "chains": [
+          {
+            "id": "chain-C-INT-NOTICE",
+            "step": 1
+          }
+        ],
+        "kind": "side-effect",
+        "direction": "effect",
+        "producer": "trip-service",
+        "consumer": "notice-bot",
+        "payload": "INT-NOTICE",
+        "trigger": "integrations.INT-NOTICE 触发",
+        "postcondition": "notice-bot 接收 INT-NOTICE"
+      }
+    },
+    {
+      "data": "INT-SUPPLIER",
+      "from": [
+        "platform-supplier",
+        "out-C-INT-SUPPLIER"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-INT-SUPPLIER"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-INT-SUPPLIER",
+        "chains": [
+          {
+            "id": "chain-C-INT-SUPPLIER",
+            "step": 1
+          }
+        ],
+        "kind": "external-output",
+        "direction": "request",
+        "producer": "platform-supplier",
+        "consumer": "trip-service",
+        "payload": "INT-SUPPLIER",
+        "trigger": "integrations.INT-SUPPLIER 触发",
+        "postcondition": "trip-service 接收 INT-SUPPLIER"
+      }
+    },
+    {
+      "data": "X-EMPLOYEE",
+      "from": [
+        "employee-master",
+        "out-C-X-EMPLOYEE-trip-service"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-X-EMPLOYEE-trip-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-EMPLOYEE-trip-service",
+        "chains": [
+          {
+            "id": "chain-C-X-EMPLOYEE-trip-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "employee-master",
+        "consumer": "trip-service",
+        "payload": "X-EMPLOYEE",
+        "trigger": "crossApplication.X-EMPLOYEE 触发",
+        "postcondition": "trip-service 接收 X-EMPLOYEE"
+      }
+    },
+    {
+      "data": "X-EMPLOYEE",
+      "from": [
+        "employee-master",
+        "out-C-X-EMPLOYEE-cash-service"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-X-EMPLOYEE-cash-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-EMPLOYEE-cash-service",
+        "chains": [
+          {
+            "id": "chain-C-X-EMPLOYEE-cash-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "employee-master",
+        "consumer": "cash-service",
+        "payload": "X-EMPLOYEE",
+        "trigger": "crossApplication.X-EMPLOYEE 触发",
+        "postcondition": "cash-service 接收 X-EMPLOYEE"
+      }
+    },
+    {
+      "data": "X-COMPANY",
+      "from": [
+        "company-master",
+        "out-C-X-COMPANY-trip-service"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-X-COMPANY-trip-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-COMPANY-trip-service",
+        "chains": [
+          {
+            "id": "chain-C-X-COMPANY-trip-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "company-master",
+        "consumer": "trip-service",
+        "payload": "X-COMPANY",
+        "trigger": "crossApplication.X-COMPANY 触发",
+        "postcondition": "trip-service 接收 X-COMPANY"
+      }
+    },
+    {
+      "data": "X-COMPANY",
+      "from": [
+        "company-master",
+        "out-C-X-COMPANY-cash-service"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-X-COMPANY-cash-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-COMPANY-cash-service",
+        "chains": [
+          {
+            "id": "chain-C-X-COMPANY-cash-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "company-master",
+        "consumer": "cash-service",
+        "payload": "X-COMPANY",
+        "trigger": "crossApplication.X-COMPANY 触发",
+        "postcondition": "cash-service 接收 X-COMPANY"
+      }
+    },
+    {
+      "data": "X-DELEGATE",
+      "from": [
+        "delegate-master",
+        "out-C-X-DELEGATE-trip-service"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-X-DELEGATE-trip-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-DELEGATE-trip-service",
+        "chains": [
+          {
+            "id": "chain-C-X-DELEGATE-trip-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "delegate-master",
+        "consumer": "trip-service",
+        "payload": "X-DELEGATE",
+        "trigger": "crossApplication.X-DELEGATE 触发",
+        "postcondition": "trip-service 接收 X-DELEGATE"
+      }
+    },
+    {
+      "data": "X-DELEGATE",
+      "from": [
+        "delegate-master",
+        "out-C-X-DELEGATE-cash-service"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-X-DELEGATE-cash-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-DELEGATE-cash-service",
+        "chains": [
+          {
+            "id": "chain-C-X-DELEGATE-cash-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "delegate-master",
+        "consumer": "cash-service",
+        "payload": "X-DELEGATE",
+        "trigger": "crossApplication.X-DELEGATE 触发",
+        "postcondition": "cash-service 接收 X-DELEGATE"
+      }
+    },
+    {
+      "data": "X-PURPOSE",
+      "from": [
+        "purpose-master",
+        "out-C-X-PURPOSE"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-X-PURPOSE"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-PURPOSE",
+        "chains": [
+          {
+            "id": "chain-C-X-PURPOSE",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "purpose-master",
+        "consumer": "cash-service",
+        "payload": "X-PURPOSE",
+        "trigger": "crossApplication.X-PURPOSE 触发",
+        "postcondition": "cash-service 接收 X-PURPOSE"
+      }
+    },
+    {
+      "data": "X-CURRENCY",
+      "from": [
+        "currency-master",
+        "out-C-X-CURRENCY-trip-service"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-X-CURRENCY-trip-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-CURRENCY-trip-service",
+        "chains": [
+          {
+            "id": "chain-C-X-CURRENCY-trip-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "currency-master",
+        "consumer": "trip-service",
+        "payload": "X-CURRENCY",
+        "trigger": "crossApplication.X-CURRENCY 触发",
+        "postcondition": "trip-service 接收 X-CURRENCY"
+      }
+    },
+    {
+      "data": "X-CURRENCY",
+      "from": [
+        "currency-master",
+        "out-C-X-CURRENCY-cash-service"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-X-CURRENCY-cash-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-CURRENCY-cash-service",
+        "chains": [
+          {
+            "id": "chain-C-X-CURRENCY-cash-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "currency-master",
+        "consumer": "cash-service",
+        "payload": "X-CURRENCY",
+        "trigger": "crossApplication.X-CURRENCY 触发",
+        "postcondition": "cash-service 接收 X-CURRENCY"
+      }
+    },
+    {
+      "data": "X-DOCUMENT-NUMBER",
+      "from": [
+        "document-number",
+        "out-C-X-DOCUMENT-NUMBER-trip-service"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-X-DOCUMENT-NUMBER-trip-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-DOCUMENT-NUMBER-trip-service",
+        "chains": [
+          {
+            "id": "chain-C-X-DOCUMENT-NUMBER-trip-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "document-number",
+        "consumer": "trip-service",
+        "payload": "X-DOCUMENT-NUMBER",
+        "trigger": "crossApplication.X-DOCUMENT-NUMBER 触发",
+        "postcondition": "trip-service 接收 X-DOCUMENT-NUMBER"
+      }
+    },
+    {
+      "data": "X-DOCUMENT-NUMBER",
+      "from": [
+        "document-number",
+        "out-C-X-DOCUMENT-NUMBER-cash-service"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-X-DOCUMENT-NUMBER-cash-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-DOCUMENT-NUMBER-cash-service",
+        "chains": [
+          {
+            "id": "chain-C-X-DOCUMENT-NUMBER-cash-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "document-number",
+        "consumer": "cash-service",
+        "payload": "X-DOCUMENT-NUMBER",
+        "trigger": "crossApplication.X-DOCUMENT-NUMBER 触发",
+        "postcondition": "cash-service 接收 X-DOCUMENT-NUMBER"
+      }
+    },
+    {
+      "data": "X-AUDIT",
+      "from": [
+        "audit-log",
+        "out-C-X-AUDIT-trip-service"
+      ],
+      "to": [
+        [
+          "trip-service",
+          "in-C-X-AUDIT-trip-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-AUDIT-trip-service",
+        "chains": [
+          {
+            "id": "chain-C-X-AUDIT-trip-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "audit-log",
+        "consumer": "trip-service",
+        "payload": "X-AUDIT",
+        "trigger": "crossApplication.X-AUDIT 触发",
+        "postcondition": "trip-service 接收 X-AUDIT"
+      }
+    },
+    {
+      "data": "X-AUDIT",
+      "from": [
+        "audit-log",
+        "out-C-X-AUDIT-cash-service"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-X-AUDIT-cash-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-AUDIT-cash-service",
+        "chains": [
+          {
+            "id": "chain-C-X-AUDIT-cash-service",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "audit-log",
+        "consumer": "cash-service",
+        "payload": "X-AUDIT",
+        "trigger": "crossApplication.X-AUDIT 触发",
+        "postcondition": "cash-service 接收 X-AUDIT"
+      }
+    },
+    {
+      "data": "X-AUDIT",
+      "from": [
+        "audit-log",
+        "out-C-X-AUDIT-repay-operations"
+      ],
+      "to": [
+        [
+          "repay-operations",
+          "in-C-X-AUDIT-repay-operations"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-AUDIT-repay-operations",
+        "chains": [
+          {
+            "id": "chain-C-X-AUDIT-repay-operations",
+            "step": 1
+          }
+        ],
+        "kind": "internal-transfer",
+        "direction": "internal",
+        "producer": "audit-log",
+        "consumer": "repay-operations",
+        "payload": "X-AUDIT",
+        "trigger": "crossApplication.X-AUDIT 触发",
+        "postcondition": "repay-operations 接收 X-AUDIT"
+      }
+    },
+    {
+      "data": "X-OA-CALLBACK",
+      "from": [
+        "oa-callback",
+        "out-C-X-OA-CALLBACK-trip-approval"
+      ],
+      "to": [
+        [
+          "trip-approval",
+          "in-C-X-OA-CALLBACK-trip-approval"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-OA-CALLBACK-trip-approval",
+        "chains": [
+          {
+            "id": "chain-C-X-OA-CALLBACK-trip-approval",
+            "step": 1
+          }
+        ],
+        "kind": "external-input",
+        "direction": "response",
+        "producer": "oa-callback",
+        "consumer": "trip-approval",
+        "payload": "X-OA-CALLBACK",
+        "trigger": "crossApplication.X-OA-CALLBACK 触发",
+        "postcondition": "trip-approval 接收 X-OA-CALLBACK"
+      }
+    },
+    {
+      "data": "X-OA-CALLBACK",
+      "from": [
+        "oa-callback",
+        "out-C-X-OA-CALLBACK-cash-service"
+      ],
+      "to": [
+        [
+          "cash-service",
+          "in-C-X-OA-CALLBACK-cash-service"
+        ]
+      ],
+      "flow": {
+        "id": "F-C-X-OA-CALLBACK-cash-service",
+        "chains": [
+          {
+            "id": "chain-C-X-OA-CALLBACK-cash-service",
+            "step": 1
+          }
+        ],
+        "kind": "external-input",
+        "direction": "response",
+        "producer": "oa-callback",
+        "consumer": "cash-service",
+        "payload": "X-OA-CALLBACK",
+        "trigger": "crossApplication.X-OA-CALLBACK 触发",
+        "postcondition": "cash-service 接收 X-OA-CALLBACK"
+      }
+    }
+  ],
+  "chains": [
+    {
+      "id": "chain-trip-request",
+      "name": "出差申请请求链",
+      "description": "草稿 → 控制器 → 应用服务 → 后台任务。"
+    },
+    {
+      "id": "chain-trip-persist",
+      "name": "出差持久化链",
+      "description": "控制器 → 应用服务 → 持久化。"
+    },
+    {
+      "id": "chain-trip-oa",
+      "name": "出差 OA 链",
+      "description": "OA 网关 → 统一回调 → 审批回执。"
+    },
+    {
+      "id": "chain-cash-request",
+      "name": "备用金申请请求链",
+      "description": "草稿 → 控制器 → 应用服务 → 持久化。"
+    },
+    {
+      "id": "chain-cash-oa",
+      "name": "备用金 OA 链",
+      "description": "OA 派发 → 统一回调 → 应用服务。"
+    },
+    {
+      "id": "chain-repay",
+      "name": "备用金还款链",
+      "description": "还款操作 → 还款持久化。"
+    },
+    {
+      "id": "chain-config-boot",
+      "name": "配置启动链",
+      "description": "私有配置导入 → Spring 配置 → 业务服务。"
+    },
+    {
+      "id": "chain-C-DI-CFG-SPRING-cash-service",
+      "name": "dataFlows.DI-CFG-SPRING 单步链",
+      "description": "spring-config → cash-service；数据身份 DI-CFG-SPRING。"
+    },
+    {
+      "id": "chain-C-DI-CFG-SPRING-oa-callback",
+      "name": "dataFlows.DI-CFG-SPRING 单步链",
+      "description": "spring-config → oa-callback；数据身份 DI-CFG-SPRING。"
+    },
+    {
+      "id": "chain-C-DI-CFG-SPRING-epm-budget",
+      "name": "dataFlows.DI-CFG-SPRING 单步链",
+      "description": "spring-config → epm-budget；数据身份 DI-CFG-SPRING。"
+    },
+    {
+      "id": "chain-C-DI-CFG-OA-PROFILE",
+      "name": "dataFlows.DI-CFG-OA-PROFILE 单步链",
+      "description": "oa-profile → trip-oa-gateway；数据身份 DI-CFG-OA-PROFILE。"
+    },
+    {
+      "id": "chain-C-DI-CFG-OA-CALLBACK",
+      "name": "dataFlows.DI-CFG-OA-CALLBACK 单步链",
+      "description": "oa-callback-profile → oa-callback；数据身份 DI-CFG-OA-CALLBACK。"
+    },
+    {
+      "id": "chain-C-DI-CFG-OA-ISSUER",
+      "name": "dataFlows.DI-CFG-OA-ISSUER 单步链",
+      "description": "oa-issuer-file → oa-callback；数据身份 DI-CFG-OA-ISSUER。"
+    },
+    {
+      "id": "chain-C-DI-CFG-EPM",
+      "name": "dataFlows.DI-CFG-EPM 单步链",
+      "description": "epm-profile → epm-budget；数据身份 DI-CFG-EPM。"
+    },
+    {
+      "id": "chain-C-DI-CFG-PLATFORM",
+      "name": "dataFlows.DI-CFG-PLATFORM 单步链",
+      "description": "platform-profile → platform-supplier；数据身份 DI-CFG-PLATFORM。"
+    },
+    {
+      "id": "chain-C-DI-CFG-SUPPLIER",
+      "name": "dataFlows.DI-CFG-SUPPLIER 单步链",
+      "description": "supplier-profile → platform-supplier；数据身份 DI-CFG-SUPPLIER。"
+    },
+    {
+      "id": "chain-C-DI-STG-INTEGRATION-CONFIG-epm-budget",
+      "name": "dataFlows.DI-STG-INTEGRATION-CONFIG 单步链",
+      "description": "integration-config-table → epm-budget；数据身份 DI-STG-INTEGRATION-CONFIG。"
+    },
+    {
+      "id": "chain-C-DI-STG-INTEGRATION-CONFIG-platform-supplier",
+      "name": "dataFlows.DI-STG-INTEGRATION-CONFIG 单步链",
+      "description": "integration-config-table → platform-supplier；数据身份 DI-STG-INTEGRATION-CONFIG。"
+    },
+    {
+      "id": "chain-C-DI-STG-TRIP-AGGREGATE",
+      "name": "dataFlows.DI-STG-TRIP-AGGREGATE 单步链",
+      "description": "trip-service → trip-aggregate-table；数据身份 DI-STG-TRIP-AGGREGATE。"
+    },
+    {
+      "id": "chain-C-DI-STG-TRIP-WORKFLOW",
+      "name": "dataFlows.DI-STG-TRIP-WORKFLOW 单步链",
+      "description": "trip-service → trip-workflow-table；数据身份 DI-STG-TRIP-WORKFLOW。"
+    },
+    {
+      "id": "chain-C-DI-STG-BUDGET",
+      "name": "dataFlows.DI-STG-BUDGET 单步链",
+      "description": "trip-budget → budget-table；数据身份 DI-STG-BUDGET。"
+    },
+    {
+      "id": "chain-C-DI-STG-CASH-APPLICATION",
+      "name": "dataFlows.DI-STG-CASH-APPLICATION 单步链",
+      "description": "cash-service → cash-application-table；数据身份 DI-STG-CASH-APPLICATION。"
+    },
+    {
+      "id": "chain-C-DI-STG-CASH-REPAYMENT",
+      "name": "dataFlows.DI-STG-CASH-REPAYMENT 单步链",
+      "description": "repay-operations → cash-repayment-table；数据身份 DI-STG-CASH-REPAYMENT。"
+    },
+    {
+      "id": "chain-C-DI-STG-BUSINESS-TASK",
+      "name": "dataFlows.DI-STG-BUSINESS-TASK 单步链",
+      "description": "trip-task-worker → business-task-table；数据身份 DI-STG-BUSINESS-TASK。"
+    },
+    {
+      "id": "chain-C-DI-STG-BUSINESS-LOG",
+      "name": "dataFlows.DI-STG-BUSINESS-LOG 单步链",
+      "description": "trip-service → business-log-table；数据身份 DI-STG-BUSINESS-LOG。"
+    },
+    {
+      "id": "chain-C-DI-STG-INTERFACE-RECORD",
+      "name": "dataFlows.DI-STG-INTERFACE-RECORD 单步链",
+      "description": "trip-oa-gateway → interface-record-table；数据身份 DI-STG-INTERFACE-RECORD。"
+    },
+    {
+      "id": "chain-C-DI-STG-INTEGRATION-LOG",
+      "name": "dataFlows.DI-STG-INTEGRATION-LOG 单步链",
+      "description": "oa-callback → integration-log-table；数据身份 DI-STG-INTEGRATION-LOG。"
+    },
+    {
+      "id": "chain-C-DI-STG-ORG-MASTER-trip-service",
+      "name": "dataFlows.DI-STG-ORG-MASTER 单步链",
+      "description": "org-master-table → trip-service；数据身份 DI-STG-ORG-MASTER。"
+    },
+    {
+      "id": "chain-C-DI-STG-ORG-MASTER-cash-service",
+      "name": "dataFlows.DI-STG-ORG-MASTER 单步链",
+      "description": "org-master-table → cash-service；数据身份 DI-STG-ORG-MASTER。"
+    },
+    {
+      "id": "chain-C-DI-STG-PURPOSE",
+      "name": "dataFlows.DI-STG-PURPOSE 单步链",
+      "description": "purpose-table → cash-service；数据身份 DI-STG-PURPOSE。"
+    },
+    {
+      "id": "chain-C-DI-STG-DELEGATE-trip-service",
+      "name": "dataFlows.DI-STG-DELEGATE 单步链",
+      "description": "delegate-table → trip-service；数据身份 DI-STG-DELEGATE。"
+    },
+    {
+      "id": "chain-C-DI-STG-DELEGATE-cash-service",
+      "name": "dataFlows.DI-STG-DELEGATE 单步链",
+      "description": "delegate-table → cash-service；数据身份 DI-STG-DELEGATE。"
+    },
+    {
+      "id": "chain-C-DI-STG-DOCUMENT-COUNTER",
+      "name": "dataFlows.DI-STG-DOCUMENT-COUNTER 单步链",
+      "description": "document-counter-table → cash-service；数据身份 DI-STG-DOCUMENT-COUNTER。"
+    },
+    {
+      "id": "chain-C-DI-STG-TRIP-SEQUENCE",
+      "name": "dataFlows.DI-STG-TRIP-SEQUENCE 单步链",
+      "description": "trip-sequence → trip-service；数据身份 DI-STG-TRIP-SEQUENCE。"
+    },
+    {
+      "id": "chain-C-DI-STG-SUPPLIER-MASTER",
+      "name": "dataFlows.DI-STG-SUPPLIER-MASTER 单步链",
+      "description": "supplier-master-table → platform-supplier；数据身份 DI-STG-SUPPLIER-MASTER。"
+    },
+    {
+      "id": "chain-C-DI-STG-REDIS-RUNTIME",
+      "name": "dataFlows.DI-STG-REDIS-RUNTIME 单步链",
+      "description": "oa-callback → redis-runtime；数据身份 DI-STG-REDIS-RUNTIME。"
+    },
+    {
+      "id": "chain-C-DI-STG-OA-DIRECTORY-trip-oa-gateway",
+      "name": "dataFlows.DI-STG-OA-DIRECTORY 单步链",
+      "description": "oa-directory-table → trip-oa-gateway；数据身份 DI-STG-OA-DIRECTORY。"
+    },
+    {
+      "id": "chain-C-DI-STG-OA-DIRECTORY-cash-oa-dispatcher",
+      "name": "dataFlows.DI-STG-OA-DIRECTORY 单步链",
+      "description": "oa-directory-table → cash-oa-dispatcher；数据身份 DI-STG-OA-DIRECTORY。"
+    },
+    {
+      "id": "chain-C-DI-STG-OA-WORKFLOW-trip-oa-gateway",
+      "name": "dataFlows.DI-STG-OA-WORKFLOW 单步链",
+      "description": "oa-workflow-table → trip-oa-gateway；数据身份 DI-STG-OA-WORKFLOW。"
+    },
+    {
+      "id": "chain-C-DI-STG-OA-WORKFLOW-cash-oa-dispatcher",
+      "name": "dataFlows.DI-STG-OA-WORKFLOW 单步链",
+      "description": "oa-workflow-table → cash-oa-dispatcher；数据身份 DI-STG-OA-WORKFLOW。"
+    },
+    {
+      "id": "chain-C-DI-STG-COMMON-CONFIG-trip-service",
+      "name": "dataFlows.DI-STG-COMMON-CONFIG 单步链",
+      "description": "common-config-table → trip-service；数据身份 DI-STG-COMMON-CONFIG。"
+    },
+    {
+      "id": "chain-C-DI-STG-COMMON-CONFIG-cash-service",
+      "name": "dataFlows.DI-STG-COMMON-CONFIG 单步链",
+      "description": "common-config-table → cash-service；数据身份 DI-STG-COMMON-CONFIG。"
+    },
+    {
+      "id": "chain-C-DI-STG-USER-TRIP-CONFIG",
+      "name": "dataFlows.DI-STG-USER-TRIP-CONFIG 单步链",
+      "description": "user-trip-config-table → trip-service；数据身份 DI-STG-USER-TRIP-CONFIG。"
+    },
+    {
+      "id": "chain-C-DI-STG-MEITUAN-REPAST",
+      "name": "dataFlows.DI-STG-MEITUAN-REPAST 单步链",
+      "description": "trip-service → meituan-repast-table；数据身份 DI-STG-MEITUAN-REPAST。"
+    },
+    {
+      "id": "chain-C-DI-STG-MEITUAN-CITY-SNAPSHOT-trip-service",
+      "name": "dataFlows.DI-STG-MEITUAN-CITY-SNAPSHOT 单步链",
+      "description": "meituan-city-snapshot-table → trip-service；数据身份 DI-STG-MEITUAN-CITY-SNAPSHOT。"
+    },
+    {
+      "id": "chain-C-DI-STG-MEITUAN-CITY-SNAPSHOT-platform-supplier",
+      "name": "dataFlows.DI-STG-MEITUAN-CITY-SNAPSHOT 单步链",
+      "description": "meituan-city-snapshot-table → platform-supplier；数据身份 DI-STG-MEITUAN-CITY-SNAPSHOT。"
+    },
+    {
+      "id": "chain-C-DI-STG-GEO-CATALOG-trip-service",
+      "name": "dataFlows.DI-STG-GEO-CATALOG 单步链",
+      "description": "geo-catalog-table → trip-service；数据身份 DI-STG-GEO-CATALOG。"
+    },
+    {
+      "id": "chain-C-DI-STG-GEO-CATALOG-platform-supplier",
+      "name": "dataFlows.DI-STG-GEO-CATALOG 单步链",
+      "description": "geo-catalog-table → platform-supplier；数据身份 DI-STG-GEO-CATALOG。"
+    },
+    {
+      "id": "chain-C-DI-STG-AGREEMENT-HOTEL",
+      "name": "dataFlows.DI-STG-AGREEMENT-HOTEL 单步链",
+      "description": "agreement-hotel-table → trip-service；数据身份 DI-STG-AGREEMENT-HOTEL。"
+    },
+    {
+      "id": "chain-C-DI-STG-PROJECT-MASTER",
+      "name": "dataFlows.DI-STG-PROJECT-MASTER 单步链",
+      "description": "project-master-table → trip-service；数据身份 DI-STG-PROJECT-MASTER。"
+    },
+    {
+      "id": "chain-C-DI-STG-TRIP-SERVICE-CATALOG",
+      "name": "dataFlows.DI-STG-TRIP-SERVICE-CATALOG 单步链",
+      "description": "trip-service-catalog-table → trip-service；数据身份 DI-STG-TRIP-SERVICE-CATALOG。"
+    },
+    {
+      "id": "chain-C-DI-STG-COST-CENTER-MASTER",
+      "name": "dataFlows.DI-STG-COST-CENTER-MASTER 单步链",
+      "description": "cost-center-table → trip-service；数据身份 DI-STG-COST-CENTER-MASTER。"
+    },
+    {
+      "id": "chain-C-DI-STG-IAM-DEPARTMENT-trip-oa-gateway",
+      "name": "dataFlows.DI-STG-IAM-DEPARTMENT 单步链",
+      "description": "iam-department-table → trip-oa-gateway；数据身份 DI-STG-IAM-DEPARTMENT。"
+    },
+    {
+      "id": "chain-C-DI-STG-IAM-DEPARTMENT-trip-service",
+      "name": "dataFlows.DI-STG-IAM-DEPARTMENT 单步链",
+      "description": "iam-department-table → trip-service；数据身份 DI-STG-IAM-DEPARTMENT。"
+    },
+    {
+      "id": "chain-C-DI-STG-ATTACHMENT-FILE",
+      "name": "dataFlows.DI-STG-ATTACHMENT-FILE 单步链",
+      "description": "repay-operations → attachment-file-store；数据身份 DI-STG-ATTACHMENT-FILE。"
+    },
+    {
+      "id": "chain-C-INT-OA-TRIP",
+      "name": "integrations.INT-OA-TRIP 单步链",
+      "description": "oa-callback → trip-approval；数据身份 INT-OA-TRIP。"
+    },
+    {
+      "id": "chain-C-INT-OA-CASH",
+      "name": "integrations.INT-OA-CASH 单步链",
+      "description": "oa-callback → cash-service；数据身份 INT-OA-CASH。"
+    },
+    {
+      "id": "chain-C-INT-BANK",
+      "name": "integrations.INT-BANK 单步链",
+      "description": "bank-payment → cash-disbursement；数据身份 INT-BANK。"
+    },
+    {
+      "id": "chain-C-INT-BUDGET",
+      "name": "integrations.INT-BUDGET 单步链",
+      "description": "trip-budget → epm-budget；数据身份 INT-BUDGET。"
+    },
+    {
+      "id": "chain-C-INT-ATTENDANCE",
+      "name": "integrations.INT-ATTENDANCE 单步链",
+      "description": "attendance-feed → trip-service；数据身份 INT-ATTENDANCE。"
+    },
+    {
+      "id": "chain-C-INT-NOTICE",
+      "name": "integrations.INT-NOTICE 单步链",
+      "description": "trip-service → notice-bot；数据身份 INT-NOTICE。"
+    },
+    {
+      "id": "chain-C-INT-SUPPLIER",
+      "name": "integrations.INT-SUPPLIER 单步链",
+      "description": "platform-supplier → trip-service；数据身份 INT-SUPPLIER。"
+    },
+    {
+      "id": "chain-C-X-EMPLOYEE-trip-service",
+      "name": "crossApplication.X-EMPLOYEE 单步链",
+      "description": "employee-master → trip-service；数据身份 X-EMPLOYEE。"
+    },
+    {
+      "id": "chain-C-X-EMPLOYEE-cash-service",
+      "name": "crossApplication.X-EMPLOYEE 单步链",
+      "description": "employee-master → cash-service；数据身份 X-EMPLOYEE。"
+    },
+    {
+      "id": "chain-C-X-COMPANY-trip-service",
+      "name": "crossApplication.X-COMPANY 单步链",
+      "description": "company-master → trip-service；数据身份 X-COMPANY。"
+    },
+    {
+      "id": "chain-C-X-COMPANY-cash-service",
+      "name": "crossApplication.X-COMPANY 单步链",
+      "description": "company-master → cash-service；数据身份 X-COMPANY。"
+    },
+    {
+      "id": "chain-C-X-DELEGATE-trip-service",
+      "name": "crossApplication.X-DELEGATE 单步链",
+      "description": "delegate-master → trip-service；数据身份 X-DELEGATE。"
+    },
+    {
+      "id": "chain-C-X-DELEGATE-cash-service",
+      "name": "crossApplication.X-DELEGATE 单步链",
+      "description": "delegate-master → cash-service；数据身份 X-DELEGATE。"
+    },
+    {
+      "id": "chain-C-X-PURPOSE",
+      "name": "crossApplication.X-PURPOSE 单步链",
+      "description": "purpose-master → cash-service；数据身份 X-PURPOSE。"
+    },
+    {
+      "id": "chain-C-X-CURRENCY-trip-service",
+      "name": "crossApplication.X-CURRENCY 单步链",
+      "description": "currency-master → trip-service；数据身份 X-CURRENCY。"
+    },
+    {
+      "id": "chain-C-X-CURRENCY-cash-service",
+      "name": "crossApplication.X-CURRENCY 单步链",
+      "description": "currency-master → cash-service；数据身份 X-CURRENCY。"
+    },
+    {
+      "id": "chain-C-X-DOCUMENT-NUMBER-trip-service",
+      "name": "crossApplication.X-DOCUMENT-NUMBER 单步链",
+      "description": "document-number → trip-service；数据身份 X-DOCUMENT-NUMBER。"
+    },
+    {
+      "id": "chain-C-X-DOCUMENT-NUMBER-cash-service",
+      "name": "crossApplication.X-DOCUMENT-NUMBER 单步链",
+      "description": "document-number → cash-service；数据身份 X-DOCUMENT-NUMBER。"
+    },
+    {
+      "id": "chain-C-X-AUDIT-trip-service",
+      "name": "crossApplication.X-AUDIT 单步链",
+      "description": "audit-log → trip-service；数据身份 X-AUDIT。"
+    },
+    {
+      "id": "chain-C-X-AUDIT-cash-service",
+      "name": "crossApplication.X-AUDIT 单步链",
+      "description": "audit-log → cash-service；数据身份 X-AUDIT。"
+    },
+    {
+      "id": "chain-C-X-AUDIT-repay-operations",
+      "name": "crossApplication.X-AUDIT 单步链",
+      "description": "audit-log → repay-operations；数据身份 X-AUDIT。"
+    },
+    {
+      "id": "chain-C-X-OA-CALLBACK-trip-approval",
+      "name": "crossApplication.X-OA-CALLBACK 单步链",
+      "description": "oa-callback → trip-approval；数据身份 X-OA-CALLBACK。"
+    },
+    {
+      "id": "chain-C-X-OA-CALLBACK-cash-service",
+      "name": "crossApplication.X-OA-CALLBACK 单步链",
+      "description": "oa-callback → cash-service；数据身份 X-OA-CALLBACK。"
+    }
+  ]
+}

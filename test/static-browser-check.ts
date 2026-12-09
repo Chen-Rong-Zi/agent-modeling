@@ -261,7 +261,7 @@ async function main() {
       innerW: innerWidth,
     }))()`);
     assert.equal(desktop.source, "static");
-    assert.equal(desktop.modelId, "trip-cash-advance");
+    assert.equal(desktop.modelId, "system-model-viewer");
     assert.ok(desktop.nodes > 5);
     assert.ok(desktop.edges > 5);
     assert.equal(desktop.embedded.file, "model.json");
@@ -294,7 +294,7 @@ async function main() {
     await screenshot("query-module-highlight");
 
     await click("#query-mode-model");
-    await setInput("#query-model-input", "DF-TRIP-WRITE");
+    await setInput("#query-model-input", "DF-QUERY-CATALOG");
     await wait(
       `document.querySelectorAll('.query-flow-result').length > 0`,
       "model to flow results",
@@ -490,7 +490,7 @@ async function main() {
       href: location.href,
     }))()`);
     assert.equal(fileSmoke.source, "static");
-    assert.equal(fileSmoke.modelId, "trip-cash-advance");
+    assert.equal(fileSmoke.modelId, "system-model-viewer");
     assert.ok(fileSmoke.nodes > 5);
     summary.phases.file = fileSmoke;
 

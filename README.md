@@ -16,6 +16,14 @@ This candidate integrates three lines of work:
 Status: **v1.2.0**. See `INTEGRATION-REPORT.md` for the integration decisions
 and evidence index.
 
+**Default published model:** `site/model.json` now models the
+`system-model-viewer` project itself (`id: system-model-viewer`, root
+“系统模型查看器”): 40 modules, 43 explicit connections and 10 chains covering
+the UI, CLI, delivery, data-asset, external-dependency and runtime layers.
+The previous EMS trip/cash-advance example is preserved at
+`examples/models/trip-cash-advance.json`; `model/system.json` remains the local
+CLI fixture used by the existing test suites.
+
 ### v1.2.0
 
 - **Static hosting** — `build` / `export` emits a self-contained viewer and
@@ -31,8 +39,11 @@ and evidence index.
 npm install
 npm run build
 
-# Serve the bundled trip/cash-advance model through the CLI
+# Serve the local CLI fixture (trip/cash-advance) through the CLI
 npm start
+
+# Or serve the published self-model used by GitHub Pages
+node bin/system-model-viewer.js serve site/model.json --port 3000
 
 # Or run a specific model
 node bin/system-model-viewer.js serve examples/system.json --port 3000
@@ -186,9 +197,15 @@ The agent-facing operating manual lives in
 
 ## Static hosting / GitHub Pages
 
-The repository ships a fixed model at `site/model.json` and a Pages workflow at
-`.github/workflows/pages.yml`. The workflow builds `_site` and deploys it with
-`actions/deploy-pages` whenever `site/model.json` or the viewer source changes.
+The repository ships the project's own model at `site/model.json` and a Pages
+workflow at `.github/workflows/pages.yml`. The default model id is
+`system-model-viewer`; it is not a business-case demo. The workflow builds
+`_site` and deploys it with `actions/deploy-pages` whenever `site/model.json` or
+the viewer source changes.
+
+The former default, the EMS trip/cash-advance `AuthoredModel`, now lives at
+`examples/models/trip-cash-advance.json`. It is kept as a real, valid example;
+`model/system.json` is still the separate local CLI fixture.
 
 To update the published model:
 

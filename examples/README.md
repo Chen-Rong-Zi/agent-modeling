@@ -7,6 +7,7 @@ the packaged CLI; they do not describe a production repository.
 | --- | --- |
 | `business-model.json` | Minimal clean business model. It validates with exit 0 even without `--root`, and is used by the CLI tests and the `serve` demonstration. |
 | `system.json` | Minimal clean viewer `AuthoredModel` with `flow` and `chains` metadata. It validates with exit 0. |
+| `models/trip-cash-advance.json` | The former Pages default: the full EMS trip/cash-advance `AuthoredModel`. It is kept as a valid, traceable example. |
 | `evidence/sample.txt` | Synthetic evidence lines referenced by `business-model.json`. |
 
 The production model is intentionally not copied here. It is used only as an

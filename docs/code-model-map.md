@@ -2,6 +2,36 @@
 
 事实来源是当前仓库代码，人工读取函数、类型、调用和字段消费后整理；不是从需求、目标架构或文件目录推导。范围是本地只读查看器的主要处理路径。模型不是执行引擎，连线表达值的传递/读取，不能用它推断时间顺序或所有分支同时执行。
 
+## 默认站点模型：项目自身（system-model-viewer）
+
+`site/model.json` 现在描述 `system-model-viewer` 自身，而不是 EMS 业务示例。
+模型为 `AuthoredModel`：40 个模块、43 条显式连接、10 条链；根名称为
+“系统模型查看器”。分层为界面层、命令行层、交付层、数据资产、外部依赖与
+跨应用边界、运行时与布局。旧示例保留在
+`examples/models/trip-cash-advance.json`，`model/system.json` 继续作为本地
+CLI 固定测试模型。
+
+模型中的主要可追踪链路与代码对应关系：
+
+| 链 | 代码事实 |
+| --- | --- |
+| 模型到高亮链 | `src/model.ts:155 parseModel` → `src/view.ts:280 deriveScene` → `src/react/mapping.ts:635 makeNodes` / `src/react/mapping.ts:1375 makeEdges` → `src/query.ts:121 buildFlowCatalog` → `src/react/App.tsx:858 locateFlow` / `src/react/App.tsx:892 locateModule` 写入临时高亮 |
+| 静态发布首屏链 | `src/cli/build.ts:67 runBuild` 写 `index.html/app.js/style.css/model-embedded.js`，`.github/workflows/pages.yml` 用 `upload-pages-artifact` 与 `deploy-pages` 发布 |
+| 发布容器链 | `package.json` 的 `files`/`prepack` → `npm pack` tgz → GitHub Release 资产 → `nginx.conf` 只读托管 runtime 六件套 |
+| 上传与本地模式链 | `src/upload.ts:55 readModelFile` → `src/react/App.tsx:1786 handleModelFile`；成功后 `modelSource=local`，工具栏显示“恢复默认模型”，`status` 经 `viewer-toast` 显示 |
+| 拖拽路由链 | `src/react/App.tsx:1478 onNodeDragStart/onNodeDragStop` 累积 offset，`src/react/drag-routing.ts buildDragEdges` 每帧平移受影响边，松手后分片 settle |
+| 字段追踪链 | `src/cli/trace-command.ts:479 traceModel`：加载模型、构建 `buildFlowCatalog`、按最高分层匹配 incoming field、递归 provider，并经 `ports[].bind` 映射容器入口/出口 |
+| 链路条高亮链 | `src/react/App.tsx:1127 activateChain` / `src/react/App.tsx:1170 focusFlowStep` 聚焦产生方与接收方，`activeChainId` 传给 `makeEdges` |
+| 只读服务链 | `src/cli/serve.ts:76 createReadOnlyServer` 固定 `GET`/`HEAD` 白名单与 `/model` no-store；`src/app.ts:15 createRefreshLoop` 在浏览器轮询并复用 `parseModel` |
+| CLI 查询链 | `src/cli/query-command.ts` 的 `queryModule`/`queryFlow` 共用 `src/model.ts` 索引与 `src/query.ts` 目录；未知或多义选择器 exit 1 |
+| React Flow 渲染依赖链 | `@xyflow/react` 提供 `ReactFlow`/`Handle`/`BaseEdge`/`EdgeText`/`Viewport`；`src/react/nodes.tsx`、`src/react/edges.tsx` 只消费这些官方能力 |
+
+跨应用边界在 `AuthoredModel` 中用外部模块加显式 `connections` 表达：React
+Flow、只读 Nginx、浏览器、GitHub Actions 都有真实入/出边，不存在只有
+`crossApplication` 条目而没有 `dataFlow` 的悬空边。模型没有把文件目录当成
+模块；模块是运行边界。SAST/性能细节、具体函数内部循环、DOM 测量和
+`sessionStorage` 的序列化格式没有逐项建模，保留为表示限制。
+
 ## 整合层：CLI 与查询（2026-12-07）
 
 `src/cli/index.ts` 解析 `serve`/`validate` 参数，`src/cli/serve.ts` 以固定
