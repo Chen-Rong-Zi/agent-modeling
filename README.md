@@ -13,8 +13,17 @@ This candidate integrates three lines of work:
 - **Bidirectional query** — a read-only query panel in normal document flow that
   locates explicit flows from modules/data and modules from flows.
 
-Status: **v1.1.5**. See `INTEGRATION-REPORT.md` for the integration decisions
+Status: **v1.2.0**. See `INTEGRATION-REPORT.md` for the integration decisions
 and evidence index.
+
+### v1.2.0
+
+- **Static hosting** — `build` / `export` emits a self-contained viewer and
+  `.github/workflows/pages.yml` deploys it to GitHub Pages.
+- **query / trace CLI** — read-only module/flow queries and recursive
+  field-to-provider tracing with deterministic JSON.
+- **system-modeling skill** — `skills/system-modeling/` documents the modeling
+  workflow, schema reference, stop rules and worked examples.
 
 ## Quick start
 
@@ -41,6 +50,10 @@ script.
 ```sh
 system-model-viewer serve <model.json> [--port 3000] [--host 127.0.0.1]
 system-model-viewer validate <model.json> [--root <dir>] [--json]
+system-model-viewer build <model.json> --out <dir> [--base-path ./] [--title "..."]
+system-model-viewer query module <model.json> --id <id> | --name <name>
+system-model-viewer query flow <model.json> --id <flowId>
+system-model-viewer trace <model.json> --module <id> --field <name> [--depth N] [--json]
 ```
 
 ### serve
@@ -71,6 +84,129 @@ and `severity`.
 | `0` | Passed; warnings do not block |
 | `1` | Validation errors |
 | `2` | File unreadable or JSON could not be parsed |
+
+### build
+
+`build` writes a self-contained static viewer with the validated model embedded
+in the page:
+
+```sh
+system-model-viewer build model/system.json --out _site
+```
+
+The output contains `index.html`, `app.js`, `style.css` and
+`model-embedded.js`. Open `_site/index.html` directly from disk, or serve the
+directory from any static host. The model is projected exactly as in `serve`
+mode and then loaded through the same React Flow projection, query and
+persistence pipeline. The static bundle has no `/model` request path and never
+contacts a backend.
+
+`build` runs the same validation as `validate` before writing anything. Errors
+exit with code 1 and malformed or unreadable JSON with code 2; no output
+directory is produced. Warnings are printed and do not block the build. The
+output directory is replaced atomically only after validation succeeds.
+
+- `--base-path <path>` overrides the asset URL prefix. The default `./` keeps
+  every reference relative, so project pages work under `/agent-modeling/` and
+  from `file://`. A value such as `/agent-modeling/` is also accepted.
+- `--title <text>` sets the browser title.
+- `build` and its alias `export` are equivalent.
+
+The `?top=hidden` and `?top=shown` query parameters work in static mode.
+Navigation, viewport, expansion and dragged offsets persist in `sessionStorage`
+across reloads, and upload-local-model remains available without a server.
+
+### query module
+
+Prints one JSON object with the module identity, its containment path, ports,
+incoming and outgoing boundary flows, and each flow's producer-to-consumer
+module chain. For a container module, `internalBoundaries` maps every external
+flow port to the internal entry/exit endpoints reached through `ports[].bind`.
+An unbound port reports `bound: false`; a branching binding reports
+`ambiguous: true` and lists every candidate instead of choosing one.
+
+```sh
+system-model-viewer query module model/system.json --id trip-persistence
+system-model-viewer query module model/system.json --name 出差持久化
+```
+
+`--name` is Unicode NFKC-normalized and case-insensitive. A unique exact name
+wins; otherwise a unique partial match is accepted. An ambiguous or unknown
+selector exits with status 1.
+
+### query flow
+
+Prints one JSON object for an exact flow id: producer, consumer, payload,
+ordered module chain, real edges from the model's connections, and every data
+field with its display path and id path. When one connection fans out to
+several targets, `chains[]` contains one entry per target.
+
+```sh
+system-model-viewer query flow model/system.json --id F-C-DF-TRIP-PERSIST
+```
+
+The ordered chain comes from existing connections that carry the same data
+identity. Edges are only the connection keys already present in the model; the
+command never synthesizes an edge or writes the file.
+
+### trace
+
+Walks upstream from `--module`/`--field`. The field is matched against incoming
+flow data identities by id, name, full path, component fields, and partial
+substring (NFKC-normalized, case-insensitive). Every provider records the tuple
+`(consumer, field, flow, provider, evidence)`. The provider's own boundary
+inputs are then resolved recursively, up to `--depth` provider hops (default 3).
+
+```sh
+system-model-viewer trace examples/system.json --module mapper --field record
+system-model-viewer trace model/login-system.json \
+  --module session-manager --field authenticated-user --depth 3 --json
+```
+
+The text output is a tree. `--json` prints the stable schema:
+`schemaVersion`, `command`, `model`, `input`, `status`, `summary`, `tree`,
+`cycles`, `unresolved`, `gaps`, `boundaries`. Ambiguous providers, ambiguous
+field entries, and ambiguous internal bindings are reported in `unresolved`;
+the command never guesses between candidates. Cycles, leaves, unbound
+boundaries, visited providers and depth truncation are listed separately.
+
+| Exit | Meaning |
+| --- | --- |
+| `0` | Result found; trace resolved (gaps/cycles may still be reported) |
+| `1` | Input/model error, unknown id, or selector not found |
+| `2` | Trace is partial because `unresolved` is non-empty |
+
+All query/trace JSON uses insertion-ordered keys, deterministic array order and
+two-space indentation, so repeated runs over the same model are byte-identical.
+`trace` only reads the model; it never rewrites it.
+
+The agent-facing operating manual lives in
+`skills/system-modeling/SKILL.md`; the schema quick reference is
+`skills/system-modeling/references/model-schema.md`.
+
+## Static hosting / GitHub Pages
+
+The repository ships a fixed model at `site/model.json` and a Pages workflow at
+`.github/workflows/pages.yml`. The workflow builds `_site` and deploys it with
+`actions/deploy-pages` whenever `site/model.json` or the viewer source changes.
+
+To update the published model:
+
+1. Replace `site/model.json` with the validated viewer or business model.
+2. Commit and push to `main`.
+3. The workflow runs `validate` through `build`; a model error fails the job and
+   leaves the previous deployment online.
+
+The expected project URL is
+`https://chen-rong-zi.github.io/agent-modeling/`. Before the first deployment,
+enable Pages with **GitHub Actions** as the source in the repository settings.
+The `pages` and `id-token` permissions and the `github-pages` environment are
+already declared in the workflow.
+
+Static mode is a snapshot: there is no server poll, refresh reads the embedded
+model, and a new model appears only after rebuilding. The embedded JSON is
+public, so do not publish secrets in the model. Evidence paths are validated at
+build time but are not bundled.
 
 ### Read-only HTTP boundary
 
@@ -167,6 +303,7 @@ npm run browser               # upload, drag, refresh, narrow layout, HTTP bound
 npm run browser:flows         # chain bar and edge routing at both viewports
 npm run browser:query         # query at 1440x900 and 375x667
 npm run browser:persistence   # reload restores viewport, expansion and offsets
+npm run browser:static        # embedded model, subpath, file://, no /model request
 npm run perf                  # expanded-scene pointer and frame measurements
 
 npm run runtime:prepare       # copy the six runtime files into runtime/

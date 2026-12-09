@@ -80,6 +80,7 @@ const nodeOffsetsKey = "system-model-viewer:node-offsets:v1";
 const topGuideKey = "system-model-viewer:top-guide:v1";
 const initialSettleEdgeChunk = 4;
 const initialSettleNodeChunk = 2;
+declare const __SMV_STATIC__: boolean;
 
 const nodeTypes = {
   module: ModuleNode,
@@ -95,7 +96,7 @@ interface CurrentModel {
 }
 
 type StatusState = "loading" | "ready" | "error";
-type ModelSource = "server" | "local";
+type ModelSource = "server" | "local" | "static";
 type CameraRequest = { kind: "fit" } | { kind: "box"; box: string };
 type TraceEvent = {
   seq: number;
@@ -129,6 +130,14 @@ const flowDirectionLabels: Record<string, string> = {
 
 declare global {
   interface Window {
+    __EMBEDDED_MODEL__?: unknown;
+    __EMBEDDED_MODEL_META__?: {
+      file?: string;
+      title?: string;
+      bytes?: number;
+      sha256?: string;
+      generator?: string;
+    };
     __viewerTrace?: TraceEvent[];
     __viewerPerf?: {
       nodeChanges: number;
@@ -152,6 +161,15 @@ declare global {
       labelPending: number;
     };
   }
+}
+
+function readEmbeddedModelText(): string | undefined {
+  const raw = window.__EMBEDDED_MODEL__;
+  if (typeof raw === "string") return raw;
+  if (raw !== undefined && raw !== null && typeof raw === "object") {
+    return JSON.stringify(raw);
+  }
+  return undefined;
 }
 
 function perfMetric(name: keyof NonNullable<Window["__viewerPerf"]>, value = 1) {
@@ -640,11 +658,20 @@ function Viewer() {
 
   useEffect(() => {
     const loop = createRefreshLoop({
-      fetchModel: async () => {
-        const response = await fetch("/model", { cache: "no-store" });
-        if (!response.ok) throw new Error(`模型请求失败 (${response.status})`);
-        return response.text();
-      },
+      fetchModel: __SMV_STATIC__
+        ? async () => {
+            const text = readEmbeddedModelText();
+            if (text === undefined) {
+              throw new Error("静态产物缺少内嵌模型");
+            }
+            return text;
+          }
+        : async () => {
+            const response = await fetch("/model", { cache: "no-store" });
+            if (!response.ok) throw new Error(`模型请求失败 (${response.status})`);
+            return response.text();
+          },
+      intervalMs: __SMV_STATIC__ ? 0 : 2000,
       onModel: (text, model, index) => {
         if (!acceptRemoteRef.current) return;
         const previous = currentRef.current;
@@ -689,9 +716,10 @@ function Viewer() {
         viewRef.current = next;
         setViewState(next);
         setCurrent({ text, model, index });
-        setModelSource("server");
+        setModelSource(__SMV_STATIC__ ? "static" : "server");
         pendingStatusRef.current = {
-          text: next.notice ?? "已更新 · 只读浏览",
+          text: next.notice ??
+            (__SMV_STATIC__ ? "已加载 · 静态模型" : "已更新 · 只读浏览"),
           state: "ready",
         };
         trace("reconcile", "ok", {
@@ -700,7 +728,10 @@ function Viewer() {
         });
       },
       onRecovered: () => {
-        const recovered = { text: "已恢复 · 只读浏览", state: "ready" as const };
+        const recovered = {
+          text: __SMV_STATIC__ ? "已恢复 · 静态模型" : "已恢复 · 只读浏览",
+          state: "ready" as const,
+        };
         setStatus(recovered);
         trace("status", recovered.state, { text: recovered.text });
       },
@@ -1822,7 +1853,9 @@ function Viewer() {
             : retained;
         });
         pendingStatusRef.current = {
-          text: `已载入本地模型：${file.name} · 服务端轮询已暂停`,
+          text: `已载入本地模型：${file.name} · ${
+            __SMV_STATIC__ ? "静态模型已暂停" : "服务端轮询已暂停"
+          }`,
           state: "ready",
         };
         trace("upload", "ok", {
@@ -1849,7 +1882,10 @@ function Viewer() {
     if (modelSource !== "local") return;
     acceptRemoteRef.current = true;
     reconcileFallbackRef.current = "overview";
-    setStatus({ text: "正在重新读取服务端模型…", state: "loading" });
+    setStatus({
+      text: __SMV_STATIC__ ? "正在重新读取内嵌模型…" : "正在重新读取服务端模型…",
+      state: "loading",
+    });
     trace("upload", "restore");
     void loopRef.current?.resume();
   }, [modelSource, trace]);
@@ -2104,11 +2140,13 @@ function Viewer() {
             <button
               id="refresh"
               type="button"
-              disabled={modelSource === "local"}
+              disabled={modelSource !== "server"}
               title={
                 modelSource === "local"
                   ? "本地模型模式下暂停服务端刷新"
-                  : "从服务端重新读取模型"
+                  : modelSource === "static"
+                    ? "静态模型已内嵌，无需刷新"
+                    : "从服务端重新读取模型"
               }
               onClick={() => {
                 loopRef.current?.refresh();

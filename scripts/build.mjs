@@ -22,7 +22,25 @@ await build({
   sourcemap: false,
   jsx: "automatic",
   minify: false,
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: {
+    "process.env.NODE_ENV": '"production"',
+    __SMV_STATIC__: "false",
+  },
+});
+await build({
+  entryPoints: ["src/react/main.tsx"],
+  bundle: true,
+  platform: "browser",
+  format: "iife",
+  target: "es2020",
+  outfile: "dist/public/app.static.js",
+  sourcemap: false,
+  jsx: "automatic",
+  minify: true,
+  define: {
+    "process.env.NODE_ENV": '"production"',
+    __SMV_STATIC__: "true",
+  },
 });
 
 const [base, flow, app] = await Promise.all([

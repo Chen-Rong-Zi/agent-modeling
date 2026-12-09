@@ -1,6 +1,6 @@
 {
   "name": "system-model-viewer",
-  "version": "1.1.5",
+  "version": "1.2.0",
   "private": false,
   "description": "Read-only local viewer and CLI for business models and viewer AuthoredModels.",
   "type": "module",
@@ -12,6 +12,7 @@
     "dist/cli.js",
     "dist/public",
     "public/index.html",
+    "public/static-index.html",
     "public/style.css",
     "public/react.css",
     "bin",
@@ -21,6 +22,7 @@
     "examples/evidence/sample.txt",
     "model/system.json",
     "model/login-system.json",
+    "skills",
     "nginx.conf",
     "LICENSE",
     "README.md"
@@ -46,6 +48,7 @@
     "start:viewer": "node dist/src/server.js --model model/system.json",
     "start:login": "node dist/src/server.js --model model/login-system.json",
     "browser": "npm run build && node dist/test/native-browser-check.js",
+    "browser:static": "npm run build && node dist/test/static-browser-check.js",
     "browser:query": "npm run build && node dist/test/query-browser-check.js",
     "browser:persistence": "npm run build && node dist/test/persistence-browser-check.js",
     "browser:edge-repair": "npm run build && node dist/test/edge-repair-browser-check.js",

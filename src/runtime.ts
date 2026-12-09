@@ -15,6 +15,7 @@ interface RefreshLoopOptions {
   isVisible: () => boolean;
   setInterval: (callback: () => void, milliseconds: number) => number | ReturnType<typeof globalThis.setInterval>;
   clearInterval: (id: number | ReturnType<typeof globalThis.setInterval>) => void;
+  intervalMs?: number;
 }
 
 export function createRefreshLoop(options: RefreshLoopOptions) {
@@ -25,15 +26,16 @@ export function createRefreshLoop(options: RefreshLoopOptions) {
   let failed = false;
   let paused = false;
   let generation = 0;
+  const intervalMs = options.intervalMs ?? 2000;
   const clearActive = () => {
     if (active !== undefined) options.clearInterval(active);
     active = undefined;
   };
   const ensureInterval = () => {
-    if (!paused && active === undefined && options.isVisible()) {
+    if (intervalMs > 0 && !paused && active === undefined && options.isVisible()) {
       active = options.setInterval(() => {
         if (!paused && options.isVisible()) void refresh();
-      }, 2000);
+      }, intervalMs);
     }
   };
   const refresh = () => {
